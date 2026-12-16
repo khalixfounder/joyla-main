@@ -24,9 +24,12 @@ export function Rise({ children, delay = 0, style, distance = 18 }: { children: 
 export function Press({ children, style, onPress, haptic = true, scaleTo = 0.97, ...rest }: PressableProps & { style?: StyleProp<ViewStyle>; children: React.ReactNode; haptic?: boolean; scaleTo?: number }) {
   const s = useRef(new Animated.Value(1)).current;
   const to = (v: number) => Animated.spring(s, { toValue: v, useNativeDriver: true, speed: 40, bounciness: 6 }).start();
+  const fl = StyleSheet.flatten(style) || {};
+  const outer: ViewStyle = { flex: fl.flex, flexGrow: fl.flexGrow, flexShrink: fl.flexShrink, flexBasis: fl.flexBasis, alignSelf: fl.alignSelf, width: fl.width, minWidth: fl.minWidth, maxWidth: fl.maxWidth };
   return (
     <Pressable
       {...rest}
+      style={outer}
       onPressIn={() => to(scaleTo)}
       onPressOut={() => to(1)}
       onPress={(e) => {
@@ -34,7 +37,7 @@ export function Press({ children, style, onPress, haptic = true, scaleTo = 0.97,
         onPress?.(e);
       }}
     >
-      <Animated.View style={[style, { transform: [{ scale: s }] }]}>{children}</Animated.View>
+      <Animated.View style={[style, fl.flex != null || fl.width != null ? { width: '100%', flex: undefined, flexGrow: undefined, flexBasis: undefined } : null, { transform: [{ scale: s }] }]}>{children}</Animated.View>
     </Pressable>
   );
 }

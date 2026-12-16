@@ -161,7 +161,7 @@ export function AddCardSheet({ visible, onClose, onSaved }: { visible: boolean; 
       {step === 'sms' && (
         <>
           <T v="small" style={{ marginTop: space(2) }}>
-            Bank {phone} raqamiga 6 xonali kod yubordi. Demo: istalgan 6 raqam.
+            Bank {phone} raqamiga 6 xonali kod yubordi.
           </T>
           <TextInput
             value={code}

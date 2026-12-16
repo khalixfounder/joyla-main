@@ -166,7 +166,7 @@ export function AuthScreen() {
             <>
               <T v="h1">SMS kod</T>
               <T v="small" style={{ marginTop: 4 }}>
-                +998 {fmtPhone(digits)} raqamiga yuborildi · test uchun kod: 1234
+                +998 {fmtPhone(digits)} raqamiga yuborildi
               </T>
               <TextInput
                 value={code}

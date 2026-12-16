@@ -1,4 +1,4 @@
-import { Ban, Building2, CheckCircle2, UserPlus, XCircle } from 'lucide-react';
+import { Ban, Building2, CheckCircle2, KeyRound, Trash2, UserPlus, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { api, dt, useApi } from '../api';
 import { Badge, Button, Drawer, Empty, Facts, Field, Glass, Modal, Page, PageHeader, Segmented, Skeleton, useToast } from '../ui';
@@ -7,15 +7,18 @@ import type { Venue } from './Venues';
 interface Application { company: string; venueName: string; kind: string; district: string; address: string; hours?: string; seats?: number; submittedAt: string }
 interface User { id: string; name: string; phone: string; role: string; status: string; partnerId?: string; venueIds?: string[]; createdAt: string; lastLoginAt?: string; adminRole?: string; application?: Application; reviewNote?: string }
 type Tab = 'requests' | 'partners' | 'draft' | 'admins';
+const roleName: Record<string, string> = { owner: 'Super admin', admin: 'Administrator', finance: 'Moliya' };
 const kindName: Record<string, string> = { coworking: 'Coworking', library: 'Kutubxona', cafe: 'Kafe' };
 const statusBadge: Record<string, [string, string]> = { active: ['Faol', 'ok'], blocked: ['Bloklangan', 'bad'], pending: ['Ariza', 'warn'], draft: ['Ariza to\'ldirmagan', 'dim'], rejected: ['Rad etilgan', 'bad'] };
 
-export function UsersPage() {
+export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
   const [tab, setTab] = useState<Tab>('requests');
   const partners = useApi<User[]>('/auth/admin/users?role=partner', 20000);
   const admins = useApi<User[]>('/auth/admin/users?role=admin');
   const venues = useApi<Venue[]>('/venue/admin/venues');
   const [adding, setAdding] = useState(false);
+  const [addingAdmin, setAddingAdmin] = useState(false);
+  const [editAdmin, setEditAdmin] = useState<User | null>(null);
   const [approve, setApprove] = useState<User | null>(null);
   const [reject, setReject] = useState<User | null>(null);
   const [manage, setManage] = useState<User | null>(null);
@@ -41,7 +44,7 @@ export function UsersPage() {
   return (
     <Page>
       <PageHeader title="Hamkorlar"
-        right={tab === 'partners' && <Button icon={UserPlus} onClick={() => setAdding(true)}>Hamkor qo'shish</Button>} />
+        right={tab === 'partners' ? <Button icon={UserPlus} onClick={() => setAdding(true)}>Hamkor qo'shish</Button> : tab === 'admins' && isOwner ? <Button icon={UserPlus} onClick={() => setAddingAdmin(true)}>Admin qo'shish</Button> : null} />
       <div>
         <Segmented<Tab> value={tab} onChange={setTab} items={[
           ['requests', `Arizalar${requests.length ? ` · ${requests.length}` : ''}`],
@@ -132,19 +135,29 @@ export function UsersPage() {
       {tab === 'admins' && (
         <Glass pad={0}>
           <table className="t">
-            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Oxirgi kirish</th></tr></thead>
+            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Holat</th><th>Oxirgi kirish</th>{isOwner && <th />}</tr></thead>
             <tbody>
               {(admins.data ?? []).map((u) => (
-                <tr key={u.id}><td style={{ fontWeight: 500 }}>{u.name}</td><td className="muted num">{u.phone}</td><td><Badge tone="plum">{u.adminRole === 'finance' ? 'Moliya' : 'Super admin'}</Badge></td><td className="muted num">{u.lastLoginAt ? dt(u.lastLoginAt) : '—'}</td></tr>
+                <tr key={u.id}>
+                  <td style={{ fontWeight: 500 }}>{u.name}</td>
+                  <td className="muted num">{u.phone}</td>
+                  <td><Badge tone={u.adminRole === 'owner' ? 'plum' : 'dim'}>{roleName[u.adminRole ?? 'admin'] ?? 'Administrator'}</Badge></td>
+                  <td><Badge tone={u.status === 'blocked' ? 'bad' : 'ok'} dot>{u.status === 'blocked' ? 'Bloklangan' : 'Faol'}</Badge></td>
+                  <td className="muted num">{u.lastLoginAt ? dt(u.lastLoginAt) : '—'}</td>
+                  {isOwner && <td style={{ textAlign: 'right' }}>{u.adminRole !== 'owner' && <Button small kind="ghost" onClick={() => setEditAdmin(u)}>Boshqarish</Button>}</td>}
+                </tr>
               ))}
             </tbody>
           </table>
+          {!isOwner && <div className="muted" style={{ padding: '12px 16px', fontSize: 13, borderTop: '1px solid var(--line)' }}>Administratorlarni faqat super admin qo'shadi va boshqaradi.</div>}
         </Glass>
       )}
 
       <ApproveModal user={approve} onClose={() => setApprove(null)} onDone={() => { setApprove(null); reload(); setTab('partners'); }} />
       <RejectModal user={reject} onClose={() => setReject(null)} onDone={() => { setReject(null); reload(); }} />
       <ManageVenues user={manage} venues={venues.data ?? []} onClose={() => setManage(null)} onDone={() => { setManage(null); reload(); }} />
+      <AddAdmin open={addingAdmin} onClose={() => setAddingAdmin(false)} onDone={() => { setAddingAdmin(false); admins.reload(); }} />
+      <EditAdmin user={editAdmin} onClose={() => setEditAdmin(null)} onDone={() => { setEditAdmin(null); admins.reload(); }} />
       <AddPartner open={adding} venues={venues.data ?? []} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />
     </Page>
   );
@@ -315,6 +328,94 @@ function AddPartner({ open, venues, onClose, onDone }: { open: boolean; venues: 
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
         <Button kind="ghost" onClick={onClose}>Bekor</Button>
         <Button icon={UserPlus} disabled={!name || !sel.length} onClick={submit}>Qo'shish</Button>
+      </div>
+    </Modal>
+  );
+}
+
+const roleHint: Record<string, string> = { admin: "Hamma bo'limlar, adminlarni boshqarishdan tashqari", finance: "To'lovlar va hamkorlarga to'lov" };
+function RolePick({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+      {(['admin', 'finance'] as const).map((r) => (
+        <button key={r} type="button" onClick={() => onChange(r)}
+          style={{ textAlign: 'left', padding: '10px 12px', borderRadius: 8, border: `1px solid ${value === r ? 'var(--plum)' : 'var(--line-2)'}`, background: value === r ? 'var(--plum-soft)' : 'var(--surface)' }}>
+          <div style={{ fontWeight: 500, color: value === r ? 'var(--plum)' : 'var(--text)' }}>{roleName[r]}</div>
+          <div className="muted" style={{ fontSize: 12, marginTop: 2 }}>{roleHint[r]}</div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Yangi administrator: faqat super admin qo'sha oladi (server ham tekshiradi) */
+function AddAdmin({ open, onClose, onDone }: { open: boolean; onClose: () => void; onDone: () => void }) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('+998 ');
+  const [password, setPassword] = useState('');
+  const [role, setRole] = useState('admin');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const ok = name.trim().length >= 2 && phone.replace(/\D/g, '').length === 12 && password.length >= 8;
+  const submit = async () => {
+    setBusy(true);
+    try {
+      await api('/auth/admin/admins', { method: 'POST', body: { name, phone, password, adminRole: role } });
+      toast(`${name} qo'shildi. Admin panelga shu raqam va parol bilan kiradi`);
+      setName(''); setPhone('+998 '); setPassword(''); setRole('admin');
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Administrator qo'shish" width={520}>
+      <Field label="Ism"><input className="input" value={name} onChange={(e) => setName(e.target.value)} autoComplete="off" /></Field>
+      <Field label="Telefon"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="off" /></Field>
+      <Field label="Parol (kamida 8 belgi)"><input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" /></Field>
+      <Field label="Rol"><RolePick value={role} onChange={setRole} /></Field>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+        <Button kind="ghost" onClick={onClose}>Bekor</Button>
+        <Button icon={UserPlus} disabled={!ok} loading={busy} onClick={submit}>Qo'shish</Button>
+      </div>
+    </Modal>
+  );
+}
+
+function EditAdmin({ user, onClose, onDone }: { user: User | null; onClose: () => void; onDone: () => void }) {
+  const [role, setRole] = useState('admin');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const [seen, setSeen] = useState<string | null>(null);
+  if (user && seen !== user.id) { setSeen(user.id); setRole(user.adminRole ?? 'admin'); setPassword(''); }
+  const call = async (method: 'PATCH' | 'DELETE', body?: object, msg?: string) => {
+    if (!user) return;
+    setBusy(true);
+    try {
+      await api(`/auth/admin/admins/${user.id}`, { method, body });
+      toast(msg ?? 'Saqlandi');
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const blocked = user?.status === 'blocked';
+  return (
+    <Modal open={!!user} onClose={onClose} title={user ? user.name : ''} width={520}>
+      <div className="muted num" style={{ marginBottom: 12 }}>{user?.phone}</div>
+      <Field label="Rol"><RolePick value={role} onChange={setRole} /></Field>
+      <Field label="Yangi parol (ixtiyoriy)"><input className="input" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="O'zgartirmaslik uchun bo'sh qoldiring" /></Field>
+      <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, marginTop: 8, flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <Button kind="ghost" icon={blocked ? CheckCircle2 : Ban} disabled={busy} onClick={() => call('PATCH', { status: blocked ? 'active' : 'blocked' }, blocked ? 'Faollashtirildi' : 'Bloklandi')}>{blocked ? 'Faollashtirish' : 'Bloklash'}</Button>
+          <Button kind="danger" icon={Trash2} disabled={busy} onClick={() => { if (confirm(`${user?.name} o'chirilsinmi?`)) call('DELETE', undefined, "O'chirildi"); }}>O'chirish</Button>
+        </div>
+        <Button icon={KeyRound} loading={busy} disabled={!!password && password.length < 8} onClick={() => call('PATCH', { adminRole: role, ...(password ? { password } : {}) })}>Saqlash</Button>
       </div>
     </Modal>
   );

@@ -18,6 +18,10 @@ interface Fin {
 }
 
 export function FinanceScreen() {
+  return <FinanceBody />;
+}
+
+export function FinanceBody({ top }: { top?: React.ReactNode }) {
   const { venue } = useSession();
   const q = useLoad<Fin>(venue ? `/payment/partner/finance?venueId=${venue.id}` : null, 10000);
   const d = q.data;
@@ -25,7 +29,8 @@ export function FinanceScreen() {
   const np = d ? new Date(d.nextPayout) : null;
 
   return (
-    <Screen kicker="Daromad" title="Moliya" right={<VenueSwitcher />} refresh={<RefreshControl refreshing={q.refreshing} onRefresh={() => q.reload(true)} tintColor={c.orchid} />}>
+    <Screen kicker={top ? 'Hisobot' : 'Daromad'} title="Moliya" right={<VenueSwitcher />} refresh={<RefreshControl refreshing={q.refreshing} onRefresh={() => q.reload(true)} tintColor={c.orchid} />}>
+      {top}
       {!d ? <Shimmer height={200} /> : (
         <>
           <Rise>

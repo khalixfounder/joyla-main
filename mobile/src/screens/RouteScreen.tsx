@@ -370,7 +370,7 @@ export function RouteScreen({ venueId }: { venueId: string }) {
               <Text style={s.thenText} numberOfLines={1}>{prog.after.text}</Text>
             </View>
           )}
-          {sim && <View style={s.simPill}><Ionicons name="play" size={12} color="#21201F" /><Text style={s.simText}>Demo simulyatsiya · tezlashtirilgan</Text></View>}
+          
           {!real && !sim && <View style={s.warn}><Text style={s.warnText}>Joylashuvga ruxsat bering — aks holda navigator joyingizni ko'rmaydi</Text></View>}
         </SafeAreaView>
       ) : (
@@ -513,10 +513,6 @@ export function RouteScreen({ venueId }: { venueId: string }) {
               <Text style={[s.ctaText, { color: '#21201F' }]}>Yandex Go</Text>
             </Pressable>
           </View>
-          <Pressable accessibilityLabel="Demo yurish" disabled={!cur} onPress={() => go(true)} style={s.simBtn}>
-            <Ionicons name="play-circle-outline" size={16} color={colors.textMuted} />
-            <Text style={s.simBtnText}>Demo: marshrutni simulyatsiya qilish</Text>
-          </Pressable>
         </SafeAreaView>
       )}
     </View>

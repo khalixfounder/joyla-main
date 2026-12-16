@@ -589,8 +589,6 @@ function ArriveBlock({ id, start }: { id: string; start: string }) {
         <Ionicons name="happy-outline" size={36} color={colors.primary} />
       </View>
       <T v="bodyStrong" style={{ marginTop: 10 }}>Yetib keldingizmi?</T>
-      <T v="caption" style={{ textAlign: 'center', marginTop: 4 }}>"Keldim" → yuz tasdig'i (face-control) → QR kod. Hamkor QR ni skanerlab qabul qiladi.</T>
-      {cfg.demo && Date.now() < opensAt && <Badge label="Demo rejim: istalgan vaqtda sinab ko'rish mumkin" icon="flask-outline" color={colors.few} bg={colors.fewSoft} />}
       <Button title={open ? 'Keldim' : mins > 90 ? `"Keldim" ${Math.round(mins / 60)} soatdan keyin ochiladi` : `"Keldim" ${mins} daqiqadan keyin ochiladi`} icon="scan-outline" disabled={!open} onPress={() => nav.push({ name: 'arrive', bookingId: id })} style={{ marginTop: space(2), alignSelf: 'stretch' }} />
     </View>
   );

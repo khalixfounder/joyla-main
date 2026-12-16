@@ -12,10 +12,8 @@ import { Button, Glass, Input, T } from '../ui';
 export function LoginScreen() {
   const { signIn } = useSession();
   const [step, setStep] = useState<'phone' | 'code'>('phone');
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
   const [phone, setPhone] = useState('+998 ');
   const [code, setCode] = useState('');
-  const [demo, setDemo] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const codeRef = useRef<React.ComponentRef<typeof TextInput>>(null);
@@ -25,8 +23,7 @@ export function LoginScreen() {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api<{ demo?: boolean }>('/auth/otp/request', { method: 'POST', body: { phone, app: 'partner' } });
-      setDemo(!!r.demo);
+      await api('/auth/otp/request', { method: 'POST', body: { phone, app: 'partner' } });
       setStep('code');
       setTimeout(() => codeRef.current?.focus(), 300);
     } catch (e) {
@@ -61,19 +58,11 @@ export function LoginScreen() {
           </Rise>
 
           <Rise delay={120} style={{ marginTop: sp(4) }}>
-            <View style={{ flexDirection: 'row', backgroundColor: c.card, borderRadius: 12, padding: 4, marginBottom: 12 }}>
-              {([['login', 'Kirish'], ['signup', "Ro'yxatdan o'tish"]] as const).map(([m, l]) => (
-                <Pressable key={m} accessibilityRole="tab" accessibilityState={{ selected: mode === m }} onPress={() => { setMode(m); setStep('phone'); setErr(null); }}
-                  style={{ flex: 1, height: 40, borderRadius: 9, alignItems: 'center', justifyContent: 'center', backgroundColor: mode === m ? c.white : 'transparent', borderWidth: mode === m ? 1 : 0, borderColor: c.line }}>
-                  <Text style={{ fontFamily: mode === m ? f.s : f.m, fontSize: 14, color: mode === m ? c.text : c.muted }}>{l}</Text>
-                </Pressable>
-              ))}
-            </View>
             <Glass>
               {step === 'phone' ? (
                 <>
                   <Input label="Telefon raqamingiz" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" onSubmitEditing={() => phoneOk && request()} />
-                  <Button title={mode === 'login' ? 'SMS kod olish' : 'Ro\'yxatdan o\'tish'} icon="arrow-forward" loading={busy} disabled={!phoneOk} onPress={request} />
+                  <Button title="SMS kod olish" icon="arrow-forward" loading={busy} disabled={!phoneOk} onPress={request} />
                 </>
               ) : (
                 <>
@@ -81,7 +70,7 @@ export function LoginScreen() {
                     <Ionicons name="chevron-back" size={20} color={c.text} />
                     <Text style={{ fontFamily: f.s, fontSize: 14, color: c.text }}>Orqaga</Text>
                   </Pressable>
-                  <T v="small" style={{ marginBottom: 12 }}>{phone} raqamiga SMS kod yuborildi{demo ? ' · demo rejim: 1234' : ''}</T>
+                  <T v="small" style={{ marginBottom: 12 }}>{phone} raqamiga SMS kod yuborildi</T>
                   <TextInput
                     ref={codeRef}
                     value={code}

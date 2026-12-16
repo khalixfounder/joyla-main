@@ -29,7 +29,12 @@ function nativeSelfie(): Promise<string | null> {
     el.type = 'file';
     el.accept = 'image/*';
     el.setAttribute('capture', 'user');
-    el.onchange = () => res(el.files?.[0] ? URL.createObjectURL(el.files[0]) : null);
+    // Safari/iOS: element sahifada bo'lmasa click() ishlamaydi
+    el.style.cssText = 'position:fixed;left:-9999px;opacity:0;';
+    document.body.appendChild(el);
+    const done = (v: string | null) => { el.remove(); res(v); };
+    el.onchange = () => done(el.files?.[0] ? URL.createObjectURL(el.files[0]) : null);
+    el.addEventListener('cancel', () => done(null));
     el.click();
   });
 }
@@ -116,6 +121,7 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
         <View style={{ width: 26 }} />
       </Row>
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ width: 276, height: 366, alignItems: 'center', justifyContent: 'center' }}>
         <View style={s.oval}>
           {shot ? (
             <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} />
@@ -137,7 +143,8 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
             <Animated.View pointerEvents="none" style={[s.scanLine, { transform: [{ translateY: scan.interpolate({ inputRange: [0, 1], outputRange: [20, 330] }) }] }]} />
           )}
         </View>
-        <Animated.View style={[s.ring, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.9] }), borderColor: phase === 'error' ? colors.danger : colors.accent }]} pointerEvents="none" />
+        <Animated.View style={[s.ring, { left: 0, top: 0 }, { opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.3, 0.9] }), borderColor: phase === 'error' ? colors.danger : colors.accent }]} pointerEvents="none" />
+        </View>
         <T style={{ color: colors.white, marginTop: space(3), fontFamily: font.semibold, fontSize: 17 }}>
           {phase === 'checking' ? 'Tekshirilmoqda…' : phase === 'error' ? 'Tasdiqlanmadi' : 'Yuzingizni ovalga joylang'}
         </T>

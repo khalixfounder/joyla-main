@@ -110,15 +110,9 @@ export function PayOtpSheet({ tx, onClose, onDone }: { tx: Tx | null; onClose: (
   return (
     <Sheet visible={!!tx} onClose={onClose} title={tx ? `${tx.providerName} — tasdiqlash` : ''}>
       <T v="h1" style={{ color: colors.primary }}>{tx ? som(tx.amount) : ''}</T>
-      <T v="small" style={{ marginTop: 4 }}>Karta egasining telefoniga SMS kod yuborildi (3DS). Demo: istalgan 6 raqam.</T>
+      <T v="small" style={{ marginTop: 4 }}>Karta egasining telefoniga SMS kod yuborildi (3DS).</T>
       <TextInput value={code} onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))} keyboardType="number-pad" placeholder="••••••" placeholderTextColor={colors.busy} style={s.otp} autoFocus />
       {err && <T v="small" style={{ color: colors.danger, marginTop: 8 }}>{err}</T>}
-      <Pressable onPress={() => setFailNext(!failNext)} style={{ marginTop: 12 }}>
-        <Row>
-          <Ionicons name={failNext ? 'checkbox' : 'square-outline'} size={18} color={colors.textMuted} />
-          <T v="caption">Demo: bank rad etsin (xato oqimini sinash)</T>
-        </Row>
-      </Pressable>
       <Button title="Tasdiqlash" onPress={confirm} disabled={code.length !== 6 && !failNext} loading={loading} style={{ marginTop: space(2) }} />
     </Sheet>
   );

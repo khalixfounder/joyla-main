@@ -69,7 +69,7 @@ const b1 = await req('POST', '/booking/bookings', { roomId: 'chust-m4', start: n
 ok(b1.status === 'confirmed', `kirish bron (avto-tasdiq) #${b1.number}: ${b1.status}`);
 w = await req('GET', '/payment/wallet/my', null, ct);
 ok(w.balance === 12 - b1.credits, `kirish yechildi: ${w.balance}`);
-const b1dup = await req('POST', '/booking/bookings', { roomId: 'chust-m6', start: nextHour(4), hours: 1, payment: 'credit' }, ct);
+const b1dup = await req('POST', '/booking/bookings', { roomId: 'chust-m6', start: b1.start, hours: 1, payment: 'credit' }, ct);
 ok(b1dup.status === 400 && b1dup.code === 'limit_venue_day', 'bir joyga kuniga bitta bron');
 
 const b2 = await req('POST', '/booking/bookings', { roomId: 'park-m4', start: nextHour(30), hours: 2, payment: 'credit' }, ct);
@@ -393,6 +393,21 @@ const pt0 = pt;
   ok(coinsAdmin.earned > 0, 'admin: coin iqtisodiyoti');
   const hide = await req('PATCH', `/social/admin/posts/${post.id}`, { hidden: true }, ac);
   ok(hide.ok && !(await req('GET', '/social/feed', null, c2))._.some((p) => p.id === post.id), 'admin postni yashirdi');
+}
+
+// --- Administratorlar: faqat super admin ---
+{
+  const na = await req('POST', '/auth/admin/admins', { name: 'Moliya xodimi', phone: '+998 90 555 00 11', password: 'parol12345', adminRole: 'finance' }, at);
+  ok(na.id && na.adminRole === 'finance', 'super admin yangi admin qo\'shdi');
+  ok((await req('POST', '/auth/admin/admins', { name: 'X', phone: '+998905550012', password: '123' }, at)).status === 400, 'qisqa parol rad etildi');
+  const ft = (await req('POST', '/auth/login', { phone: '+998905550011', password: 'parol12345' })).token;
+  ok(!!ft, 'yangi admin parol bilan kirdi');
+  ok((await req('POST', '/auth/admin/admins', { name: 'Hack', phone: '+998905550013', password: 'parol12345' }, ft)).status === 403, 'oddiy admin admin qo\'sha olmaydi');
+  ok((await req('PATCH', '/auth/admin/users/u_admin', { status: 'blocked' }, ft)).status === 403, 'oddiy admin super adminni bloklay olmaydi');
+  ok((await req('PATCH', `/auth/admin/admins/${na.id}`, { status: 'blocked' }, at)).status === 'blocked', 'super admin adminni blokladi');
+  ok((await req('POST', '/auth/login', { phone: '+998905550011', password: 'parol12345' })).status === 403, 'bloklangan admin kira olmaydi');
+  ok((await req('DELETE', `/auth/admin/admins/${na.id}`, null, at)).ok === true, 'super admin adminni o\'chirdi');
+  ok((await req('DELETE', '/auth/admin/admins/u_admin', null, at)).status === 400, 'super adminni o\'chirib bo\'lmaydi');
 }
 
 console.log(`\n${pass} o'tdi, ${fail} xato`);

@@ -53,6 +53,14 @@ const normPhone = (p) => {
   if (!/^998\d{9}$/.test(full)) throw bad('Telefon raqami noto\'g\'ri', 'bad_phone');
   return '+' + full;
 };
+const ADMIN_ROLES = ['admin', 'finance'];
+/** Faqat super admin; token eski bo'lsa ham bazadagi holat tekshiriladi */
+function requireOwner(ctx) {
+  const t = requireUser(ctx, 'admin');
+  const me = db.data.users.find((x) => x.id === t.sub);
+  if (!me || me.adminRole !== 'owner' || me.status !== 'active') throw forbidden('Faqat super admin uchun', 'owner_only');
+  return t;
+}
 const publicUser = (u) => ({ id: u.id, phone: u.phone, name: u.name, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, email: u.email, city: u.city, avatar: u.avatar, goal: u.goal, status: u.status, hasFace: !!u.face, application: u.application, reviewNote: u.reviewNote, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
 const tokenFor = (u) => signJwt({ sub: u.id, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, name: u.name });
 
@@ -290,6 +298,7 @@ serve({
       const u = db.data.users.find((x) => x.id === ctx.params.id);
       if (!u) throw notFound();
       if (u.id === a.sub) throw bad('O\'zingizni o\'zgartira olmaysiz');
+      if (u.role === 'admin') throw forbidden('Administratorlarni faqat super admin boshqaradi', 'owner_only');
       const wasPending = u.status === 'pending';
       if (ctx.body.status === 'rejected' && !wasPending) throw bad('Faqat ko\'rib chiqilayotgan arizani rad etish mumkin');
       if (ctx.body.status && ['active', 'blocked', 'rejected'].includes(ctx.body.status)) u.status = ctx.body.status;
@@ -301,6 +310,50 @@ serve({
       if (wasPending && u.status === 'rejected') emit('auth', { type: 'partner.rejected', title: 'Hamkorlik arizasi rad etildi', body: `${u.application?.venueName ?? u.name}${u.reviewNote ? ' — ' + u.reviewNote : ''}`, actor: a.sub });
       emit('auth', { type: 'user.updated', title: 'Foydalanuvchi yangilandi', body: `${u.name}: ${u.status}`, actor: a.sub });
       return publicUser(u);
+    }],
+    // --- Administratorlar: faqat super admin (owner) qo'shadi va boshqaradi ---
+    ['POST', '/admin/admins', (ctx) => {
+      const a = requireOwner(ctx);
+      const phone = normPhone(ctx.body.phone);
+      if (!/^\+998\d{9}$/.test(phone)) throw bad('Telefon raqam noto\'g\'ri');
+      const name = String(ctx.body.name || '').trim().slice(0, 60);
+      if (name.length < 2) throw bad('Ismni kiriting');
+      const password = String(ctx.body.password || '');
+      if (password.length < 8) throw bad('Parol kamida 8 belgi bo\'lsin');
+      const adminRole = ADMIN_ROLES.includes(ctx.body.adminRole) ? ctx.body.adminRole : 'admin';
+      if (db.data.users.some((u) => u.phone === phone)) throw bad('Bu raqam band');
+      const u = { id: uid('u_'), phone, name, role: 'admin', adminRole, passwordHash: hashPassword(password), status: 'active', createdAt: nowIso(), createdBy: a.sub };
+      db.data.users.push(u);
+      db.save();
+      emit('auth', { type: 'admin.created', severity: 'warn', title: 'Yangi administrator qo\'shildi', body: `${u.name} · ${u.phone}`, actor: a.sub });
+      return created(publicUser(u));
+    }],
+    ['PATCH', '/admin/admins/:id', (ctx) => {
+      const a = requireOwner(ctx);
+      const u = db.data.users.find((x) => x.id === ctx.params.id && x.role === 'admin');
+      if (!u) throw notFound();
+      if (u.id === a.sub || u.adminRole === 'owner') throw bad('Super adminni o\'zgartirib bo\'lmaydi');
+      if (['active', 'blocked'].includes(ctx.body.status)) u.status = ctx.body.status;
+      if (ADMIN_ROLES.includes(ctx.body.adminRole)) u.adminRole = ctx.body.adminRole;
+      if (typeof ctx.body.name === 'string' && ctx.body.name.trim().length >= 2) u.name = ctx.body.name.trim().slice(0, 60);
+      if (ctx.body.password !== undefined) {
+        if (String(ctx.body.password).length < 8) throw bad('Parol kamida 8 belgi bo\'lsin');
+        u.passwordHash = hashPassword(String(ctx.body.password));
+      }
+      db.save();
+      emit('auth', { type: 'admin.updated', severity: 'warn', title: 'Administrator yangilandi', body: `${u.name}: ${u.status}`, actor: a.sub });
+      return publicUser(u);
+    }],
+    ['DELETE', '/admin/admins/:id', (ctx) => {
+      const a = requireOwner(ctx);
+      const i = db.data.users.findIndex((x) => x.id === ctx.params.id && x.role === 'admin');
+      if (i < 0) throw notFound();
+      const u = db.data.users[i];
+      if (u.id === a.sub || u.adminRole === 'owner') throw bad('Super adminni o\'chirib bo\'lmaydi');
+      db.data.users.splice(i, 1);
+      db.save();
+      emit('auth', { type: 'admin.deleted', severity: 'warn', title: 'Administrator o\'chirildi', body: `${u.name} · ${u.phone}`, actor: a.sub });
+      return { ok: true };
     }],
     ['POST', '/admin/partners', (ctx) => {
       const a = requireUser(ctx, 'admin');

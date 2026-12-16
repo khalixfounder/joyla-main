@@ -175,10 +175,10 @@ export function ColumnChart({ data, height = 200, format = String, color = SERIE
   const [hover, setHover] = useState<number | null>(null);
   const { top } = niceTop(Math.max(0, ...data.map((d) => d.value)));
   return (
-    <div style={{ display: 'grid', gap: 6 }}>
-      <div style={{ height, display: 'flex', alignItems: 'flex-end', gap: 2, borderBottom: '1px solid var(--line-2)', position: 'relative' }} onMouseLeave={() => setHover(null)}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 6, minWidth: 0 }}>
+      <div style={{ height, display: 'flex', alignItems: 'flex-end', gap: 2, borderBottom: '1px solid var(--line-2)', position: 'relative', minWidth: 0 }} onMouseLeave={() => setHover(null)}>
         {data.map((d, i) => (
-          <div key={i} onMouseEnter={() => setHover(i)} style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end', position: 'relative' }}>
+          <div key={i} onMouseEnter={() => setHover(i)} style={{ flex: '1 1 0', minWidth: 0, height: '100%', display: 'flex', alignItems: 'flex-end', position: 'relative' }}>
             <div style={{ width: '100%', maxWidth: 28, margin: '0 auto', height: `${(d.value / top) * 100}%`, minHeight: d.value ? 3 : 0, background: color, borderRadius: '4px 4px 0 0', opacity: hover == null || hover === i ? 1 : 0.45, transition: 'opacity .12s' }} />
             {hover === i && (
               <div className="chart-tip" style={{ left: '50%', bottom: `calc(${(d.value / top) * 100}% + 8px)`, transform: 'translateX(-50%)' }}>
@@ -189,8 +189,8 @@ export function ColumnChart({ data, height = 200, format = String, color = SERIE
           </div>
         ))}
       </div>
-      <div style={{ display: 'flex', gap: 2 }}>
-        {data.map((d, i) => <span key={i} className="axis-html" style={{ flex: 1, visibility: data.length <= 10 || i % 2 === 0 ? 'visible' : 'hidden' }}>{d.label}</span>)}
+      <div style={{ display: 'flex', gap: 2, minWidth: 0 }}>
+        {data.map((d, i) => <span key={i} className="axis-html" style={{ flex: '1 1 0', minWidth: 0, overflow: 'visible', whiteSpace: 'nowrap', textAlign: 'center', visibility: data.length <= 7 || i % Math.ceil(data.length / 7) === 0 ? 'visible' : 'hidden' }}>{d.label}</span>)}
       </div>
     </div>
   );

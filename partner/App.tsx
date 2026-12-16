@@ -5,7 +5,7 @@ import { StatusBar } from 'expo-status-bar';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { FinanceScreen } from './src/screens/Finance';
+import { ReportsScreen } from './src/screens/Reports';
 import { LoginScreen } from './src/screens/Login';
 import { PendingScreen } from './src/screens/Pending';
 import { ApplyScreen } from './src/screens/Apply';
@@ -30,7 +30,7 @@ const tabs: { id: Tab; label: string; icon: Icon; on: Icon }[] = [
   { id: 'today', label: 'Bugun', icon: 'today-outline', on: 'today' },
   { id: 'schedule', label: 'Jadval', icon: 'grid-outline', on: 'grid' },
   { id: 'scan', label: 'Skaner', icon: 'qr-code-outline', on: 'qr-code' },
-  { id: 'finance', label: 'Moliya', icon: 'wallet-outline', on: 'wallet' },
+  { id: 'finance', label: 'Hisobot', icon: 'stats-chart-outline', on: 'stats-chart' },
   { id: 'branches', label: 'Filiallar', icon: 'business-outline', on: 'business' },
 ];
 
@@ -83,7 +83,7 @@ function Main() {
         {tab === 'today' && <TodayScreen />}
         {tab === 'scan' && <ScanScreen />}
         {tab === 'schedule' && <ScheduleScreen />}
-        {tab === 'finance' && <FinanceScreen />}
+        {tab === 'finance' && <ReportsScreen />}
         {tab === 'branches' && <BranchesScreen />}
       </Animated.View>
       <TabBar tab={tab} onChange={go} />
