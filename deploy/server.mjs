@@ -55,7 +55,10 @@ function serveFile(req, res, file, cache) {
 const server = http.createServer((req, res) => {
   const url = decodeURIComponent((req.url || '/').split('?')[0]);
   if (url === '/api' || url.startsWith('/api/')) return proxy(req, res);
-  if (url === '/partner' || url === '/admin') { res.writeHead(301, { location: url + '/' }); return res.end(); }
+  // Rol bo'yicha qisqa manzillar: /mijoz, /hamkor, /admin
+  const ALIAS = { '/mijoz': '/', '/user': '/', '/hamkor': '/partner/', '/partner': '/partner/', '/admin': '/admin/' };
+  const alias = ALIAS[url.replace(/\/$/, '')];
+  if (alias && alias !== url) { res.writeHead(302, { location: alias }); return res.end(); }
   const app = APPS.find((a) => a.prefix === '' || url === a.prefix || url.startsWith(a.prefix + '/'));
   const base = path.join(ROOT, app.dir);
   const rel = url.slice(app.prefix.length) || '/';
