@@ -30,8 +30,19 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { SearchScreen } from './src/screens/SearchScreen';
 import { ReviewsScreen, VenueScreen } from './src/screens/VenueScreen';
 import { AppProvider, useApp } from './src/store/AppStore';
+import { SocialProvider, useSocial } from './src/store/Social';
+import { ChatRoomScreen, CoinsScreen, CommunityScreen, UserScreen } from './src/screens/CommunityScreens';
+import { FaceScreen } from './src/screens/FaceScreen';
 import { NavProvider, Tab, useNav } from './src/store/Nav';
 import { colors, font } from './src/theme';
+
+// Web: brauzerning input atrofidagi standart fokus chizig'ini o'chiramiz (fokus konteyner chegarasida ko'rinadi)
+if (typeof document !== 'undefined' && !document.getElementById('joyla-web-css')) {
+  const st = document.createElement('style');
+  st.id = 'joyla-web-css';
+  st.textContent = 'input, textarea, select { outline: none !important; box-shadow: none !important; } input:focus, textarea:focus { outline: none !important; }';
+  document.head.appendChild(st);
+}
 
 type TabDef<K> = { id: K; label: string; icon: IconName; iconActive: IconName };
 
@@ -39,7 +50,7 @@ const clientTabs: TabDef<Tab>[] = [
   { id: 'home', label: 'Asosiy', icon: 'home-outline', iconActive: 'home' },
   { id: 'search', label: 'Qidiruv', icon: 'search-outline', iconActive: 'search' },
   { id: 'bookings', label: 'Bronlar', icon: 'calendar-outline', iconActive: 'calendar' },
-  { id: 'abonement', label: 'Abonement', icon: 'card-outline', iconActive: 'card' },
+  { id: 'community', label: 'Hamjamiyat', icon: 'chatbubbles-outline', iconActive: 'chatbubbles' },
   { id: 'profile', label: 'Profil', icon: 'person-outline', iconActive: 'person' },
 ];
 
@@ -63,7 +74,8 @@ function TabIcon({ on, icon, iconActive, badge }: { on: boolean; icon: IconName;
 function TabBar<K extends string>({ items, active, onPress, badges }: { items: TabDef<K>[]; active: K; onPress: (k: K) => void; badges?: Partial<Record<K, number>> }) {
   const insets = useSafeAreaInsets();
   const [w, setW] = useState(0);
-  const idx = Math.max(0, items.findIndex((t) => t.id === active));
+  const found = items.findIndex((t) => t.id === active);
+  const idx = Math.max(0, found);
   const x = useRef(new Animated.Value(idx)).current;
   useEffect(() => {
     Animated.spring(x, { toValue: idx, useNativeDriver: true, speed: 16, bounciness: 8 }).start();
@@ -71,7 +83,7 @@ function TabBar<K extends string>({ items, active, onPress, badges }: { items: T
   const tw = w / items.length;
   return (
     <View style={[s.tabbar, { paddingBottom: Math.max(insets.bottom, 10) }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w > 0 && (
+      {w > 0 && found >= 0 && (
         <Animated.View style={[s.pill, { width: tw - 16, transform: [{ translateX: Animated.add(Animated.multiply(x, tw), 8) }] }]} />
       )}
       {items.map((t) => {
@@ -96,6 +108,7 @@ function TabBar<K extends string>({ items, active, onPress, badges }: { items: T
 
 function Router() {
   const { user, ready, bookings } = useApp();
+  const social = useSocial();
   const nav = useNav();
 
   if (!ready) return <Splash />;
@@ -142,6 +155,14 @@ function Router() {
       return <SavedScreen />;
     case 'payments':
       return <PaymentsScreen />;
+    case 'arrive':
+      return <FaceScreen bookingId={r.bookingId} />;
+    case 'chat-room':
+      return <ChatRoomScreen chatId={r.chatId} />;
+    case 'user':
+      return <UserScreen id={r.id} />;
+    case 'coins':
+      return <CoinsScreen />;
     default: {
       const upcoming = bookings.filter((b) => !b.guest && ['hold', 'pending', 'confirmed', 'checked_in'].includes(b.status)).length;
       return (
@@ -151,9 +172,10 @@ function Router() {
             {nav.tab === 'search' && <SearchScreen />}
             {nav.tab === 'bookings' && <BookingsScreen />}
             {nav.tab === 'abonement' && <AbonementScreen />}
+            {nav.tab === 'community' && <CommunityScreen />}
             {nav.tab === 'profile' && <ProfileScreen />}
           </View>
-          <TabBar items={clientTabs} active={nav.tab} onPress={(t) => nav.goTab(t)} badges={{ bookings: upcoming }} />
+          <TabBar items={clientTabs} active={nav.tab} onPress={(t) => nav.goTab(t)} badges={{ bookings: upcoming, community: social.unread }} />
         </View>
       );
     }
@@ -186,9 +208,11 @@ export default function App() {
       <StatusBar style="dark" />
       {loaded ? (
         <AppProvider>
-          <NavProvider>
-            <Router />
-          </NavProvider>
+          <SocialProvider>
+            <NavProvider>
+              <Router />
+            </NavProvider>
+          </SocialProvider>
         </AppProvider>
       ) : (
         <Splash />

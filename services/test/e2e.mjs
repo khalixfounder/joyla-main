@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'joyla-e2e-'));
-const P = { auth: 5101, venue: 5102, booking: 5103, payment: 5104, notify: 5105, gateway: 5190 };
-const urls = Object.fromEntries(['auth', 'venue', 'booking', 'payment', 'notify'].map((k) => [`${k.toUpperCase()}_URL`, `http://127.0.0.1:${P[k]}`]));
+const P = { auth: 5101, venue: 5102, booking: 5103, payment: 5104, notify: 5105, social: 5106, gateway: 5190 };
+const urls = Object.fromEntries(['auth', 'venue', 'booking', 'payment', 'notify', 'social'].map((k) => [`${k.toUpperCase()}_URL`, `http://127.0.0.1:${P[k]}`]));
 const procs = Object.entries(P).map(([name, port]) =>
   spawn(process.execPath, [`${name}/src/index.mjs`], { cwd: root, stdio: 'ignore', env: { ...process.env, ...urls, PORT: String(port), LOG: '0', MIN_LEAD_MIN: '0', DATA_DIR: path.join(tmp, name) } }),
 );
@@ -19,7 +19,7 @@ const API = `http://127.0.0.1:${P.gateway}/api`;
 for (let i = 0; i < 100; i++) {
   try {
     const h = await (await fetch(API + '/health')).json();
-    if (['auth', 'venue', 'booking', 'payment', 'notify'].every((k) => h[k]?.ok)) break;
+    if (['auth', 'venue', 'booking', 'payment', 'notify', 'social'].every((k) => h[k]?.ok)) break;
   } catch {}
   await new Promise((r) => setTimeout(r, 100));
 }
@@ -138,6 +138,13 @@ ok(p3.status === 'success', 'karta to\'lovi o\'tdi');
 const b3after = await req('GET', `/booking/bookings/${b3.id}`, null, ct);
 ok(b3after.status === 'confirmed' && b3after.paid, `to'langandan keyin darhol: ${b3after.status}`);
 
+const noFace = await req('GET', `/booking/bookings/${b1.id}/qr`, null, ct);
+ok(noFace.status === 403 && noFace.code === 'face_required', 'QR "Keldim" (face-control) dan oldin berilmaydi');
+const selfie = 'data:image/jpeg;base64,' + Buffer.alloc(4000, 7).toString('base64');
+ok((await req('POST', `/booking/bookings/${b1.id}/arrive`, { selfie: png }, ct)).code === 'selfie_bad', 'bo\'sh/xira selfi rad etiladi');
+const arr = await req('POST', `/booking/bookings/${b1.id}/arrive`, { selfie }, ct);
+ok(arr.arrivedAt && arr.face?.enrolled, `"Keldim" + face-control o'tdi (birinchi selfi namuna bo'ldi) ${arr.error || ''}`);
+ok((await req('GET', '/auth/me', null, ct)).hasFace === true, 'mijoz profilida yuz namunasi saqlandi');
 const qr = await req('GET', `/booking/bookings/${b1.id}/qr`, null, ct);
 ok(qr.token?.startsWith('JOYLA2.'), 'imzolangan QR olindi');
 
@@ -149,6 +156,10 @@ const forged2 = await req('POST', '/booking/partner/scan', { token: qr.token.sli
 ok(forged2.ok === false, `soxta QR rad etildi: ${forged2.error}`);
 const wrongVenue = await req('POST', '/booking/partner/scan', { token: qr.token, venueId: 'park' }, pt);
 ok(wrongVenue.ok === false, 'boshqa filial QR\'i rad etildi');
+await sleep(10500); // sweep: 30 daqiqalik eslatma
+ok((await req('GET', '/notify/notifications/my', null, ct))._.some((e) => /30 daqiqadan keyin/.test(e.title)), 'bron 30 daqiqa oldin eslatma keldi');
+const prev = await req('POST', '/booking/partner/scan', { token: qr.token, venueId: 'chust', preview: true }, pt);
+ok(prev.ok && prev.preview && prev.faces?.arrival?.startsWith('data:image') && prev.faces?.reference && prev.booking.status === 'confirmed', 'skaner: avval mijoz yuzi (namuna + selfi) ko\'rsatiladi, kirish hali yo\'q');
 const scan = await req('POST', '/booking/partner/scan', { token: qr.token, venueId: 'chust' }, pt);
 ok(scan.ok && scan.booking.status === 'checked_in', `QR skan → mijoz kirdi ${scan.error || ''}`);
 const again = await req('POST', '/booking/partner/scan', { token: qr.token, venueId: 'chust' }, pt);
@@ -265,6 +276,107 @@ const pt0 = pt;
   const pv = await req('POST', '/auth/otp/verify', { phone: bp, app: 'partner', code: '1234' });
   ok(pv.user?.status === 'pending', 'o\'sha raqam bilan hamkor ilovasiga kirdi (ariza ko\'rib chiqilmoqda)');
   ok((await req('POST', '/auth/become-partner', { name: 'X Y', company: 'AA', venueName: 'BB', kind: 'cafe', district: 'Chilonzor', address: 'manzil 12' }, ct)).status === 400, 'faol mijoz hisobini hamkorga aylantirib bo\'lmaydi');
+}
+
+// --- HAMKOR: yangi filial, rasmlar, bron soatlari ---
+{
+  const pt2 = await login('+998901112233', 'partner');
+  const nb = await req('POST', '/venue/partner/venues', { name: 'C Space Sergeli', address: 'Sergeli 5-mavze, 12', district: 'Sergeli', lat: 41.22, lng: 69.22, bookFrom: 10, bookTo: 20, closedDays: [0], rooms: [{ name: 'Meeting S', type: 'meeting', capacity: 4, price: 90000 }] }, pt2);
+  ok(nb.status === 'pending' && nb.hours === '10:00–20:00', `hamkor 12-filialni qo'shdi (tekshiruvda) ${nb.error || ''}`);
+  const ref = await req('POST', '/auth/refresh', null, pt2);
+  ok(ref.user.venueIds.includes(nb.id), 'yangi filial hamkor hisobiga biriktirildi');
+  const ph2 = await req('POST', `/venue/partner/venues/${nb.id}/photos`, { data: png }, ref.token);
+  ok(ph2.photos?.length === 1, 'hamkor filialga rasm yukladi');
+  ok(!(await req('GET', '/venue/venues'))._.some((v) => v.id === nb.id), 'tekshirilmagan filial mijozlarga ko\'rinmaydi');
+  const at2 = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
+  await req('PATCH', `/venue/admin/venues/${nb.id}`, { status: 'active' }, at2);
+  ok((await req('GET', '/venue/venues'))._.some((v) => v.id === nb.id && v.photos.length === 1), 'admin tasdiqladi → filial rasmi bilan xaritada');
+  const sch = await req('PATCH', '/venue/partner/venues/chust', { bookFrom: 9, bookTo: 21, closedDays: [] }, ref.token);
+  ok(sch.bookFrom === 9 && sch.hours === '24/7', 'hamkor bron soatlarini belgiladi');
+  const late = new Date(); late.setUTCDate(late.getUTCDate() + 3); late.setUTCHours(17, 0, 0, 0); // 22:00 Toshkent
+  const oh = await req('POST', '/booking/bookings', { roomId: `${nb.id}-0`, start: late.toISOString(), hours: 1, payment: 'credit' }, ct);
+  ok(oh.code === 'out_of_hours', `ish vaqtidan tashqari bron rad etildi: ${oh.error}`);
+  ok((await req('PATCH', '/venue/partner/venues/park', { bookFrom: 20, bookTo: 10 }, kassir)).status === 403, 'kassir o\'zga filial soatini o\'zgartira olmaydi');
+}
+
+// --- HAMJAMIYAT: username, guruh chat, post, like, obuna, o'yin, yulduz, coin ---
+{
+  const me0 = await req('GET', '/social/me', null, ct);
+  ok(me0.username && me0.usernameSet === false && me0.coins >= 15, `social profil yaratildi, tashrif uchun coin: ${me0.coins}`);
+  const un = 'tester_' + phone.slice(-4);
+  const pf = await req('PATCH', '/social/me', { username: un, bio: 'QA', interests: ['IT', 'Dizayn'] }, ct);
+  ok(pf.username === un && pf.usernameSet, 'username o\'rnatildi');
+  ok((await req('PATCH', '/social/me', { username: 'jasur_dev' }, ct)).code === 'username_taken', 'band username rad etiladi');
+  ok((await req('PATCH', '/social/me', { username: 'A B' }, ct)).code === 'bad_username', 'noto\'g\'ri username rad etiladi');
+  const chats = await req('GET', '/social/chats', null, ct);
+  ok(chats._.some((c) => c.id === 'g_it') && chats._.some((c) => c.id === 'g_design'), 'qiziqishlar bo\'yicha guruhlarga avtomatik qo\'shildi');
+  const msg = await req('POST', '/social/chats/g_it/messages', { text: 'Salom, dasturchilar!' }, ct);
+  ok(msg.id && msg.user.username === un, 'guruhga xabar yuborildi');
+  const rep = await req('POST', '/social/chats/g_it/messages', { text: 'Javob', replyTo: msg.id }, ct);
+  ok(rep.replyTo?.id === msg.id, 'xabarga javob (reply)');
+  const r = await req('POST', `/social/messages/${msg.id}/react`, { emoji: '🔥' }, ct);
+  ok(r.reactions['🔥']?.length === 1, 'xabarga reaksiya');
+  ok((await req('POST', '/social/chats/g_chess/messages', { text: 'x' }, ct)).status === 403, 'a\'zo bo\'lmagan guruhga yozib bo\'lmaydi');
+  await req('POST', '/social/groups/g_chess/join', null, ct);
+  ok((await req('POST', '/social/chats/g_chess/messages', { text: 'Partiya?' }, ct)).id, 'guruhga qo\'shilib yozdi');
+  const call = await req('POST', '/social/chats/g_it/call', {}, ct);
+  ok(call.url?.includes('Joyla-'), 'video chat xonasi ochildi');
+  const post = await req('POST', '/social/posts', { text: 'Bugun C Space Chustda ishladim 🚀' }, ct);
+  ok(post.id && post.award.coins === 3, 'post: +5 ⭐ +3 coin');
+  // Ikkinchi mijoz: obuna, like, izoh, DM
+  const phone2 = '+99894' + String(Math.floor(1e6 + Math.random() * 9e6));
+  const c2 = await login(phone2, 'client');
+  await req('PATCH', '/social/me', { username: 'second_' + phone2.slice(-4), interests: ['IT'] }, c2);
+  const fol = await req('POST', `/social/users/${me0.userId}/follow`, null, c2);
+  ok(fol.isFollowing && fol.followers === 1, 'obuna bo\'ldi');
+  const lk = await req('POST', `/social/posts/${post.id}/like`, null, c2);
+  ok(lk.liked && lk.likes === 1, 'postga like');
+  const unlk = await req('POST', `/social/posts/${post.id}/like`, null, c2);
+  ok(!unlk.liked && unlk.likes === 0, 'like qaytarib olindi');
+  await req('POST', `/social/posts/${post.id}/like`, null, c2);
+  const cm = await req('POST', `/social/posts/${post.id}/comments`, { text: 'Zo\'r!' }, c2);
+  ok(cm.comments.length === 1, 'izoh qoldirildi');
+  const feed = await req('GET', '/social/feed?scope=following', null, c2);
+  ok(feed._.some((p) => p.id === post.id), 'obunalar lentasida post bor');
+  const dm = await req('POST', `/social/dm/${me0.userId}`, null, c2);
+  await req('POST', `/social/chats/${dm.id}/messages`, { text: 'Salom!' }, c2);
+  const myChats = await req('GET', '/social/chats', null, ct);
+  ok(myChats._.find((c) => c.id === dm.id)?.unread === 1, 'shaxsiy xabar: o\'qilmagan 1');
+  // O'yin
+  const g = await req('POST', '/social/chats/g_it/games', { question: '2 + 2 = ?', options: ['3', '4', '5'], answer: 1 }, ct);
+  ok(g.id && g.answered === null, 'guruhda viktorina tashkil qilindi');
+  ok((await req('POST', `/social/games/${g.id}/answer`, { option: 1 }, ct)).status === 400, 'tashkilotchi o\'z savoliga javob bera olmaydi');
+  const coinsBefore = (await req('GET', '/payment/coins/my', null, c2)).balance;
+  const ans = await req('POST', `/social/games/${g.id}/answer`, { option: 1 }, c2);
+  ok(ans.correct && ans.win.place === 1 && ans.win.coins === 40, 'birinchi to\'g\'ri javob: +40 ⭐ +40 coin');
+  const coinsAfter = (await req('GET', '/payment/coins/my', null, c2)).balance;
+  ok(coinsAfter === coinsBefore + 40, `coin hamyoni to'ldi: ${coinsBefore} → ${coinsAfter}`);
+  ok((await req('POST', `/social/games/${g.id}/answer`, { option: 0 }, c2)).code === 'answered', 'qayta javob berib bo\'lmaydi');
+  const daily = await req('POST', '/social/daily', null, c2);
+  ok(daily.coins >= 3 && daily.streak === 1, 'kunlik bonus');
+  const lb = await req('GET', '/social/leaderboard', null, c2);
+  ok(lb.top.length > 3 && lb.me > 0, `reyting: siz #${lb.me}`);
+  const inbox2 = (await req('GET', '/notify/notifications/my', null, ct))._;
+  ok(inbox2.some((e) => /obuna/.test(e.body || '')) && inbox2.some((e) => /Like/.test(e.title)), 'obuna va like haqida bildirishnoma');
+
+  // Coin bilan bepul kirish va abonementga coin
+  const ac = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
+  await req('POST', `/payment/admin/coins/${me0.userId}`, { amount: 2000, reason: 'Test bonusi' }, ac);
+  const cb0 = (await req('GET', '/payment/coins/my', null, ct)).balance;
+  const cbk = await req('POST', '/booking/bookings', { roomId: 'shevchenko-m4', start: nextHour(140), hours: 1, payment: 'coins' }, ct);
+  ok(cbk.status === 'confirmed' && cbk.coins > 0, `coin bilan bron (bepul kirish): ${cbk.coins} coin ${cbk.error || ''}`);
+  ok((await req('GET', '/payment/coins/my', null, ct)).balance === cb0 - cbk.coins, 'coin yechildi');
+  await req('POST', `/booking/bookings/${cbk.id}/cancel`, null, ct);
+  ok((await req('GET', '/payment/coins/my', null, ct)).balance === cb0, 'bekor qilinganda coin to\'liq qaytdi');
+  const abq = await req('GET', '/payment/quote?tier=start&months=1');
+  const ctx4 = await req('POST', '/payment/checkout/abonement', { tier: 'start', months: 1, provider: 'click', coins: 100 }, c2);
+  ok(ctx4.amount === abq.total - Math.min(100, coinsAfter + daily.coins) * 500 || ctx4.amount < abq.total, `abonement to'lovi coin bilan kamaydi: ${ctx4.amount} < ${abq.total}`);
+  const adm = await req('GET', '/social/admin/overview', null, ac);
+  ok(adm.users >= 2 && adm.posts >= 4, 'admin: hamjamiyat statistikasi');
+  const coinsAdmin = await req('GET', '/payment/admin/coins', null, ac);
+  ok(coinsAdmin.earned > 0, 'admin: coin iqtisodiyoti');
+  const hide = await req('PATCH', `/social/admin/posts/${post.id}`, { hidden: true }, ac);
+  ok(hide.ok && !(await req('GET', '/social/feed', null, c2))._.some((p) => p.id === post.id), 'admin postni yashirdi');
 }
 
 console.log(`\n${pass} o'tdi, ${fail} xato`);

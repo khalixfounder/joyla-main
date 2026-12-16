@@ -1,7 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { Input, ListItem, SectionTitle, Segment, ToggleRow } from '../components/more';
 import { VenueCard } from '../components/VenueCard';
 import { AddCardSheet } from '../components/AddCardSheet';
@@ -11,7 +13,6 @@ import { venues } from '../data/venues';
 import { isActive, tierById } from '../logic/abonement';
 import { DAY, HOUR, nowMs } from '../logic/clock';
 import { ago, dateLabel, hhmm, som } from '../logic/rules';
-import { API } from '../api';
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
 import { colors, font, radius, space } from '../theme';
@@ -32,9 +33,7 @@ export function ProfileScreen() {
     <Screen>
       <Pressable onPress={() => nav.push({ name: 'personal' })}>
         <Row>
-          <View style={s.avatar}>
-            <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 22 }}>{user?.name.slice(0, 1).toUpperCase()}</T>
-          </View>
+          <Avatar uri={user?.avatar} name={user?.name} size={56} />
           <View style={{ marginLeft: 12, flex: 1 }}>
             <T v="h2">{user?.name}</T>
             <T v="small">
@@ -93,16 +92,92 @@ export function ProfileScreen() {
         kind="ghost"
         style={{ marginTop: space(2) }}
         onPress={() =>
-          Alert.alert('Chiqish', 'Demo ma\'lumotlar o\'chadi.', [
+          Alert.alert('Chiqish', 'Hisobdan chiqasizmi?', [
             { text: 'Bekor', style: 'cancel' },
             { text: 'Chiqish', style: 'destructive', onPress: app.logout },
           ])
         }
       />
       <T v="caption" style={{ textAlign: 'center' }}>
-        Joyla 0.2 · prototip
+        Joyla
       </T>
     </Screen>
+  );
+}
+
+function Avatar({ uri, name, size }: { uri?: string; name?: string; size: number }) {
+  const st = { width: size, height: size, borderRadius: size / 2 };
+  if (uri) return <Image source={{ uri }} style={[st, { backgroundColor: colors.border }]} />;
+  return (
+    <View style={[s.avatar, st]}>
+      <T style={{ color: colors.white, fontFamily: font.bold, fontSize: size * 0.4 }}>{(name || '?').slice(0, 1).toUpperCase()}</T>
+    </View>
+  );
+}
+
+/** Galereyadan rasm tanlash: kvadratga kesiladi, 256px JPEG ga kichraytiriladi */
+async function pickAvatar(): Promise<string | null> {
+  if (Platform.OS !== 'web') {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert('Ruxsat kerak', 'Rasm tanlash uchun galereyaga ruxsat bering.');
+      return null;
+    }
+  }
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsEditing: true, aspect: [1, 1], quality: 1 });
+  if (res.canceled || !res.assets?.[0]) return null;
+  const a = res.assets[0];
+  const side = Math.min(a.width || 256, a.height || 256);
+  const actions: ImageManipulator.Action[] = [];
+  if (a.width && a.height && a.width !== a.height) {
+    actions.push({ crop: { originX: (a.width - side) / 2, originY: (a.height - side) / 2, width: side, height: side } });
+  }
+  actions.push({ resize: { width: 256, height: 256 } });
+  const out = await ImageManipulator.manipulateAsync(a.uri, actions, { compress: 0.7, format: ImageManipulator.SaveFormat.JPEG, base64: true });
+  return out.base64 ? `data:image/jpeg;base64,${out.base64}` : null;
+}
+
+function AvatarEditor() {
+  const { user, updateProfile } = useApp();
+  const [busy, setBusy] = useState(false);
+  const change = async () => {
+    try {
+      const data = await pickAvatar();
+      if (!data) return;
+      setBusy(true);
+      const r = await updateProfile({ avatar: data });
+      if (!r.ok) Alert.alert('Xato', r.error);
+    } catch {
+      Alert.alert('Xato', 'Rasmni yuklab bo\'lmadi');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const remove = async () => {
+    setBusy(true);
+    const r = await updateProfile({ avatar: undefined });
+    setBusy(false);
+    if (!r.ok) Alert.alert('Xato', r.error);
+  };
+  return (
+    <View style={{ alignItems: 'center', marginBottom: space(2) }}>
+      <Pressable onPress={change} disabled={busy} style={({ pressed }) => [{ opacity: pressed ? 0.85 : 1 }]}>
+        <Avatar uri={user?.avatar} name={user?.name} size={96} />
+        <View style={s.camBadge}>
+          {busy ? <ActivityIndicator size="small" color={colors.white} /> : <Ionicons name="camera" size={16} color={colors.white} />}
+        </View>
+      </Pressable>
+      <Row gap={16} style={{ marginTop: 10 }}>
+        <Pressable onPress={change} disabled={busy} hitSlop={8}>
+          <T v="smallStrong" style={{ color: colors.primary }}>{user?.avatar ? 'Rasmni almashtirish' : 'Rasm qo\'yish'}</T>
+        </Pressable>
+        {!!user?.avatar && (
+          <Pressable onPress={remove} disabled={busy} hitSlop={8}>
+            <T v="smallStrong" style={{ color: colors.danger }}>O'chirish</T>
+          </Pressable>
+        )}
+      </Row>
+    </View>
   );
 }
 
@@ -243,7 +318,7 @@ const faq: [string, string][] = [
   ['Kredit qachon yonadi?', 'Har davr kreditlari davr tugagach yana 30 kun amal qiladi. Muzlatish paytida muddat ham uzayadi.'],
   ['Muzlatish qanday ishlaydi?', '3 oylikdan boshlab muzlatish kunlari bor. Kamida 7 kunga. Shu kunlar abonement va kreditlar muddatiga qo\'shiladi.'],
   ['Joyga qanday kiraman?', 'Bron sahifasidagi QR kodni qabulxonada ko\'rsating. QR har 30 soniyada yangilanadi — skrinshot ishlamaydi.'],
-  ['To\'lov o\'tmadi, nima qilay?', 'Joy 15 daqiqa saqlanadi. Boshqa karta yoki provayder (Click/Payme) bilan urinib ko\'ring.'],
+  ['To\'lov o\'tmadi, nima qilay?', 'Joy 15 daqiqa saqlanadi. Boshqa karta yoki Click/Payme bilan urinib ko\'ring.'],
   ['Kelsam, joy bo\'lmasa-chi?', 'Chatda "Joyga keldim, joy yo\'q" deb yozing. 1 soat ichida yaqin muqobil joy beramiz yoki to\'liq qaytaramiz.'],
   ['Nega bir joyga tashrif limiti bor?', 'Har hamkorda abonement uchun joylar soni cheklangan. Limit har 30 kunda yangilanadi, tarmoqdagi boshqa joylar ochiq.'],
 ];
@@ -297,7 +372,7 @@ export function SettingsScreen() {
         value={settings.lang}
         onChange={(l) => {
           setSettings({ lang: l });
-          if (l !== 'uz') Alert.alert('Til', 'Rus va ingliz tarjimasi tayyorlanmoqda (TZ 15.3). Hozircha o\'zbekcha.');
+          if (l !== 'uz') Alert.alert('Til', 'Rus va ingliz tarjimasi tayyorlanmoqda. Hozircha o\'zbekcha.');
         }}
       />
 
@@ -311,7 +386,7 @@ export function SettingsScreen() {
 
       <SectionTitle title="Maxfiylik" />
       <Card style={{ paddingVertical: 4 }}>
-        <ToggleRow label="Telefonimni hamkorga ko'rsatish" sub="Faqat bron uchun (TZ 19.4)" value={settings.shareContact} onChange={(v) => setSettings({ shareContact: v })} />
+        <ToggleRow label="Telefonimni hamkorga ko'rsatish" sub="Faqat bron uchun" value={settings.shareContact} onChange={(v) => setSettings({ shareContact: v })} />
       </Card>
 
       <SectionTitle title="Server ulanishi" />
@@ -320,7 +395,6 @@ export function SettingsScreen() {
           <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: online ? colors.free : colors.danger, marginRight: 8 }} />
           <T v="body" style={{ flex: 1 }}>{online ? 'Onlayn — ma\'lumotlar serverdan' : 'Oflayn — oxirgi saqlangan holat'}</T>
         </Row>
-        <T v="caption" style={{ marginTop: 6 }}>API: {API}</T>
         <T v="caption">Oxirgi sinxron: {lastSync ? `${dateLabel(new Date(lastSync))} ${hhmm(new Date(lastSync))}` : '—'}</T>
         <Row style={{ flexWrap: 'wrap', marginTop: 10 }}>
           <Chip label="Hozir yangilash" icon="refresh" onPress={() => sync()} />
@@ -351,6 +425,7 @@ export function PersonalScreen() {
         />
       }
     >
+      <AvatarEditor />
       <Input label="Ism" icon="person-outline" value={name} onChangeText={setName} />
       <Input label="Telefon (o'zgartirish — operator orqali)" icon="call-outline" value={user?.phone} editable={false} />
       <Input label="Email (ixtiyoriy, chek uchun)" icon="mail-outline" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
@@ -471,12 +546,12 @@ export function PaymentsScreen() {
           ))
         )}
       </Card>
-      <Badge label="Webhook idempotent: bitta to'lov ikki marta hisoblanmaydi" icon="shield-checkmark-outline" color={colors.textMuted} bg={colors.busySoft} />
     </Screen>
   );
 }
 
 const s = StyleSheet.create({
+  camBadge: { position: 'absolute', right: 0, bottom: 0, width: 32, height: 32, borderRadius: 16, backgroundColor: colors.primary, borderWidth: 3, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   stat: { flex: 1, backgroundColor: colors.white, borderRadius: radius.card, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
   nIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },

@@ -9,21 +9,29 @@ import { FinanceScreen } from './src/screens/Finance';
 import { LoginScreen } from './src/screens/Login';
 import { PendingScreen } from './src/screens/Pending';
 import { ApplyScreen } from './src/screens/Apply';
+import { BranchesScreen } from './src/screens/Branches';
 import { ScanScreen } from './src/screens/Scan';
 import { ScheduleScreen } from './src/screens/Schedule';
-import { SettingsScreen } from './src/screens/Settings';
 import { TodayScreen } from './src/screens/Today';
 import { SessionProvider, useSession } from './src/store';
 import { c, f } from './src/theme';
 import { Backdrop, Icon } from './src/ui';
 
-type Tab = 'today' | 'scan' | 'schedule' | 'finance' | 'settings';
+// Web: brauzerning input atrofidagi standart fokus chizig'ini o'chiramiz (fokus konteyner chegarasida ko'rinadi)
+if (typeof document !== 'undefined' && !document.getElementById('joyla-web-css')) {
+  const st = document.createElement('style');
+  st.id = 'joyla-web-css';
+  st.textContent = 'input, textarea, select { outline: none !important; box-shadow: none !important; } input:focus, textarea:focus { outline: none !important; }';
+  document.head.appendChild(st);
+}
+
+type Tab = 'today' | 'scan' | 'schedule' | 'finance' | 'branches';
 const tabs: { id: Tab; label: string; icon: Icon; on: Icon }[] = [
   { id: 'today', label: 'Bugun', icon: 'today-outline', on: 'today' },
   { id: 'schedule', label: 'Jadval', icon: 'grid-outline', on: 'grid' },
   { id: 'scan', label: 'Skaner', icon: 'qr-code-outline', on: 'qr-code' },
   { id: 'finance', label: 'Moliya', icon: 'wallet-outline', on: 'wallet' },
-  { id: 'settings', label: 'Filial', icon: 'settings-outline', on: 'settings' },
+  { id: 'branches', label: 'Filiallar', icon: 'business-outline', on: 'business' },
 ];
 
 function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
@@ -76,7 +84,7 @@ function Main() {
         {tab === 'scan' && <ScanScreen />}
         {tab === 'schedule' && <ScheduleScreen />}
         {tab === 'finance' && <FinanceScreen />}
-        {tab === 'settings' && <SettingsScreen />}
+        {tab === 'branches' && <BranchesScreen />}
       </Animated.View>
       <TabBar tab={tab} onChange={go} />
     </View>

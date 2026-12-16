@@ -10,6 +10,7 @@ export interface Venue {
   id: string; name: string; partner: string; district: string; address: string; landmark?: string; metro?: string; status: string; monthlyLimit: number;
   rating: number; reviews: number; verified: boolean; commission: { credit: number; card: number }; rooms: Room[]; color: string; hours: string; open24?: boolean;
   phone?: string; description?: string; features?: string[]; kind?: Kind; discount?: number; photos?: string[];
+  createdBy?: string; createdAt?: string; bookFrom?: number; bookTo?: number; closedDays?: number[];
 }
 const statusTone: Record<string, [string, string]> = { active: ['Faol', 'ok'], suspended: ['To\'xtatilgan', 'bad'], pending: ['Tekshiruvda', 'warn'] };
 export const KINDS: Record<Kind, { label: string; icon: typeof Building2 }> = {
@@ -86,6 +87,12 @@ export function Venues() {
         </div>
       </div>
       {vs.error && <ErrorNote text={vs.error} />}
+      {n('pending') > 0 && filter !== 'pending' && (
+        <div className="glass" style={{ padding: '12px 16px', display: 'flex', alignItems: 'center', gap: 12, borderColor: '#ecd9b0', background: '#fdf8ee' }}>
+          <span style={{ fontSize: 13.5 }}><b className="num">{n('pending')}</b> ta yangi filial tekshiruvni kutmoqda — rasm, manzil va narxni ko'rib, ▶ bilan faollashtiring.</span>
+          <span style={{ marginLeft: 'auto' }}><Button small kind="ghost" onClick={() => setFilter('pending')}>Ko'rish</Button></span>
+        </div>
+      )}
       <Glass pad={0} style={{ overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
           <table className="t">
@@ -105,7 +112,7 @@ export function Venues() {
                         </span>
                         <div style={{ minWidth: 0 }}>
                           <div style={{ fontWeight: 500, display: 'flex', alignItems: 'center', gap: 6 }}>{v.name}{v.verified && <BadgeCheck size={14} color="var(--plum)" aria-label="Tasdiqlangan" />}</div>
-                          <div className="muted" style={{ fontSize: 12.5 }}>{v.district} · {v.address}</div>
+                          <div className="muted" style={{ fontSize: 12.5 }}>{v.district ? `${v.district} · ` : ''}{v.address} · <span className="num">{v.open24 ? '24/7' : v.hours}</span></div>
                         </div>
                       </div>
                     </td>
@@ -116,7 +123,7 @@ export function Venues() {
                     <td className="r num">{Math.round(v.commission.credit * 100)}%</td>
                     <td className="r num"><Star size={12} fill="var(--gold)" color="var(--gold)" style={{ verticalAlign: -1, marginRight: 4 }} />{v.rating || '—'} <span className="muted">({v.reviews})</span></td>
                     <td className="r num">{stats.data?.perVenue[v.id] ?? 0}</td>
-                    <td><Badge tone={statusTone[v.status]?.[1]} dot>{statusTone[v.status]?.[0]}</Badge></td>
+                    <td style={{ whiteSpace: 'nowrap' }}><Badge tone={statusTone[v.status]?.[1]} dot>{statusTone[v.status]?.[0]}</Badge>{v.createdBy && v.status === 'pending' && <> <Badge tone="plum">Hamkor qo'shgan</Badge></>}</td>
                     <td className="r" onClick={(e) => e.stopPropagation()} style={{ whiteSpace: 'nowrap' }}>
                       {v.status === 'active'
                         ? <button className="icon-btn" style={{ display: 'inline-grid' }} title="To'xtatish (yangi bron qabul qilmaydi)" aria-label="To'xtatish" onClick={() => confirm(`${v.name} to'xtatilsinmi? Yangi bron qabul qilmaydi.`) && patch(v, { status: 'suspended' }, `${v.name} to'xtatildi`)}><Pause size={15} /></button>

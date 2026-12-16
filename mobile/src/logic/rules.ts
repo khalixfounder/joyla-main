@@ -147,6 +147,7 @@ export function refundRule(start: Date, at = now()): RefundRule {
 // ---------- Bandlik ----------
 /** Bron qilinadigan soatlar: ish vaqti matnidan ("09:00–21:00"), 24/7 bo'lsa 08–21 */
 export function venueHours(v: Venue) {
+  if (typeof v.bookFrom === 'number' && typeof v.bookTo === 'number') return { open: v.bookFrom, close: Math.min(v.bookTo, 24) };
   if (v.open24) return { open: 8, close: 21 };
   const m = /(\d{1,2})[:.]\d{2}\D+(\d{1,2})[:.]\d{2}/.exec(v.hours || '');
   if (m) {

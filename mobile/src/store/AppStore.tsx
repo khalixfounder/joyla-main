@@ -25,6 +25,7 @@ import { hydrateVenues, venueById, venues } from '../data/venues';
 import { attendanceLevel, isActive, lotBalance, SCORE } from '../logic/abonement';
 import { HOUR, now, nowMs } from '../logic/clock';
 import { dayLabel, hhmm, Occupancy } from '../logic/rules';
+import { syncBookingReminders } from '../logic/reminders';
 
 // Arxitektura: pul, kredit, bron va QR — faqat serverda (payment / booking servislari).
 // Ilova ularning keshini saqlaydi va UI sozlamalarini (sevimlilar, chat, sharhlar) lokal tutadi.
@@ -47,8 +48,9 @@ export interface State {
   guestsGifted: { phone: string; at: string }[];
   settings: Settings;
   score: number;
+  coins: number;
   readIds: string[];
-  flags: { lowNotice?: string; reminded?: Record<string, '24' | '2'> };
+  flags: { lowNotice?: string; reminded?: Record<string, '24' | '2' | '30'> };
   lastSync: string | null;
 }
 
@@ -70,6 +72,7 @@ const initial: State = {
   guestsGifted: [],
   settings: { lang: 'uz', notifTelegram: true, notifSms: true, notifEmail: false, marketing: false, shareContact: true },
   score: SCORE.start,
+  coins: 0,
   readIds: [],
   flags: {},
   lastSync: null,
@@ -102,6 +105,7 @@ export interface BuyInput {
   promo?: string;
   method: 'card' | 'installment';
   provider: string;
+  coins?: number;
 }
 
 // ---------------------------------------------------------------- Server → ilova modeli
@@ -187,7 +191,8 @@ interface Store extends State {
   refundAbonement: () => Promise<Result<number>>;
   giftGuest: (phone9: string) => Promise<Result>;
   // bron (booking-servis)
-  createBooking: (roomId: string, start: Date, hours: number, payment: 'credit' | 'card') => Promise<Result<Booking>>;
+  createBooking: (roomId: string, start: Date, hours: number, payment: 'credit' | 'card' | 'coins') => Promise<Result<Booking>>;
+  arrive: (bookingId: string, selfie: string) => Promise<Result<Booking>>;
   checkoutBooking: (bookingId: string, provider: string) => Promise<Result<Tx>>;
   cancelBooking: (id: string) => Promise<Result<{ credits: number; amount: number }>>;
   fetchQr: (id: string) => Promise<string | null>;
@@ -245,6 +250,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         api<ServerEvent[]>('/notify/notifications/my').catch(() => [] as ServerEvent[]),
       ]);
       const serverCards = await api<SavedCard[]>('/payment/cards').catch(() => null);
+      const coinWallet = await api<{ balance: number }>('/payment/coins/my').catch(() => null);
+      syncBookingReminders(bk.bookings);
       update((s) => {
         const serverNotices: Notice[] = ev.map((e) => ({ id: e.id, title: e.title, body: e.body ?? '', at: e.at, kind: noticeKind(e.type), bookingId: e.bookingId, read: s.readIds.includes(e.id) }));
         const localNotices = s.notices.filter((n) => n.id.startsWith('l_'));
@@ -257,6 +264,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           ledger: [...w.ledger].reverse(),
           bookings: bk.bookings.map((b) => ({ ...b, reviewed: s.bookings.find((x) => x.id === b.id)?.reviewed })),
           score: bk.score,
+          coins: coinWallet?.balance ?? s.coins,
           payments: mapPayments(tx),
           cards: serverCards ?? s.cards,
           notices: [...serverNotices, ...localNotices].sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 100),
@@ -313,16 +321,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const requestOtp = (phone9: string) => run(async () => (await api('/auth/otp/request', { method: 'POST', body: { phone: `+998${phone9}`, app: 'client' } }), true as const));
   const verifyOtp = (phone9: string, code: string) =>
     run(async () => {
-      const r = await api<{ token: string; user: { id: string; phone: string; name: string; city?: string; email?: string }; isNew: boolean }>('/auth/otp/verify', { method: 'POST', body: { phone: `+998${phone9}`, code, app: 'client' } });
+      const r = await api<{ token: string; user: { id: string; phone: string; name: string; city?: string; email?: string; avatar?: string }; isNew: boolean }>('/auth/otp/verify', { method: 'POST', body: { phone: `+998${phone9}`, code, app: 'client' } });
       setToken(r.token);
       const promoCode = `JOY-${r.user.id.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
-      commit({ ...initial, favorites: ref.current.favorites, settings: ref.current.settings, token: r.token, user: { phone: r.user.phone, name: r.user.name, city: r.user.city ?? 'Toshkent', email: r.user.email, promoCode } });
+      commit({ ...initial, favorites: ref.current.favorites, settings: ref.current.settings, token: r.token, user: { phone: r.user.phone, name: r.user.name, city: r.user.city ?? 'Toshkent', email: r.user.email, avatar: r.user.avatar, promoCode } });
       sync();
       return { isNew: r.isNew };
     });
   const updateProfile = (p: Partial<User>) =>
     run(async () => {
-      await api('/auth/me', { method: 'PATCH', body: { name: p.name, email: p.email, city: p.city } });
+      await api('/auth/me', { method: 'PATCH', body: { name: p.name, email: p.email, city: p.city, ...('avatar' in p ? { avatar: p.avatar ?? null } : {}) } });
       update((s) => (s.user ? { ...s, user: { ...s.user, ...p } } : s));
       return true as const;
     });
@@ -349,7 +357,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ---------------- abonement
   const checkoutAbonement = (i: BuyInput) =>
-    run(() => api<Tx>('/payment/checkout/abonement', { method: 'POST', body: { tier: i.tier, months: i.months, promo: i.promo, provider: providerId(i.provider) }, idem: `ab:${i.tier}:${i.months}:${uid()}` }));
+    run(() => api<Tx>('/payment/checkout/abonement', { method: 'POST', body: { tier: i.tier, months: i.months, promo: i.promo, provider: providerId(i.provider), coins: i.coins }, idem: `ab:${i.tier}:${i.months}:${uid()}` }));
   const checkoutUpgrade = (tier: TierId, provider = 'Click') => run(() => api<Tx>('/payment/checkout/upgrade', { method: 'POST', body: { tier, provider: providerId(provider) } }));
   const authorize = (txId: string, code: string) => act(() => api<Tx>(`/payment/transactions/${txId}/authorize`, { method: 'POST', body: { code } }));
   const scheduleDowngrade = (tier: TierId) => act(async () => (await api('/payment/abonement/downgrade', { method: 'POST', body: { tier } }), true as const));
@@ -369,6 +377,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     act(async () => {
       const b = await api<Booking>('/booking/bookings', { method: 'POST', body: { roomId, start: start.toISOString(), hours, payment }, idem: `bk:${roomId}:${start.toISOString()}:${payment}` });
       update((s) => ({ ...s, bookings: [b, ...s.bookings.filter((x) => x.id !== b.id)] }));
+      return b;
+    });
+  const arrive = (bookingId: string, selfie: string) =>
+    act(async () => {
+      const b = await api<Booking>(`/booking/bookings/${bookingId}/arrive`, { method: 'POST', body: { selfie } });
+      update((s) => ({ ...s, bookings: s.bookings.map((x) => (x.id === b.id ? { ...x, ...b } : x)) }));
       return b;
     });
   const checkoutBooking = (bookingId: string, provider: string) => run(() => api<Tx>('/payment/checkout/booking', { method: 'POST', body: { bookingId, provider: providerId(provider) } }));
@@ -473,6 +487,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     refundAbonement,
     giftGuest,
     createBooking,
+    arrive,
     checkoutBooking,
     cancelBooking,
     fetchQr,
@@ -501,7 +516,10 @@ function reminders(s: State): State {
     if (!reminded[b.id] && st - t <= 24 * HOUR && st - t > 2 * HOUR) {
       reminded[b.id] = '24';
       add.push({ id: `l_${b.id}_24`, kind: 'booking', title: 'Ertaga bron', body: `#${b.number}: ${where}. QR kod ilovada.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
-    } else if (reminded[b.id] !== '2' && st - t <= 2 * HOUR && st > t) {
+    } else if (reminded[b.id] !== '30' && st - t <= 30 * 60e3 && st > t) {
+      reminded[b.id] = '30';
+      add.push({ id: `l_${b.id}_30`, kind: 'booking', title: '⏰ 30 daqiqadan keyin bron', body: `#${b.number}: ${where}. Yetib kelgach "Keldim" ni bosing.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
+    } else if (!reminded[b.id]?.match(/^(2|30)$/) && st - t <= 2 * HOUR && st - t > 30 * 60e3) {
       reminded[b.id] = '2';
       add.push({ id: `l_${b.id}_2`, kind: 'booking', title: '2 soatdan keyin bron', body: `#${b.number}: ${where}. Kechiksangiz, 15 daqiqa kutamiz.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
     }

@@ -4,13 +4,14 @@ import type { LiveEvent } from '../api';
 import { dt, useApi } from '../api';
 import { Badge, Empty, Glass, Page, PageHeader, Segmented, Skeleton } from '../ui';
 
-type Src = '' | 'auth' | 'venue' | 'booking' | 'payment' | 'notify';
+type Src = '' | 'auth' | 'venue' | 'booking' | 'payment' | 'notify' | 'social';
 const srcName: Record<string, [string, string]> = {
   auth: ['Foydalanuvchilar', 'ok'],
   venue: ['Joylar', 'plum'],
   booking: ['Bronlar', 'plum'],
   payment: ["To'lovlar", 'gold'],
   notify: ['Xabarlar', 'dim'],
+  social: ['Hamjamiyat', 'plum'],
 };
 
 export function Audit() {
@@ -24,7 +25,7 @@ export function Audit() {
     <Page>
       <PageHeader title="Audit jurnali" />
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Segmented<Src> value={source} onChange={setSource} items={[['', 'Hammasi'], ['auth', 'Foydalanuvchilar'], ['booking', 'Bronlar'], ['payment', "To'lovlar"], ['venue', 'Joylar'], ['notify', 'Xabarlar']]} />
+        <Segmented<Src> value={source} onChange={setSource} items={[['', 'Hammasi'], ['auth', 'Foydalanuvchilar'], ['booking', 'Bronlar'], ['payment', "To'lovlar"], ['venue', 'Joylar'], ['social', 'Hamjamiyat'], ['notify', 'Xabarlar']]} />
         <label style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 13.5 }} className="muted">
           <input type="checkbox" checked={warn} onChange={(e) => setWarn(e.target.checked)} /> Faqat ogohlantirishlar
         </label>

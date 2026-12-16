@@ -1,5 +1,5 @@
 // VENUE SERVICE — coworking joylari, xonalar, ish vaqti, bloklar, komissiya. O'z bazasi: venue/data/db.json
-import { bad, created, emit, forbidden, notFound, nowIso, requireInternal, requireUser, serve, store, uid } from './lib.mjs';
+import { bad, call, created, emit, env, forbidden, notFound, nowIso, requireInternal, requireUser, serve, store, uid } from './lib.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,9 +40,58 @@ const venue = (id) => {
 };
 /** Hamkor faqat o'ziga biriktirilgan filiallarni boshqaradi */
 const ownVenue = (u, id) => {
-  if (!u.venueIds?.includes(id)) throw forbidden('Bu filial sizga biriktirilmagan');
-  return venue(id);
+  const v = venue(id);
+  // Token yangilanmagan bo'lsa ham hamkor o'zi yaratgan filialni boshqaradi
+  if (!u.venueIds?.includes(id) && !(v.createdBy && v.createdBy === u.sub)) throw forbidden('Bu filial sizga biriktirilmagan');
+  return v;
 };
+const hh = (n) => `${String(n).padStart(2, '0')}:00`;
+/** Bron soatlari: soat nechadan nechagacha va dam olish kunlari. Matnli "hours" ham shunga moslanadi. */
+function applySchedule(v, b) {
+  if (typeof b.open24 === 'boolean') v.open24 = b.open24;
+  if (b.bookFrom !== undefined || b.bookTo !== undefined) {
+    const f = Number(b.bookFrom), t = Number(b.bookTo);
+    if (!(Number.isInteger(f) && Number.isInteger(t) && f >= 0 && t <= 24 && f < t && t - f >= 2)) throw bad('Bron soatlari noto\'g\'ri (kamida 2 soat oraliq)');
+    v.bookFrom = f;
+    v.bookTo = t;
+  }
+  if (Array.isArray(b.closedDays)) {
+    const d = [...new Set(b.closedDays.map(Number).filter((x) => Number.isInteger(x) && x >= 0 && x <= 6))];
+    if (d.length > 6) throw bad('Kamida bir kun ochiq bo\'lsin');
+    v.closedDays = d;
+  }
+  if (Number.isInteger(v.bookFrom)) v.hours = v.open24 ? '24/7' : `${hh(v.bookFrom)}–${hh(v.bookTo)}`;
+}
+function savePhoto(v, data) {
+  const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(data || ''));
+  if (!m) throw bad('Rasm JPG, PNG yoki WEBP bo\'lsin');
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 5 * 1024 * 1024) throw bad('Rasm 5 MB dan oshmasin');
+  if ((v.photos || []).length >= 12) throw bad('Ko\'pi bilan 12 ta rasm');
+  const file = `${v.id}-${uid('')}.${m[1] === 'jpeg' ? 'jpg' : m[1]}`;
+  fs.writeFileSync(path.join(PHOTO_DIR, file), buf);
+  (v.photos ||= []).push(`/venue/photos/${file}`);
+  v.updatedAt = nowIso();
+}
+function dropPhoto(v, fileParam) {
+  const file = path.basename(fileParam);
+  v.photos = (v.photos || []).filter((p) => !p.endsWith('/' + file));
+  fs.rmSync(path.join(PHOTO_DIR, file), { force: true });
+}
+function coverPhoto(v, fileParam) {
+  const file = path.basename(fileParam);
+  const p = (v.photos || []).find((x) => x.endsWith('/' + file));
+  if (!p) throw notFound('Rasm topilmadi');
+  v.photos = [p, ...v.photos.filter((x) => x !== p)];
+}
+function makeRooms(id, list) {
+  return (Array.isArray(list) && list.length ? list : [{ name: 'Hot desk', type: 'hotdesk', capacity: 1, price: 120000 }]).slice(0, 20).map((r, i) => {
+    if (!ROOM_TYPES.includes(r.type)) throw bad(`Xona turi noto'g'ri: ${r.type}`);
+    const price = Math.max(10000, Math.round(Number(r.price) || 100000));
+    return { id: `${id}-${i}`, venueId: id, name: String(r.name || 'Xona').trim().slice(0, 60), type: r.type, capacity: Math.max(1, Number(r.capacity) || 1), ...(r.type === 'hotdesk' ? { seats: Math.max(1, Number(r.seats) || 20) } : {}), equipment: Array.isArray(r.equipment) ? r.equipment.slice(0, 10) : ['Wi-Fi'], price };
+  });
+}
+const slug = (s) => String(s).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 24);
 
 serve({
   name: 'venue',
@@ -77,7 +126,7 @@ serve({
     // --- Hamkor ---
     ['GET', '/partner/venues', (ctx) => {
       const u = requireUser(ctx, 'partner');
-      return db.data.venues.filter((v) => u.venueIds?.includes(v.id));
+      return db.data.venues.filter((v) => u.venueIds?.includes(v.id) || v.createdBy === u.sub);
     }],
     ['PATCH', '/partner/venues/:id', (ctx) => {
       const u = requireUser(ctx, 'partner');
@@ -86,10 +135,65 @@ serve({
       if (typeof b.hours === 'string') v.hours = b.hours.slice(0, 40);
       if (typeof b.description === 'string') v.description = b.description.slice(0, 600);
       if (typeof b.phone === 'string') v.phone = b.phone.slice(0, 30);
+      if (typeof b.landmark === 'string') v.landmark = b.landmark.slice(0, 120);
+      if (Array.isArray(b.features)) v.features = b.features.map((x) => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 20);
+      for (const k of ['lat', 'lng']) if (Number.isFinite(b[k])) v[k] = b[k];
+      applySchedule(v, b);
+      if (Array.isArray(b.rooms)) for (const r of b.rooms) {
+        const room = v.rooms.find((x) => x.id === r.id);
+        if (!room) continue;
+        if (typeof r.active === 'boolean') room.active = r.active;
+        if (Number.isInteger(r.seats) && r.seats >= 1 && room.type === 'hotdesk') room.seats = r.seats;
+      }
       // Narx va chegirma faqat admin tomonidan belgilanadi
       v.updatedAt = nowIso();
       db.save();
       emit('venue', { type: 'venue.updated', venueId: v.id, title: 'Filial sozlamalari o\'zgardi', body: v.name, actor: u.sub });
+      return v;
+    }],
+    // Hamkor yangi (2-, 3-, 4- ...) filial qo'shadi: admin tekshiruvidan keyin mijozlarga ko'rinadi
+    ['POST', '/partner/venues', async (ctx) => {
+      const u = requireUser(ctx, 'partner');
+      const b = ctx.body || {};
+      const name = String(b.name || '').trim(), address = String(b.address || '').trim();
+      if (name.length < 2 || address.length < 5) throw bad('Filial nomi va manzilini kiriting');
+      const mine = db.data.venues.filter((v) => u.venueIds?.includes(v.id) || v.createdBy === u.sub);
+      if (mine.length >= 50) throw bad('Filiallar soni chegarasi (50)');
+      let id = slug(b.name) || uid('v');
+      while (db.data.venues.some((v) => v.id === id)) id = `${slug(b.name).slice(0, 18) || 'v'}-${uid('').slice(0, 4)}`;
+      const ref = mine[0];
+      const v = {
+        id, partner: ref?.partner || String(b.partner || name).slice(0, 80), partnerId: u.partnerId, name: name.slice(0, 80), district: String(b.district || '').slice(0, 60), address: address.slice(0, 160),
+        landmark: String(b.landmark || '').slice(0, 120), metro: String(b.metro || '').slice(0, 60), lat: Number.isFinite(b.lat) ? b.lat : 41.3111, lng: Number.isFinite(b.lng) ? b.lng : 69.2797,
+        hours: '09:00–21:00', open24: false, bookFrom: 9, bookTo: 21, closedDays: [], phone: String(b.phone || '').slice(0, 30), rating: 0, reviews: 0, verified: false, source: 'manual', autoConfirm: true, monthlyLimit: 10,
+        kind: KINDS.includes(b.kind) ? b.kind : (ref?.kind || 'coworking'), discount: 0, photos: [], features: Array.isArray(b.features) ? b.features.slice(0, 20) : [], description: String(b.description || '').slice(0, 1500),
+        color: ref?.color || '#7C2086', rooms: makeRooms(id, b.rooms), status: 'pending', commission: ref?.commission || { credit: 0.2, card: 0.15 }, createdBy: u.sub, createdAt: nowIso(),
+      };
+      applySchedule(v, b);
+      db.data.venues.push(v);
+      db.save();
+      await call(env.AUTH_URL, `/internal/users/${u.sub}/venues`, { method: 'POST', body: { venueId: id } }).catch((e) => console.error('[venue] auth', e.message));
+      emit('venue', { type: 'venue.partner_created', venueId: id, severity: 'warn', title: 'Hamkor yangi filial qo\'shdi', body: `${v.name} (${v.partner}) — tekshiruv kutilmoqda`, actor: u.sub });
+      return created(v);
+    }],
+    ['POST', '/partner/venues/:id/photos', (ctx) => {
+      const u = requireUser(ctx, 'partner');
+      const v = ownVenue(u, ctx.params.id);
+      savePhoto(v, ctx.body.data);
+      db.save();
+      emit('venue', { type: 'venue.photo', venueId: v.id, title: 'Hamkor rasm qo\'shdi', body: v.name, actor: u.sub });
+      return created(v);
+    }],
+    ['DELETE', '/partner/venues/:id/photos/:file', (ctx) => {
+      const v = ownVenue(requireUser(ctx, 'partner'), ctx.params.id);
+      dropPhoto(v, ctx.params.file);
+      db.save();
+      return v;
+    }],
+    ['POST', '/partner/venues/:id/photos/:file/cover', (ctx) => {
+      const v = ownVenue(requireUser(ctx, 'partner'), ctx.params.id);
+      coverPhoto(v, ctx.params.file);
+      db.save();
       return v;
     }],
     ['GET', '/partner/venues/:id/blocks', (ctx) => {
@@ -151,6 +255,7 @@ serve({
       const text = { name: 80, partner: 80, district: 60, address: 160, landmark: 120, metro: 60, hours: 40, phone: 30, description: 1500, color: 9 };
       for (const [k, max] of Object.entries(text)) if (typeof b[k] === 'string') v[k] = b[k].trim().slice(0, max);
       if (typeof b.open24 === 'boolean') v.open24 = b.open24;
+      applySchedule(v, b);
       if (Array.isArray(b.features)) v.features = b.features.map((x) => String(x).trim().slice(0, 30)).filter(Boolean).slice(0, 20);
       for (const k of ['lat', 'lng']) if (Number.isFinite(b[k])) v[k] = b[k];
       if (Array.isArray(b.rooms)) {

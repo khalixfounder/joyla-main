@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useRef, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -76,6 +77,10 @@ export function LoginScreen() {
                 </>
               ) : (
                 <>
+                  <Pressable onPress={() => { setStep('phone'); setCode(''); setErr(null); }} accessibilityRole="button" accessibilityLabel="Orqaga" hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 6, paddingRight: 10, marginBottom: 8, marginLeft: -4 }}>
+                    <Ionicons name="chevron-back" size={20} color={c.text} />
+                    <Text style={{ fontFamily: f.s, fontSize: 14, color: c.text }}>Orqaga</Text>
+                  </Pressable>
                   <T v="small" style={{ marginBottom: 12 }}>{phone} raqamiga SMS kod yuborildi{demo ? ' · demo rejim: 1234' : ''}</T>
                   <TextInput
                     ref={codeRef}
@@ -91,9 +96,8 @@ export function LoginScreen() {
                     textContentType="oneTimeCode"
                     accessibilityLabel="SMS kod"
                     editable={!busy}
-                    style={{ height: 70, borderRadius: 18, borderWidth: 1, borderColor: c.orchid + '66', backgroundColor: c.card, textAlign: 'center', fontFamily: f.b, fontSize: 34, letterSpacing: 18, color: c.text }}
+                    style={{ height: 70, borderRadius: 18, borderWidth: 1, borderColor: c.orchid + '66', backgroundColor: c.card, textAlign: 'center', fontFamily: f.b, fontSize: 34, letterSpacing: 18, color: c.text, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) }}
                   />
-                  <Button title="Raqamni o'zgartirish" kind="ghost" small style={{ marginTop: 12 }} onPress={() => { setStep('phone'); setCode(''); setErr(null); }} />
                 </>
               )}
               {err && <T v="small" style={{ color: c.bad, marginTop: 12 }}>{err}</T>}

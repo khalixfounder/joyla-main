@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
-import { Booking, api, dateShort, hhmm, som, statusInfo } from '../api';
+import { Booking, api, dateShort, hhmm, payLabel, som, statusInfo } from '../api';
 import { CountUp, PulseDot, Rise, Shimmer } from '../motion';
 import { useLoad, useSession } from '../store';
 import { c, f, sp } from '../theme';
@@ -25,7 +25,7 @@ export function VenueSwitcher() {
           {venues.map((v) => (
             <Pressable key={v.id} onPress={() => { setVenue(v.id); setOpen(false); }} style={{ padding: 14, borderRadius: 14, backgroundColor: v.id === venue.id ? c.plum + '33' : 'transparent', marginBottom: 4 }}>
               <T v="strong">{v.name}</T>
-              <T v="caption">{v.district} · onlayn bron</T>
+              <T v="caption">{v.district || v.address} · {v.status === 'active' ? 'onlayn bron' : v.status === 'pending' ? 'tekshiruvda' : 'yopiq'}</T>
             </Pressable>
           ))}
         </ScrollView>
@@ -98,7 +98,7 @@ export function TodayScreen() {
               {b.pendingUntil && <Countdown until={b.pendingUntil} />}
             </Row>
             <T v="small" style={{ marginTop: 4 }}>{b.clientName} · {dateShort(b.start)}–{hhmm(b.end)}</T>
-            <T v="small">{b.payment === 'credit' ? `${b.credits} kredit` : som(b.amount)}</T>
+            <T v="small">{payLabel(b)}</T>
             <Row style={{ marginTop: 14 }}>
               <Button title="Tasdiqlash" icon="checkmark" small style={{ flex: 1 }} loading={busy === b.id + 'confirm'} onPress={() => act(b, 'confirm')} />
               <Button title="Rad etish" kind="ghost" small style={{ flex: 1 }} onPress={() => setRejectFor(b)} />
@@ -125,8 +125,11 @@ export function TodayScreen() {
                   </View>
                   <View style={{ flex: 1, gap: 4 }}>
                     <T v="strong">{b.roomName}</T>
-                    <T v="caption">#{b.number} · {b.clientName} · {b.payment === 'credit' ? `${b.credits} kr` : som(b.amount)}</T>
-                    <Badge label={st.label} color={st.color} />
+                    <T v="caption">#{b.number} · {b.clientName} · {payLabel(b)}</T>
+                    <Row gap={6}>
+                      <Badge label={st.label} color={st.color} />
+                      {b.status === 'confirmed' && b.arrivedAt && <Badge label={`Keldim · ${hhmm(b.arrivedAt)}`} color={c.ok} icon="happy-outline" />}
+                    </Row>
                   </View>
                 </Row>
                 {(canCheckIn || canNoShow) && (

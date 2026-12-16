@@ -66,7 +66,7 @@ export function PayOtpSheet({ tx, onClose, onDone }: { tx: Tx | null; onClose: (
     if (!r.ok) return setErr(r.error);
     if (r.value.status !== 'success') {
       setCode('');
-      return setErr(r.value.failReason ?? 'To\'lov o\'tmadi. Boshqa karta yoki provayderni sinang.');
+      return setErr(r.value.failReason ?? 'To\'lov o\'tmadi. Boshqa kartani sinab ko\'ring.');
     }
     onDone(r.value);
   };
@@ -127,6 +127,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 }
 
 export function Input({ label, icon, style, ...p }: TextInputProps & { label?: string; icon?: IconName }) {
+  const [focused, setFocused] = useState(false);
   return (
     <View style={{ marginTop: space(1.5) }}>
       {label && (
@@ -134,9 +135,15 @@ export function Input({ label, icon, style, ...p }: TextInputProps & { label?: s
           {label}
         </T>
       )}
-      <View style={s.input}>
-        {icon && <Ionicons name={icon} size={18} color={colors.textMuted} style={{ marginRight: 8 }} />}
-        <TextInput placeholderTextColor={colors.busy} {...p} style={[s.inputText, style]} />
+      <View style={[s.input, focused && { borderColor: colors.primary }]}>
+        {icon && <Ionicons name={icon} size={18} color={focused ? colors.primary : colors.textMuted} style={{ marginRight: 8 }} />}
+        <TextInput
+          placeholderTextColor={colors.busy}
+          {...p}
+          onFocus={(e) => { setFocused(true); p.onFocus?.(e); }}
+          onBlur={(e) => { setFocused(false); p.onBlur?.(e); }}
+          style={[s.inputText, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style]}
+        />
       </View>
     </View>
   );

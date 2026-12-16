@@ -64,6 +64,10 @@ export interface Venue {
   discount?: number;
   /** Rasmlar (API ga nisbiy yo'l), birinchisi muqova */
   photos?: string[];
+  /** Hamkor belgilagan bron soatlari (soat) va yopiq hafta kunlari (0 = yakshanba) */
+  bookFrom?: number;
+  bookTo?: number;
+  closedDays?: number[];
 }
 
 export type BookingStatus =
@@ -90,9 +94,13 @@ export interface Booking {
   start: string;
   end: string;
   status: BookingStatus;
-  payment: 'credit' | 'card';
+  payment: 'credit' | 'card' | 'coins';
   credits: number;
   amount: number;
+  coins?: number;
+  /** "Keldim" + face-control o'tgan vaqt — shundan keyin QR ochiladi */
+  arrivedAt?: string;
+  face?: { status: string; method?: string; enrolled?: boolean };
   lots?: LotUse[];
   createdAt: string;
   holdUntil?: string;
@@ -209,6 +217,7 @@ export interface User {
   name: string;
   city: string;
   email?: string;
+  avatar?: string;
   need?: Need;
   promoCode: string;
 }

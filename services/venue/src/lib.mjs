@@ -13,6 +13,7 @@ export const env = {
   BOOKING_URL: process.env.BOOKING_URL || 'http://127.0.0.1:4003',
   PAYMENT_URL: process.env.PAYMENT_URL || 'http://127.0.0.1:4004',
   NOTIFY_URL: process.env.NOTIFY_URL || 'http://127.0.0.1:4005',
+  SOCIAL_URL: process.env.SOCIAL_URL || 'http://127.0.0.1:4006',
 };
 
 export class HttpError extends Error {

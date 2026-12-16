@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
-import { BarChart3, Building2, CalendarCheck2, CreditCard, Gem, LayoutDashboard, LogOut, MessageSquare, ScrollText, Search, ShieldCheck, UserRound, Wallet } from 'lucide-react';
+import { BarChart3, Building2, CalendarCheck2, Coins as CoinsIcon, CreditCard, Gem, LayoutDashboard, LogOut, MessageSquare, MessagesSquare, ScrollText, Search, ShieldCheck, UserRound, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { LiveEvent } from './api';
 import { api, session, useLive } from './api';
@@ -8,6 +8,8 @@ import { Analytics } from './pages/Analytics';
 import { Audit } from './pages/Audit';
 import { Bookings } from './pages/Bookings';
 import { Clients } from './pages/Clients';
+import { Coins } from './pages/Coins';
+import { Community } from './pages/Community';
 import { Dashboard } from './pages/Dashboard';
 import { Finance, Payouts } from './pages/Finance';
 import { Login } from './pages/Login';
@@ -17,11 +19,12 @@ import { UsersPage } from './pages/Users';
 import { Venues } from './pages/Venues';
 import { ToastProvider, useToast } from './ui';
 
-type PageId = 'dashboard' | 'analytics' | 'clients' | 'finance' | 'payouts' | 'venues' | 'bookings' | 'users' | 'plans' | 'messages' | 'audit';
+type PageId = 'dashboard' | 'analytics' | 'clients' | 'finance' | 'payouts' | 'venues' | 'bookings' | 'users' | 'plans' | 'messages' | 'audit' | 'community' | 'coins';
 const nav: { group?: string; items: { id: PageId; label: string; icon: LucideIcon }[] }[] = [
   { items: [{ id: 'dashboard', label: 'Umumiy holat', icon: LayoutDashboard }, { id: 'analytics', label: 'Analitika', icon: BarChart3 }, { id: 'clients', label: 'Mijozlar', icon: UserRound }, { id: 'bookings', label: 'Bronlar', icon: CalendarCheck2 }, { id: 'messages', label: 'Xabarlar', icon: MessageSquare }] },
-  { group: 'Pul', items: [{ id: 'finance', label: 'To\'lovlar', icon: Wallet }, { id: 'payouts', label: 'Hamkorlarga to\'lov', icon: CreditCard }, { id: 'plans', label: 'Tariflar va promo', icon: Gem }] },
+  { group: 'Pul', items: [{ id: 'finance', label: 'To\'lovlar', icon: Wallet }, { id: 'payouts', label: 'Hamkorlarga to\'lov', icon: CreditCard }, { id: 'plans', label: 'Tariflar va promo', icon: Gem }, { id: 'coins', label: 'Coinlar', icon: CoinsIcon }] },
   { group: 'Tarmoq', items: [{ id: 'venues', label: 'Joylar va chegirmalar', icon: Building2 }, { id: 'users', label: 'Hamkorlar va arizalar', icon: ShieldCheck }] },
+  { group: 'Hamjamiyat', items: [{ id: 'community', label: 'Guruhlar va lenta', icon: MessagesSquare }] },
   { group: 'Nazorat', items: [{ id: 'audit', label: 'Audit jurnali', icon: ScrollText }] },
 ];
 const pages = new Set(nav.flatMap((g) => g.items.map((i) => i.id)));
@@ -69,6 +72,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     plans: <Plans />,
     messages: <Messages />,
     audit: <Audit />,
+    community: <Community />,
+    coins: <Coins />,
   };
 
   return (

@@ -40,3 +40,18 @@ export function openNavigator(t: Target) {
   // Android dialogida ko'pi bilan 3 tugma — uchala navigator, tashqariga bosib yopiladi
   Alert.alert(`${t.name}`, 'Qaysi ilovada yo\'l ko\'rsatilsin?', list.map((a) => ({ text: a.label, onPress: () => open(a.url, t) })), { cancelable: true });
 }
+
+// ---------- Yandex Go: taksi chaqirish (manzil avtomatik qo'yiladi) ----------
+const YA_TRACK = '1178268795219780156'; // Yandex Go ochiq deeplink kampaniyasi
+const taxiDeep = (t: Target) => `yandextaxi://route?end-lat=${t.lat}&end-lon=${t.lng}&appmetrica_tracking_id=${YA_TRACK}&ref=joyla`;
+/** Universal havola: ilova bor bo'lsa ochadi, bo'lmasa App Store / Google Play'ga yo'naltiradi */
+export const taxiWeb = (t: Target) => `https://3.redirect.appmetrica.yandex.com/route?end-lat=${t.lat}&end-lon=${t.lng}&ref=joyla&appmetrica_tracking_id=${YA_TRACK}`;
+
+export async function openTaxi(t: Target) {
+  if (Platform.OS === 'web') return void Linking.openURL(taxiWeb(t));
+  try {
+    await Linking.openURL(taxiDeep(t));
+  } catch {
+    Linking.openURL(taxiWeb(t)).catch(() => Alert.alert('Yandex Go', 'Yandex Go ilovasini o\'rnating'));
+  }
+}

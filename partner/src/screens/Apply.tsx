@@ -1,3 +1,4 @@
+import { Ionicons } from '@expo/vector-icons';
 import React, { useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -57,7 +58,11 @@ export function ApplyScreen() {
     <SafeAreaView style={{ flex: 1 }}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ padding: sp(3), paddingBottom: sp(6) }} keyboardShouldPersistTaps="handled">
-          <Rise style={{ marginTop: sp(2), marginBottom: sp(3) }}>
+          <Pressable onPress={signOut} accessibilityRole="button" accessibilityLabel="Orqaga" hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 6, paddingRight: 10, marginBottom: 8, marginLeft: -4 }}>
+                    <Ionicons name="chevron-back" size={20} color={c.text} />
+                    <Text style={{ fontFamily: f.s, fontSize: 14, color: c.text }}>Orqaga</Text>
+                  </Pressable>
+          <Rise style={{ marginTop: sp(1), marginBottom: sp(3) }}>
             <Image source={require('../../assets/icon.png')} style={{ width: 52, height: 52, borderRadius: 16, borderWidth: 1, borderColor: c.line }} accessibilityLabel="Joyla" />
             <T v="h1" style={{ marginTop: sp(2) }}>{user?.status === 'rejected' ? 'Arizani qayta yuborish' : 'Joyingiz haqida'}</T>
             <T v="small" style={{ marginTop: 6 }}>

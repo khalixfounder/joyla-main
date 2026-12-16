@@ -12,7 +12,7 @@ function visible(ev, c) {
   if (c.role === 'admin') return true;
   if (c.role === 'partner') return !!ev.venueId && c.venueIds?.includes(ev.venueId) && ev.type !== 'booking.client';
   if (c.role === 'client' && ev.type === 'broadcast') return !ev.userIds || ev.userIds.includes(c.sub);
-  if (c.role === 'client') return ev.userId === c.sub && ['booking.client', 'payment.failed', 'payment.refund', 'payment.refunded', 'abonement.purchased', 'abonement.renewed', 'abonement.ended', 'credits.granted', 'booking.card_paid', 'payment.auto_refund'].includes(ev.type);
+  if (c.role === 'client') return ev.userId === c.sub && ['booking.client', 'payment.failed', 'payment.refund', 'payment.refunded', 'abonement.purchased', 'abonement.renewed', 'abonement.ended', 'credits.granted', 'booking.card_paid', 'payment.auto_refund', 'social.notice', 'coins.granted'].includes(ev.type);
   return false;
 }
 

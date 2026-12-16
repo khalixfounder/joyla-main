@@ -2,9 +2,9 @@
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 const services = [
-  ['auth', 4001], ['venue', 4002], ['booking', 4003], ['payment', 4004], ['notify', 4005], ['gateway', 8090],
+  ['auth', 4001], ['venue', 4002], ['booking', 4003], ['payment', 4004], ['notify', 4005], ['social', 4006], ['gateway', 8090],
 ];
-const colors = [35, 36, 33, 32, 34, 95];
+const colors = [35, 36, 33, 32, 34, 91, 95];
 const procs = services.map(([name, port], i) => {
   const p = spawn(process.execPath, [`${name}/src/index.mjs`], { cwd: fileURLToPath(new URL('.', import.meta.url)), env: { ...process.env, PORT: String(port) } });
   const tag = `\x1b[${colors[i]}m${name.padEnd(8)}\x1b[0m`;

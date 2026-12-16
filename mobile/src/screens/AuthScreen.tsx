@@ -70,6 +70,18 @@ export function AuthScreen() {
     if (!r.ok) return setErr(r.error);
     setStep('partnerDone');
   };
+  const goBack = () => {
+    setErr(null);
+    if (step === 'phone') setStep('intro');
+    else if (step === 'code') { setCode(''); setStep('phone'); }
+    else if (step === 'profile' || step === 'partner') setStep('role');
+    else if (step === 'role') {
+      if (verified) { logout(); setVerified(false); }
+      setChosen(null);
+      setStep('intro');
+    }
+  };
+  const canBack = step !== 'intro' && step !== 'partnerDone';
   const nameOk = first.trim().length >= 2 && last.trim().length >= 2;
   const partnerOk = nameOk && company.trim().length >= 2 && venueName.trim().length >= 2 && !!district && address.trim().length >= 5;
 
@@ -92,6 +104,12 @@ export function AuthScreen() {
         </View>
 
         <View style={s.sheet}>
+          {canBack && (
+            <Pressable onPress={goBack} accessibilityRole="button" accessibilityLabel="Orqaga" hitSlop={10} style={s.back}>
+              <Ionicons name="chevron-back" size={20} color={colors.text} />
+              <T v="smallStrong" style={{ color: colors.text }}>Orqaga</T>
+            </Pressable>
+          )}
           {step === 'intro' && (
             <>
               <T v="h1">Qanday ishlaydi</T>
@@ -114,14 +132,14 @@ export function AuthScreen() {
                   </Row>
                 ))}
               </View>
-              <Button title="Ro'yxatdan o'tish" onPress={() => { setChosen(null); setStep('role'); }} style={{ marginTop: space(3) }} />
+              <Button title="Ro'yxatdan o'tish" onPress={() => { setChosen(null); setStep('phone'); }} style={{ marginTop: space(3) }} />
               <Button title="Kirish" kind="secondary" onPress={() => { setChosen(null); setStep('phone'); }} style={{ marginTop: space(1.5) }} />
             </>
           )}
 
           {step === 'phone' && (
             <>
-              <T v="h1">{chosen ? (chosen === 'client' ? 'Mijoz sifatida ro\'yxatdan o\'tish' : 'Hamkor sifatida ro\'yxatdan o\'tish') : 'Kirish'}</T>
+              <T v="h1">Telefon raqamingiz</T>
               <T v="small" style={{ marginTop: 4 }}>
                 Telefon raqamingizga SMS kod yuboramiz
               </T>
@@ -160,7 +178,6 @@ export function AuthScreen() {
                 autoFocus
               />
               <Button title="Tasdiqlash" onPress={checkCode} loading={loading} disabled={code.length !== 4} style={{ marginTop: space(2) }} />
-              <Button title="Raqamni o'zgartirish" kind="ghost" onPress={() => setStep('phone')} />
             </>
           )}
 
@@ -172,8 +189,8 @@ export function AuthScreen() {
 
           {step === 'role' && (
             <>
-              <T v="h1">{verified ? 'Kim sifatida davom etasiz?' : 'Ro\'yxatdan o\'tish'}</T>
-              {!verified && <T v="small" style={{ marginTop: 4 }}>Kim sifatida qo'shilasiz?</T>}
+              <T v="h1">Kim sifatida davom etasiz?</T>
+              <T v="small" style={{ marginTop: 4 }}>Raqam tasdiqlandi ✓ Endi hisob turini tanlang</T>
               <View style={{ gap: space(1.5), marginTop: space(2) }}>
                 {([
                   ['client', 'person-outline', 'Mijoz', 'Joy band qilaman: coworking, kutubxona, kafe'],
@@ -189,7 +206,6 @@ export function AuthScreen() {
                   </Pressable>
                 ))}
               </View>
-              {!verified && <Button title="Orqaga" kind="ghost" onPress={() => setStep('intro')} style={{ marginTop: space(1) }} />}
             </>
           )}
 
@@ -324,6 +340,7 @@ const s = StyleSheet.create({
   fieldInput: { height: 60, paddingTop: 18, fontFamily: font.semibold, fontSize: size.md + 1, color: colors.text },
   hero: { padding: space(3), paddingTop: space(5), paddingBottom: space(1) },
   logo: { width: 44, height: 44, borderRadius: 12 },
+  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', paddingVertical: 6, paddingRight: 10, marginBottom: space(1), marginLeft: -4 },
   roleCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: space(2), borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.bg },
   sheet: { backgroundColor: colors.white, padding: space(3), paddingTop: space(1), paddingBottom: space(4) },
   inputRow: {

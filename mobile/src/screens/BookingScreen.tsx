@@ -32,19 +32,19 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
   const room = roomById(roomId);
   const venue = venueById(room.venueId);
   const daily = isDaily(room.type);
-  const { occ: myOcc, bookings, balance, abonement, createBooking, level, loadOccupancy } = useApp();
+  const { occ: myOcc, bookings, balance, abonement, createBooking, level, loadOccupancy, coins } = useApp();
   const active = !!abonement && isActive(abonement);
   const nav = useNav();
   const { open, close } = venueHours(venue);
 
   const today = startOfDay(new Date(nowMs()));
-  const days = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(today, i)), [today.getTime()]);
+  const days = useMemo(() => Array.from({ length: 21 }, (_, i) => addDays(today, i)).filter((d) => !(venue.closedDays ?? []).includes(d.getDay())).slice(0, 14), [today.getTime(), venue.closedDays?.join()]);
   // Qidiruvdagi vaqt filtridan kelgan bo'lsa — o'sha kun va soat oldindan tanlanadi
   const preset = presetStart ? new Date(presetStart) : null;
   const [day, setDay] = useState(() => (preset ? days.find((d) => d.getTime() === startOfDay(preset).getTime()) ?? days[0] : days[0]));
   const [hours, setHours] = useState(presetHours ?? (room.type === 'hall' ? 2 : 1));
   const [startHour, setStartHour] = useState<number | null>(preset && !daily ? preset.getHours() : null);
-  const [payment, setPayment] = useState<'credit' | 'card'>(active && balance > 0 ? 'credit' : 'card');
+  const [payment, setPayment] = useState<'credit' | 'card' | 'coins'>(active && balance > 0 ? 'credit' : 'card');
   const [loading, setLoading] = useState(false);
   const [serverOcc, setServerOcc] = useState<Occupancy | null>(null);
   // Haqiqiy bandlik: boshqa mijozlar bronlari + hamkor bloklari (har 20 soniyada yangilanadi)
@@ -81,7 +81,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
   const seats = room.type === 'hotdesk' && start ? seatsLeft(room, start, occ) : null;
   const q = start ? quote(room, start, effHours) : null;
   const blocker = start ? bookingBlockers(start, venue.id, bookings, level.maxActive) : null;
-  const notEnough = payment === 'credit' && q ? (!active ? 'Abonement yo\'q' : isFrozen(abonement) ? 'Abonement muzlatilgan' : balance < q.credits ? `Kredit yetarli emas (${balance})` : null) : null;
+  const notEnough = payment === 'coins' && q ? (coins < Math.ceil(q.amount / 500) ? `Coin yetarli emas (${coins}). Hamjamiyatda faol bo'ling!` : null) : payment === 'credit' && q ? (!active ? 'Abonement yo\'q' : isFrozen(abonement) ? 'Abonement muzlatilgan' : balance < q.credits ? `Kredit yetarli emas (${balance})` : null) : null;
   const canBook = !!start && !!q && !blocker && !notEnough && (daily ? dailyFree : true);
 
   const submit = async () => {
@@ -129,7 +129,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
             <Button title={!active ? 'Abonement olish' : isFrozen(abonement) ? 'Abonementni boshqarish' : 'Tarifni oshirish'} onPress={() => (active ? nav.goTab('abonement') : nav.push({ name: 'buy' }))} />
           ) : (
             <Button
-              title={payment === 'card' ? 'To\'lovga o\'tish' : 'Kredit bilan bron qilish'}
+              title={payment === 'card' ? 'To\'lovga o\'tish' : payment === 'coins' ? 'Coin bilan bron qilish' : 'Kredit bilan bron qilish'}
               onPress={submit}
               disabled={!canBook}
               loading={loading}
@@ -268,6 +268,14 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
           title="Karta (Uzcard, Humo)"
           sub="Click yoki Payme orqali, bir martalik"
           right={q ? som(q.amount) : undefined}
+        />
+        <PayOption
+          active={payment === 'coins'}
+          onPress={() => setPayment('coins')}
+          icon="sparkles-outline"
+          title="Coin bilan — bepul kirish"
+          sub={`Hamjamiyatda yig'ilgan coinlar · balans: ${coins} coin`}
+          right={q ? `${Math.max(1, Math.ceil(q.amount / 500))} coin` : undefined}
         />
       </View>
 

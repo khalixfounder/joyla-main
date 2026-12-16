@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { VenueCard } from '../components/VenueCard';
+import { TileMap } from '../components/TileMap';
 import { AvailBadge, Button, Card, Chip, Empty, Row, T } from '../components/ui';
 import { Room, RoomType, VenueKind } from '../data/types';
 import { kindInfo } from '../components/VenueMedia';
@@ -53,7 +54,7 @@ export function SearchScreen() {
     setOnlyFree(!!nav.preset.onlyFree);
     setOnlyFav(!!nav.preset.favorites);
     setKinds(nav.preset.kinds ?? []);
-    if (nav.preset.onlyFree) setMode('map');
+    if (nav.preset.onlyFree || nav.preset.mapMode) setMode('map');
   }, [nav.preset.stamp]);
 
   const toggle = <X,>(arr: X[], x: X) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
@@ -239,7 +240,9 @@ export function SearchScreen() {
       </View>
 
       {mode === 'map' ? (
-        <MapView items={results.map((r) => ({ id: r.v.id, name: r.v.name, lat: r.v.lat, lng: r.v.lng, state: r.a.state }))} />
+        <View style={{ flex: 1, margin: space(2), marginTop: space(1) }}>
+          <TileMap items={results.map((r) => ({ venue: r.v, state: r.a.state, note: r.free.length ? `${r.free.length} ta xona bo'sh` : undefined }))} onOpen={(id) => nav.push({ name: 'venue', venueId: id })} />
+        </View>
       ) : (
         <ScrollView contentContainerStyle={{ padding: space(2), paddingTop: space(1), gap: space(1.5), paddingBottom: space(4) }}>
           {results.length === 0 ? (
@@ -352,59 +355,6 @@ function WhenPicker({ value, onChange, onDone }: { value: When | null; onChange:
         }}
       />
     </Card>
-  );
-}
-
-/** Sxematik xarita (MVP prototip). Ishlab chiqishda: Yandex/Google Maps SDK. */
-function MapView({ items }: { items: { id: string; name: string; lat: number; lng: number; state: Availability }[] }) {
-  const nav = useNav();
-  const [sel, setSel] = useState<string | null>(null);
-  const bounds = { minLat: 41.27, maxLat: 41.38, minLng: 69.19, maxLng: 69.35 };
-  const [w, setW] = useState(0);
-  const [h, setH] = useState(0);
-  const color = (st: Availability) => (st === 'free' ? colors.free : st === 'few' ? colors.few : colors.busy);
-  const selected = items.find((i) => i.id === sel);
-  return (
-    <View style={{ flex: 1, margin: space(2), marginTop: space(1) }}>
-      <View
-        style={s.map}
-        onLayout={(e) => {
-          setW(e.nativeEvent.layout.width);
-          setH(e.nativeEvent.layout.height);
-        }}
-      >
-        {/* Ko'chalar va daryo — dekorativ */}
-        <View style={[s.road, { top: '45%', left: 0, right: 0, height: 6 }]} />
-        <View style={[s.road, { left: '52%', top: 0, bottom: 0, width: 6 }]} />
-        <View style={[s.road, { top: '20%', left: '10%', right: '30%', height: 4, transform: [{ rotate: '-12deg' }] }]} />
-        <View style={[s.river, { left: '30%', top: 0, bottom: 0 }]} />
-        <View style={s.you}>
-          <View style={s.youDot} />
-        </View>
-        {w > 0 &&
-          items.map((it) => {
-            const x = ((it.lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * w;
-            const y = (1 - (it.lat - bounds.minLat) / (bounds.maxLat - bounds.minLat)) * h;
-            const active = sel === it.id;
-            return (
-              <Pressable key={it.id} onPress={() => setSel(it.id)} style={[s.pin, { left: x - 16, top: y - 32 }]} hitSlop={8}>
-                <Ionicons name="location" size={active ? 40 : 32} color={active ? colors.primary : color(it.state)} />
-              </Pressable>
-            );
-          })}
-      </View>
-      {selected && (
-        <Card onPress={() => nav.push({ name: 'venue', venueId: selected.id })} style={{ position: 'absolute', left: 12, right: 12, bottom: 12 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T v="bodyStrong">{selected.name}</T>
-            <AvailBadge state={selected.state} />
-          </Row>
-          <T v="smallStrong" style={{ color: colors.primary, marginTop: 6 }}>
-            Ochish →
-          </T>
-        </Card>
-      )}
-    </View>
   );
 }
 

@@ -13,6 +13,7 @@ export const env = {
   BOOKING_URL: process.env.BOOKING_URL || 'http://127.0.0.1:4003',
   PAYMENT_URL: process.env.PAYMENT_URL || 'http://127.0.0.1:4004',
   NOTIFY_URL: process.env.NOTIFY_URL || 'http://127.0.0.1:4005',
+  SOCIAL_URL: process.env.SOCIAL_URL || 'http://127.0.0.1:4006',
 };
 
 export class HttpError extends Error {
@@ -135,7 +136,7 @@ export function serve({ name, port, routes }) {
       let raw = '';
       for await (const chunk of req) {
         raw += chunk;
-        if (raw.length > 1e6) throw bad('So\'rov juda katta');
+        if (raw.length > 8e6) throw bad('So\'rov juda katta (rasm 5 MB dan oshmasin)');
       }
       const body = raw ? JSON.parse(raw) : {};
       for (const r of compiled) {

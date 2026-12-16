@@ -111,7 +111,7 @@ export function AbonementScreen() {
           <T v="small">
             Oylik to'lov: {som(a.installment.monthly)} · To'langan: {som(a.paid)} / {som(a.total)}
           </T>
-          <T v="caption" style={{ marginTop: 6 }}>Oylik to'lovni nasiya provayderi o'zi undiradi — Joyla'ga to'liq summa bir martada o'tkazilgan.</T>
+          <T v="caption" style={{ marginTop: 6 }}>Oylik to'lov nasiya xizmati orqali undiriladi.</T>
         </Card>
       )}
 
@@ -234,7 +234,7 @@ export function AbonementScreen() {
                 } else {
                   const r = await app.scheduleDowngrade(t.id);
                   setUpgrade(false);
-                  Alert.alert(r.ok ? 'Rejalashtirildi' : 'Xato', r.ok ? `${t.name} keyingi davrdan kuchga kiradi (TZ 9.3).` : r.error);
+                  Alert.alert(r.ok ? 'Rejalashtirildi' : 'Xato', r.ok ? `${t.name} keyingi davrdan kuchga kiradi.` : r.error);
                 }
               }}
               style={[s.tierRow, cur && { borderColor: colors.primary, backgroundColor: colors.primarySoft }]}
@@ -344,7 +344,8 @@ function PlansIntro({ expired }: { expired: boolean }) {
 const installmentProviders = ['Alif Nasiya', 'Uzum Nasiya'];
 
 export function BuyScreen({ tier: initialTier }: { tier?: string }) {
-  const { checkoutAbonement, user, abonement, cards } = useApp();
+  const { checkoutAbonement, user, abonement, cards, coins } = useApp();
+  const [useCoins, setUseCoins] = useState(false);
   const [cardId, setCardId] = useState<string | null>(cards[0]?.mask ?? null); // niqob bo'yicha: server id keyin almashadi
   const [adding, setAdding] = useState(false);
   const [tx, setTx] = useState<Tx | null>(null);
@@ -360,6 +361,9 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
   const d = durationBy(months);
   const t = tierById(tier);
   const inst = method === 'installment' && d.installment;
+  // Coin bilan: narxning 30% gacha (1 coin = 500 so'm), bo'lib to'lashda emas
+  const coinUse = useCoins && !inst ? Math.min(coins, Math.floor((p.total * 0.3) / 500)) : 0;
+  const payTotal = p.total - coinUse * 500;
   const card = !inst ? cards.find((c) => c.mask === cardId) ?? null : null;
   // Ulangan karta to'g'ridan-to'g'ri o'z protsessingi orqali (Uzcard/Humo), Visa — Click acquiring orqali
   const payProvider = card ? (card.brand === 'Visa' ? 'Click' : card.brand) : provider;
@@ -367,7 +371,7 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
 
   const buy = async () => {
     setLoading(true);
-    const r = await checkoutAbonement({ tier, months, promo, method: inst ? 'installment' : 'card', provider: payProvider });
+    const r = await checkoutAbonement({ tier, months, promo, method: inst ? 'installment' : 'card', provider: payProvider, coins: coinUse || undefined });
     setLoading(false);
     if (!r.ok) return Alert.alert('Xato', r.error);
     setTx(r.value);
@@ -387,8 +391,9 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
             <View>
               <T v="caption">{inst ? `Bugun (1/${months})` : 'Jami'}</T>
               <T v="h2" style={{ color: colors.primary }}>
-                {som(inst ? p.total / months : p.total)}
+                {som(inst ? p.total / months : payTotal)}
               </T>
+              {coinUse > 0 && <T v="caption" style={{ color: colors.free }}>−{coinUse} coin ({som(coinUse * 500)})</T>}
             </View>
             {p.saving > 0 && <Badge label={`Tejaysiz ${som(p.saving)}`} color={colors.free} bg={colors.freeSoft} />}
           </Row>
@@ -469,6 +474,19 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
           </>
         )}
       </Card>
+
+      {coins > 0 && !inst && (
+        <Card onPress={() => setUseCoins(!useCoins)} style={{ marginTop: space(2), borderColor: useCoins ? colors.primary : colors.border }}>
+          <Row gap={12}>
+            <Ionicons name="logo-bitcoin" size={24} color="#C98A00" />
+            <View style={{ flex: 1 }}>
+              <T v="bodyStrong">Coin bilan to'lash</T>
+              <T v="caption">Balans: {coins} coin · narxning 30% gacha</T>
+            </View>
+            <Ionicons name={useCoins ? 'checkbox' : 'square-outline'} size={24} color={colors.primary} />
+          </Row>
+        </Card>
+      )}
 
       <T v="h2" style={{ marginTop: space(3) }}>
         3. To'lov

@@ -2,7 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 import { BackHandler } from 'react-native';
 import { RoomType, VenueKind } from '../data/types';
 
-export type Tab = 'home' | 'search' | 'bookings' | 'abonement' | 'profile';
+export type Tab = 'home' | 'search' | 'bookings' | 'community' | 'abonement' | 'profile';
 
 export type Route =
   | { name: 'tabs' }
@@ -24,7 +24,11 @@ export type Route =
   | { name: 'personal' }
   | { name: 'saved' }
   | { name: 'payments' }
-  | { name: 'how' };
+  | { name: 'how' }
+  | { name: 'arrive'; bookingId: string }
+  | { name: 'chat-room'; chatId: string }
+  | { name: 'user'; id: string }
+  | { name: 'coins' };
 
 export interface SearchPreset {
   types?: RoomType[];
@@ -32,6 +36,7 @@ export interface SearchPreset {
   minCapacity?: number;
   favorites?: boolean;
   kinds?: VenueKind[];
+  mapMode?: boolean;
   stamp?: number;
 }
 

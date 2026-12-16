@@ -53,7 +53,7 @@ const normPhone = (p) => {
   if (!/^998\d{9}$/.test(full)) throw bad('Telefon raqami noto\'g\'ri', 'bad_phone');
   return '+' + full;
 };
-const publicUser = (u) => ({ id: u.id, phone: u.phone, name: u.name, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, email: u.email, city: u.city, goal: u.goal, status: u.status, application: u.application, reviewNote: u.reviewNote, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
+const publicUser = (u) => ({ id: u.id, phone: u.phone, name: u.name, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, email: u.email, city: u.city, avatar: u.avatar, goal: u.goal, status: u.status, hasFace: !!u.face, application: u.application, reviewNote: u.reviewNote, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
 const tokenFor = (u) => signJwt({ sub: u.id, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, name: u.name });
 
 const checkOtp = (phone, code) => {
@@ -245,6 +245,23 @@ serve({
       const u = db.data.users.find((x) => x.id === t.sub);
       if (!u) throw notFound();
       for (const k of ['name', 'email', 'city']) if (typeof ctx.body[k] === 'string') u[k] = ctx.body[k].trim().slice(0, 80);
+      if (ctx.body.avatar === null || ctx.body.avatar === '') delete u.avatar;
+      else if (ctx.body.avatar !== undefined) {
+        // Faqat kichik JPEG/PNG/WebP rasm (data URI); boshqa narsa (svg, html, url) rad etiladi
+        const a = String(ctx.body.avatar);
+        if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(a)) throw bad('Rasm formati noto\'g\'ri');
+        if (a.length > 400_000) throw bad('Rasm juda katta');
+        u.avatar = a;
+      }
+      if (ctx.body.face !== undefined) {
+        const f = String(ctx.body.face || '');
+        if (!f) delete u.face;
+        else {
+          if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) || f.length > 700_000) throw bad('Yuz rasmi noto\'g\'ri');
+          u.face = f;
+          u.faceAt = nowIso();
+        }
+      }
       if (u.role === 'client') u.becameClient = true;
       db.save();
       return publicUser(u);
@@ -301,6 +318,28 @@ serve({
       requireInternal(ctx);
       const u = db.data.users.find((x) => x.id === ctx.params.id);
       if (!u) throw notFound();
+      return publicUser(u);
+    }],
+    ['GET', '/internal/users/:id/face', (ctx) => {
+      requireInternal(ctx);
+      const u = db.data.users.find((x) => x.id === ctx.params.id);
+      if (!u) throw notFound();
+      return { face: u.face || null, at: u.faceAt };
+    }],
+    ['POST', '/internal/users/:id/face', (ctx) => {
+      requireInternal(ctx);
+      const u = db.data.users.find((x) => x.id === ctx.params.id);
+      if (!u) throw notFound();
+      if (!u.face) { u.face = String(ctx.body.face).slice(0, 700_000); u.faceAt = nowIso(); db.save(); }
+      return { ok: true };
+    }],
+    // Hamkor yangi filial qo'shganda — filial hisobiga biriktiriladi
+    ['POST', '/internal/users/:id/venues', (ctx) => {
+      requireInternal(ctx);
+      const u = db.data.users.find((x) => x.id === ctx.params.id);
+      if (!u || u.role !== 'partner') throw notFound();
+      u.venueIds = Array.from(new Set([...(u.venueIds || []), String(ctx.body.venueId)]));
+      db.save();
       return publicUser(u);
     }],
     ['GET', '/admin/stats', (ctx) => (requireUser(ctx, 'admin'), userStats())],

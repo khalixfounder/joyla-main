@@ -1,11 +1,18 @@
 // BOOKING SERVICE — bronlar, holatlar, QR, davomat bali, avtomatik muddatlar. O'z bazasi: booking/data/db.json
 import crypto from 'node:crypto';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HttpError, bad, call, created, emit, env, forbidden, notFound, nowIso, requireInternal, requireUser, serve, store, uid } from './lib.mjs';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const db = store(dir, () => ({ bookings: [], counter: 1000, scores: {}, idem: {} }));
+const FACES = path.join(process.env.DATA_DIR || path.join(dir, 'data'), 'faces');
+fs.mkdirSync(FACES, { recursive: true });
+// Face-control: "Keldim" bosilganda jonli selfi olinadi. FACE_API_URL berilsa — avtomatik biometrik solishtirish
+// (masalan, o'z ML servisingiz yoki AWS Rekognition proksi). Bo'lmasa — hamkor skanerda ikkala rasmni ko'rib tasdiqlaydi.
+const FACE_REQUIRED = process.env.FACE_REQUIRED !== '0';
+const COIN_VALUE = 500;
 
 const H = 3600e3, MIN = 60e3;
 const RULES = { maxPerDay: 2, minLeadMin: Number(process.env.MIN_LEAD_MIN ?? 120), noShowLimit: 3, noShowBanDays: 14, maxAheadDays: 90, holdMin: 15, pendingMin: 15, graceMin: 15, earlyMin: 30, qrWindowSec: 30 };
@@ -84,6 +91,8 @@ const ownVenue = (u, venueId) => {
 async function refund(b, pct, moneyPct, reason) {
   const credits = b.payment === 'credit' ? Math.floor((b.credits * pct) / 100) : 0;
   const amount = b.payment === 'card' && b.paid ? Math.round((b.amount * moneyPct) / 100) : 0;
+  const coins = b.payment === 'coins' ? Math.floor(((b.coins || 0) * moneyPct) / 100) : 0;
+  if (coins > 0) await call(env.PAYMENT_URL, '/internal/coins/refund', { method: 'POST', body: { userId: b.userId, bookingId: b.id, amount: coins, reason } });
   if (credits > 0) await call(env.PAYMENT_URL, '/internal/credits/refund', { method: 'POST', body: { userId: b.userId, bookingId: b.id, credits, reason } });
   if (amount > 0) await call(env.PAYMENT_URL, '/internal/refunds', { method: 'POST', body: { userId: b.userId, bookingId: b.id, amount, reason } });
   return { credits, amount };
@@ -91,7 +100,7 @@ async function refund(b, pct, moneyPct, reason) {
 async function accrue(b) {
   if (b.accrued) return;
   if (b.payment === 'card' && !b.paid) return;
-  await call(env.PAYMENT_URL, '/internal/earnings', { method: 'POST', body: { bookingId: b.id, number: b.number, venueId: b.venueId, payment: b.payment, credits: b.credits, amount: b.amount, at: nowIso() } });
+  await call(env.PAYMENT_URL, '/internal/earnings', { method: 'POST', body: { bookingId: b.id, number: b.number, venueId: b.venueId, payment: b.payment, credits: b.credits, amount: b.amount, coins: b.coins, at: nowIso() } });
   b.accrued = true;
 }
 const notifyClient = (b, title, body) => emit('booking', { type: 'booking.client', userId: b.userId, venueId: b.venueId, bookingId: b.id, title, body });
@@ -102,6 +111,12 @@ async function sweep() {
   let dirty = false;
   for (const b of db.data.bookings) {
     try {
+      if (b.status === 'confirmed' && !b.reminded30 && +new Date(b.start) - t <= 30 * MIN && +new Date(b.start) > t) {
+        b.reminded30 = true;
+        const hm = new Date(+new Date(b.start) + 5 * H).toISOString().slice(11, 16);
+        notifyClient(b, '⏰ 30 daqiqadan keyin bron', `#${b.number} · ${b.venueName}, ${hm}. Yetib kelgach "Keldim" ni bosing.`);
+        dirty = true;
+      }
       if (b.status === 'hold' && t > +new Date(b.holdUntil)) {
         set(b, { status: 'expired' });
         notifyClient(b, `Bron #${b.number} bekor bo'ldi`, '15 daqiqada to\'lov qilinmadi.');
@@ -137,13 +152,21 @@ async function createBooking(u, body, idemKey) {
   const hours = Math.max(1, Math.min(12, Number(body.hours) || 1));
   const start = new Date(body.start);
   if (isNaN(+start)) throw bad('Boshlanish vaqti noto\'g\'ri');
-  if (!['credit', 'card'].includes(payment)) throw bad('To\'lov turi noto\'g\'ri');
+  if (!['credit', 'card', 'coins'].includes(payment)) throw bad('To\'lov turi noto\'g\'ri');
   if (+start < Date.now() + RULES.minLeadMin * MIN - 5 * MIN) throw bad(RULES.minLeadMin >= 60 ? `Bron kamida ${RULES.minLeadMin / 60} soat oldin qilinadi` : 'O\'tgan vaqtga bron qilib bo\'lmaydi', 'too_soon');
   if (+start > Date.now() + RULES.maxAheadDays * 864e5) throw bad('90 kundan uzoqqa bron qilib bo\'lmaydi');
 
   const { room, venue } = await call(env.VENUE_URL, `/internal/rooms/${encodeURIComponent(roomId)}`);
   if (venue.status !== 'active' || room.active === false) throw bad('Bu joy hozir bron qabul qilmaydi');
   const end = new Date(start.getTime() + (isDaily(room.type) ? Math.min(hours, 14) : hours) * H);
+  // Hamkor belgilagan bron soatlari (masalan 09:00–21:00) va dam olish kunlari
+  if (Number.isInteger(venue.bookFrom) && Number.isInteger(venue.bookTo)) {
+    const ts = tz(start), sh = ts.getUTCHours() + ts.getUTCMinutes() / 60;
+    const eh = sh + (+end - +start) / H;
+    if ((venue.closedDays || []).includes(ts.getUTCDay())) throw bad('Bu kuni filial bron qabul qilmaydi', 'closed_day');
+    if (sh < venue.bookFrom || sh >= venue.bookTo) throw bad(`Bron faqat ${String(venue.bookFrom).padStart(2, '0')}:00–${String(venue.bookTo).padStart(2, '0')}:00 oralig'ida`, 'out_of_hours');
+    if (!isDaily(room.type) && eh > venue.bookTo) throw bad(`Bron ${String(venue.bookTo).padStart(2, '0')}:00 gacha tugashi kerak`, 'out_of_hours');
+  }
 
   // Limitlar (1Fit modeli)
   const all = db.data.bookings.filter((b) => b.userId === u.sub);
@@ -175,6 +198,7 @@ async function createBooking(u, body, idemKey) {
   const b = {
     id: uid('bk_'), number: ++db.data.counter, userId: u.sub, clientName: who?.name || u.name || 'Mijoz', clientPhone: who?.phone, venueId: venue.id, venueName: venue.name, roomId, roomName: room.name, roomType: room.type,
     start: start.toISOString(), end: end.toISOString(), hours, payment, credits: payment === 'credit' ? q.credits : 0, amount: payment === 'card' ? q.amount : 0, discount: q.discount,
+    coins: payment === 'coins' ? Math.max(1, Math.ceil(q.amount / COIN_VALUE)) : 0,
     fullCredits: payment === 'credit' ? q.fullCredits : 0, fullAmount: payment === 'card' ? q.fullAmount : 0,
     status: 'hold', paid: false, createdAt: nowIso(),
   };
@@ -189,13 +213,18 @@ async function createBooking(u, body, idemKey) {
     await call(env.PAYMENT_URL, '/internal/credits/reserve', { method: 'POST', body: { userId: u.sub, bookingId: b.id, credits: b.credits, note: `Bron #${b.number} · ${venue.name}` } });
     b.paid = true;
     b.status = 'confirmed'; // to'liq onlayn: hamkor tasdig'i kutilmaydi
+  } else if (payment === 'coins') {
+    // Bepul kirish: hamjamiyatda yig'ilgan coinlar bilan
+    await call(env.PAYMENT_URL, '/internal/coins/spend', { method: 'POST', body: { userId: u.sub, amount: b.coins, bookingId: b.id, reason: `Bron #${b.number} · ${venue.name}` } });
+    b.paid = true;
+    b.status = 'confirmed';
   } else {
     b.holdUntil = new Date(Date.now() + RULES.holdMin * MIN).toISOString();
   }
   db.data.bookings.push(b);
   if (idemKey) db.data.idem[idemKey] = b.id;
   db.save();
-  emit('booking', { type: 'booking.created', venueId: b.venueId, bookingId: b.id, title: b.status === 'pending' ? `Yangi so'rov #${b.number}` : `Yangi bron #${b.number}`, body: `${b.roomName} · ${b.payment === 'credit' ? b.credits + ' kredit' : b.amount + ' so\'m'}`, audience: 'partner' });
+  emit('booking', { type: 'booking.created', venueId: b.venueId, bookingId: b.id, title: b.status === 'pending' ? `Yangi so'rov #${b.number}` : `Yangi bron #${b.number}`, body: `${b.roomName} · ${b.payment === 'credit' ? b.credits + ' kredit' : b.payment === 'coins' ? b.coins + ' coin' : b.amount + ' so\'m'}`, audience: 'partner' });
   if (b.status === 'confirmed') notifyClient(b, `Bron #${b.number} tasdiqlandi`, `${venue.name} · ${room.name}`);
   return b;
 }
@@ -246,8 +275,50 @@ serve({
       const b = find(ctx.params.id);
       if (b.userId !== u.sub) throw forbidden();
       if (!['confirmed', 'checked_in'].includes(b.status)) throw bad('QR faqat tasdiqlangan bron uchun');
+      if (FACE_REQUIRED && b.status === 'confirmed' && !b.arrivedAt) throw new HttpError(403, 'Avval "Keldim" ni bosing va face-controldan o\'ting', 'face_required');
       const w = qrWindow();
       return { token: qrToken(b), validUntil: new Date((w + 1) * RULES.qrWindowSec * 1000).toISOString() };
+    }],
+    // "Keldim": jonli selfi (face-control). Muvaffaqiyatli bo'lsa QR ochiladi.
+    ['POST', '/bookings/:id/arrive', async (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const b = find(ctx.params.id);
+      if (b.userId !== u.sub) throw forbidden();
+      if (b.status !== 'confirmed') throw bad('Faqat tasdiqlangan bron uchun');
+      const t = Date.now();
+      if (t < +new Date(b.start) - 60 * MIN) throw bad('"Keldim" bron boshlanishidan 1 soat oldin ochiladi', 'too_early');
+      if (t > +new Date(b.end)) throw bad('Bron muddati o\'tgan');
+      const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(ctx.body.selfie || ''));
+      if (!m) throw bad('Selfi kerak: kamerani yoqib yuzingizni ramkaga to\'g\'rilang', 'selfie_required');
+      const buf = Buffer.from(m[2], 'base64');
+      if (buf.length < 2000) throw bad('Rasm juda xira yoki bo\'sh. Yorug\' joyda qayta urinib ko\'ring', 'selfie_bad');
+      if (buf.length > 3 * 1024 * 1024) throw bad('Rasm juda katta');
+      const file = `${b.id}-${uid('')}.jpg`;
+      fs.writeFileSync(path.join(FACES, file), buf);
+      // Mijozning mos yuz namunasi (profil) — birinchi marta bo'lsa shu selfi namuna bo'ladi
+      const ref = await call(env.AUTH_URL, `/internal/users/${u.sub}/face`, { timeout: 2000 }).catch(() => null);
+      let face = { status: 'captured', method: 'partner', at: nowIso() };
+      if (!ref?.face) {
+        await call(env.AUTH_URL, `/internal/users/${u.sub}/face`, { method: 'POST', body: { face: ctx.body.selfie } }).catch(() => {});
+        face = { ...face, enrolled: true };
+      } else if (process.env.FACE_API_URL) {
+        try {
+          const r = await fetch(process.env.FACE_API_URL, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ reference: ref.face, probe: ctx.body.selfie }), signal: AbortSignal.timeout(6000) });
+          const j = await r.json();
+          face = { status: j.match ? 'matched' : 'mismatch', method: 'auto', score: j.score, at: nowIso() };
+        } catch {
+          face = { ...face, note: 'Avto-tekshiruv javob bermadi — hamkor tekshiradi' };
+        }
+        if (face.status === 'mismatch') {
+          fs.rmSync(path.join(FACES, file), { force: true });
+          throw new HttpError(403, 'Yuz profil rasmiga mos kelmadi. Qayta urinib ko\'ring yoki qabulxonaga murojaat qiling', 'face_mismatch');
+        }
+      }
+      if (b.selfie) fs.rmSync(path.join(FACES, b.selfie), { force: true });
+      set(b, { arrivedAt: nowIso(), selfie: file, face });
+      db.save();
+      emit('booking', { type: 'booking.arrived', venueId: b.venueId, bookingId: b.id, title: `Mijoz keldi #${b.number}`, body: `${b.clientName} · face-control o'tdi`, audience: 'partner' });
+      return b;
     }],
     ['POST', '/bookings/:id/cancel', async (ctx) => {
       const u = requireUser(ctx, 'client');
@@ -332,6 +403,11 @@ serve({
       } else return { ok: false, error: 'Bu Joyla QR kodi emas' };
       if (!b) return { ok: false, error: 'Bron topilmadi' };
       if (b.venueId !== venueId) return { ok: false, error: `Bu bron boshqa filialniki: ${b.venueName}`, booking: b };
+      if (ctx.body.preview) {
+        // Hamkor avval mijozni ko'radi (profil rasmi + "Keldim" selfisi), keyin "Qabul qilish" ni bosadi
+        if (b.status !== 'confirmed') return { ok: false, error: b.status === 'checked_in' ? 'Mijoz allaqachon kirgan' : `Bron holati: ${b.status}`, booking: b };
+        return { ok: true, preview: true, booking: b, faces: await faces(b) };
+      }
       try {
         return { ok: true, booking: await checkIn(b, u) };
       } catch (e) {
@@ -421,7 +497,16 @@ async function checkIn(b, u) {
   addScore(b.userId, SCORE.visit);
   await accrue(b);
   db.save();
-  notifyClient(b, 'Xush kelibsiz!', `${b.venueName}. Yaxshi ish kuni!`);
+  notifyClient(b, 'Xush kelibsiz!', `${b.venueName}. Yaxshi ish kuni! +10 ⭐ +15 coin`);
+  call(env.SOCIAL_URL, '/internal/award', { method: 'POST', body: { userId: b.userId, stars: 10, coins: 15, reason: `Tashrif: ${b.venueName}`, name: b.clientName } }).catch(() => {});
   emit('booking', { type: 'booking.checkin', venueId: b.venueId, bookingId: b.id, title: `Kirish #${b.number}`, body: `${b.clientName} · ${b.roomName}` });
   return b;
+}
+
+async function faces(b) {
+  const out = { reference: null, arrival: null, face: b.face || null, arrivedAt: b.arrivedAt || null };
+  if (b.selfie && fs.existsSync(path.join(FACES, b.selfie))) out.arrival = 'data:image/jpeg;base64,' + fs.readFileSync(path.join(FACES, b.selfie)).toString('base64');
+  const ref = await call(env.AUTH_URL, `/internal/users/${b.userId}/face`, { timeout: 2000 }).catch(() => null);
+  out.reference = ref?.face || null;
+  return out;
 }

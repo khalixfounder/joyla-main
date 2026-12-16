@@ -49,12 +49,17 @@ export const dateShort = (iso: string) => {
 };
 
 export interface Room { id: string; name: string; type: string; capacity: number; price: number; active?: boolean }
-export interface Venue { id: string; name: string; district: string; address: string; hours: string; open24: boolean; autoConfirm: boolean; monthlyLimit: number; rooms: Room[]; color: string; status: string; commission: { credit: number; card: number } }
+export interface Venue {
+  id: string; name: string; partner?: string; district: string; address: string; landmark?: string; hours: string; open24: boolean; autoConfirm: boolean; monthlyLimit: number; rooms: Room[]; color: string; status: string;
+  commission: { credit: number; card: number }; photos?: string[]; bookFrom?: number; bookTo?: number; closedDays?: number[]; description?: string; phone?: string; kind?: string; lat: number; lng: number; features?: string[]; rating?: number; reviews?: number; seats?: number;
+}
+export const photoUri = (p: string) => (p.startsWith('http') ? p : API + p);
 export interface Booking {
   id: string; number: number; clientName: string; venueId: string; roomId: string; roomName: string; roomType: string; start: string; end: string;
   status: 'hold' | 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'no_show' | 'cancelled' | 'rejected' | 'expired';
-  payment: 'credit' | 'card'; credits: number; amount: number; pendingUntil?: string; rejectReason?: string;
+  payment: 'credit' | 'card' | 'coins'; credits: number; amount: number; coins?: number; pendingUntil?: string; rejectReason?: string; arrivedAt?: string; face?: { status: string; method?: string };
 }
+export const payLabel = (b: Booking) => (b.payment === 'credit' ? `${b.credits} kredit` : b.payment === 'coins' ? `${b.coins} coin` : som(b.amount));
 export interface Block { id: string; roomId: string; start: string; end: string; reason: string; late?: boolean }
 export interface Application { company: string; venueName: string; kind: string; district: string; address: string; hours?: string; seats?: number; submittedAt: string }
 export interface User { id: string; name: string; phone: string; venueIds: string[]; status?: 'active' | 'draft' | 'pending' | 'rejected' | 'blocked'; application?: Application; reviewNote?: string }

@@ -40,6 +40,34 @@ const db = store(dir, () => ({
   cards: [],
 }));
 const D = () => db.data;
+D().coins ||= {};
+
+// ---------- Coinlar (hamjamiyat faolligi uchun) ----------
+// 1 coin = 500 so'm qiymat. Coin bilan: bepul kirish (bronni to'lash) va abonement to'lovining 30% gacha qismi.
+const COIN_VALUE = 500;
+const COIN_MAX_ABON_PCT = 0.3;
+const coinAcc = (userId) => (D().coins[userId] ||= { balance: 0, earned: 0, spent: 0, ledger: [] });
+function coinMove(userId, amount, type, reason, ref) {
+  const a = coinAcc(userId);
+  if (amount < 0 && a.balance + amount < 0) throw new HttpError(402, `Coin yetarli emas (${a.balance} ta bor)`, 'no_coins');
+  a.balance += amount;
+  if (amount > 0 && type === 'earn') a.earned += amount;
+  if (amount < 0) a.spent += -amount;
+  a.ledger.push({ id: uid('cn_'), type, amount, reason, ref, at: nowIso() });
+  if (a.ledger.length > 300) a.ledger.splice(0, a.ledger.length - 300);
+  db.save();
+  return a;
+}
+const coinView = (userId) => {
+  const a = coinAcc(userId);
+  return { balance: a.balance, earned: a.earned, spent: a.spent, value: COIN_VALUE, maxAbonPct: COIN_MAX_ABON_PCT, ledger: a.ledger.slice(-60).reverse() };
+};
+const releaseCoins = (tx, why) => {
+  if (tx.meta?.coins && tx.meta.coinsHeld && !tx.meta.coinsReleased) {
+    tx.meta.coinsReleased = true;
+    coinMove(tx.userId, tx.meta.coins, 'refund', why, tx.id);
+  }
+};
 
 // ---------- Narx ----------
 function priceFor(tierId, months, promo) {
@@ -219,8 +247,9 @@ async function sweep() {
     }
   }
   for (const tx of D().transactions) {
-    if (tx.status === 'awaiting_otp' && t - +new Date(tx.createdAt) > 20 * 60e3) {
+    if ((tx.status === 'awaiting_otp' || (tx.status === 'failed' && tx.meta?.coinsHeld && !tx.meta.coinsReleased)) && t - +new Date(tx.createdAt) > 20 * 60e3) {
       tx.status = 'expired';
+      releaseCoins(tx, 'To\'lov muddati o\'tdi — coin qaytarildi');
       dirty = true;
     }
   }
@@ -302,7 +331,17 @@ serve({
       const u = requireUser(ctx, 'client');
       const { tier, months, provider = 'click', promo } = ctx.body;
       const p = priceFor(tier, months, promo);
-      const tx = newTx(u.sub, 'abonement', p.total, provider, { tier, months: p.dur.months, guests: p.dur.guests, freezeDays: p.dur.freezeDays, promo: p.promoPct ? String(promo).toUpperCase() : undefined }, ctx.headers['idempotency-key']);
+      // Coin bilan qisman to'lash: abonement narxining 30% gacha
+      const want = Math.max(0, Math.floor(Number(ctx.body.coins) || 0));
+      const maxCoins = Math.floor((p.total * COIN_MAX_ABON_PCT) / COIN_VALUE);
+      const coins = Math.min(want, maxCoins, coinAcc(u.sub).balance);
+      const amount = Math.max(1000, p.total - coins * COIN_VALUE);
+      const tx = newTx(u.sub, 'abonement', amount, provider, { tier, months: p.dur.months, guests: p.dur.guests, freezeDays: p.dur.freezeDays, promo: p.promoPct ? String(promo).toUpperCase() : undefined, coins: coins || undefined, listPrice: p.total }, ctx.headers['idempotency-key']);
+      if (tx.meta.coins && !tx.meta.coinsHeld) {
+        coinMove(u.sub, -tx.meta.coins, 'spend', `Abonement ${String(tier).toUpperCase()} to'lovi`, tx.id);
+        tx.meta.coinsHeld = true;
+        db.save();
+      }
       return created(publicTx(tx));
     }],
     ['POST', '/checkout/booking', async (ctx) => {
@@ -609,6 +648,53 @@ serve({
       return t;
     }],
 
+    // --- Coinlar ---
+    ['GET', '/coins/my', (ctx) => coinView(requireUser(ctx, 'client').sub)],
+    ['GET', '/admin/coins', (ctx) => {
+      requireUser(ctx, 'admin');
+      const all = Object.entries(D().coins);
+      return {
+        value: COIN_VALUE, holders: all.length,
+        balance: all.reduce((s, [, a]) => s + a.balance, 0), earned: all.reduce((s, [, a]) => s + a.earned, 0), spent: all.reduce((s, [, a]) => s + a.spent, 0),
+        top: all.sort((x, y) => y[1].earned - x[1].earned).slice(0, 20).map(([userId, a]) => ({ userId, balance: a.balance, earned: a.earned, spent: a.spent })),
+        recent: all.flatMap(([userId, a]) => a.ledger.map((l) => ({ ...l, userId }))).sort((x, y) => y.at.localeCompare(x.at)).slice(0, 60),
+      };
+    }],
+    ['POST', '/admin/coins/:userId', (ctx) => {
+      const a = requireUser(ctx, 'admin');
+      const amount = Math.trunc(Number(ctx.body.amount));
+      if (!amount || Math.abs(amount) > 100000) throw bad('Miqdor noto\'g\'ri');
+      const reason = String(ctx.body.reason || '').trim();
+      if (reason.length < 3) throw bad('Sababni yozing');
+      coinMove(ctx.params.userId, amount, amount > 0 ? 'earn' : 'adjust', `Admin: ${reason}`, a.sub);
+      emit('payment', { type: 'coins.granted', userId: ctx.params.userId, title: amount > 0 ? `+${amount} coin` : `${amount} coin`, body: reason, actor: a.sub });
+      return coinView(ctx.params.userId);
+    }],
+    ['GET', '/internal/coins/:userId', (ctx) => (requireInternal(ctx), coinView(ctx.params.userId))],
+    ['POST', '/internal/coins/earn', (ctx) => {
+      requireInternal(ctx);
+      const amount = Math.trunc(Number(ctx.body.amount));
+      if (!(amount > 0 && amount <= 10000)) throw bad('Miqdor noto\'g\'ri');
+      coinMove(ctx.body.userId, amount, 'earn', String(ctx.body.reason || 'Faollik').slice(0, 80));
+      return { ok: true, balance: coinAcc(ctx.body.userId).balance };
+    }],
+    ['POST', '/internal/coins/spend', (ctx) => {
+      requireInternal(ctx);
+      const { userId, amount, bookingId, reason } = ctx.body;
+      const a = coinAcc(userId);
+      if (a.ledger.some((l) => l.ref === bookingId && l.type === 'spend')) return { ok: true, duplicate: true };
+      coinMove(userId, -Math.abs(Math.trunc(amount)), 'spend', String(reason || 'Bron').slice(0, 80), bookingId);
+      return { ok: true, balance: a.balance };
+    }],
+    ['POST', '/internal/coins/refund', (ctx) => {
+      requireInternal(ctx);
+      const { userId, bookingId, amount, reason } = ctx.body;
+      const a = coinAcc(userId);
+      if (a.ledger.some((l) => l.ref === bookingId && l.type === 'refund')) return { ok: true, duplicate: true };
+      if (amount > 0) coinMove(userId, Math.trunc(amount), 'refund', String(reason || 'Qaytarish').slice(0, 80), bookingId);
+      return { ok: true, balance: a.balance };
+    }],
+
     // --- Ichki ---
     ['GET', '/internal/wallets/:userId', (ctx) => {
       requireInternal(ctx);
@@ -673,7 +759,7 @@ serve({
       const b = ctx.body;
       if (D().earnings.some((e) => e.bookingId === b.bookingId)) return { ok: true, duplicate: true };
       const v = await call(env.VENUE_URL, `/internal/venues/${b.venueId}`);
-      const gross = b.payment === 'credit' ? b.credits * CREDIT_VALUE : b.amount;
+      const gross = b.payment === 'credit' ? b.credits * CREDIT_VALUE : b.payment === 'coins' ? (b.coins || 0) * COIN_VALUE : b.amount;
       const rate = b.payment === 'credit' ? v.commission.credit : v.commission.card;
       const commission = Math.round(gross * rate);
       D().earnings.push({ id: uid('er_'), bookingId: b.bookingId, number: b.number, venueId: b.venueId, venueName: v.name, partnerId: v.partnerId, payment: b.payment, credits: b.credits, gross, rate, commission, net: gross - commission, at: b.at || nowIso() });

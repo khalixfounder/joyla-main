@@ -33,8 +33,8 @@ export const when = (b: Booking) => {
 
 // ---------- To'lov (TZ 11.1–11.2, ekran 11) ----------
 const providers: { id: string; label: string; sub: string; icon: IconName }[] = [
-  { id: 'Click', label: 'Click', sub: 'Uzcard, Humo · asosiy provayder', icon: 'phone-portrait-outline' },
-  { id: 'Payme', label: 'Payme', sub: 'Uzcard, Humo, Visa · zaxira provayder', icon: 'wallet-outline' },
+  { id: 'Click', label: 'Click', sub: 'Uzcard, Humo', icon: 'phone-portrait-outline' },
+  { id: 'Payme', label: 'Payme', sub: 'Uzcard, Humo, Visa', icon: 'wallet-outline' },
 ];
 
 export function PaymentScreen({ bookingId }: { bookingId: string }) {
@@ -117,7 +117,7 @@ export function PaymentScreen({ bookingId }: { bookingId: string }) {
           <T v="smallStrong">0 so'm</T>
         </Row>
         <T v="caption" style={{ marginTop: 6 }}>
-          Yashirin to'lov yo'q. Narx hamkor narxidan yuqori emas (TZ 10.1).
+          Yashirin to'lov yo'q. Narx hamkor narxidan yuqori emas.
         </T>
       </Card>
 
@@ -159,7 +159,7 @@ export function PaymentScreen({ bookingId }: { bookingId: string }) {
         </Pressable>
         {!card && (
           <Input
-            label="Karta raqami — provayder sahifasida tokenlanadi, Joyla saqlamaydi"
+            label="Karta raqami"
             icon="card-outline"
             keyboardType="number-pad"
             placeholder="8600 0000 0000 0000"
@@ -233,8 +233,14 @@ export function ConfirmedScreen({ bookingId }: { bookingId: string }) {
               <T v="small">Tasdiq kutilmoqda:</T>
               {b.pendingUntil && <Countdown until={b.pendingUntil} />}
             </Row>
-          ) : (
+          ) : b.arrivedAt ? (
             <DynamicQR booking={b} size={170} />
+          ) : (
+            <View style={{ alignItems: 'center', gap: 6 }}>
+              <Ionicons name="scan-circle-outline" size={44} color={colors.primary} />
+              <T v="smallStrong" style={{ textAlign: 'center' }}>Joyga yetib kelgach "Keldim" ni bosing</T>
+              <T v="caption" style={{ textAlign: 'center' }}>Face-controldan so'ng QR kod ochiladi. 30 daqiqa oldin eslatamiz.</T>
+            </View>
           )}
           <Divider />
           <T v="bodyStrong">{v.name}</T>
@@ -253,7 +259,7 @@ export function ConfirmedScreen({ bookingId }: { bookingId: string }) {
         <Button title="Yo'l ko'rsatish" icon="navigate" onPress={() => openNavigator({ lat: v.lat, lng: v.lng, name: v.name })} style={{ marginTop: space(2), backgroundColor: colors.accent }} />
         <Button title="Mening bronlarim" kind="onDark" onPress={() => nav.goTab('bookings')} style={{ marginTop: space(1.5) }} />
         <T style={{ color: 'rgba(255,255,255,0.7)', textAlign: 'center', fontFamily: font.regular, fontSize: 12 }}>
-          Eslatma 24 soat va 2 soat oldin Telegram/SMS orqali keladi
+          Eslatma 24 soat, 2 soat va 30 daqiqa oldin keladi
         </T>
       </View>
     </SafeAreaView>
@@ -368,7 +374,8 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     { label: 'Yaratildi', done: true },
     { label: b.payment === 'card' ? 'To\'landi' : 'Kredit band qilindi', done: b.status !== 'hold' },
     { label: 'Hamkor tasdiqladi', done: ['confirmed', 'checked_in', 'completed', 'no_show'].includes(b.status) },
-    { label: 'QR bilan kirish', done: ['checked_in', 'completed'].includes(b.status) },
+    { label: 'Keldim + face-control', done: !!b.arrivedAt || ['checked_in', 'completed'].includes(b.status) },
+    { label: 'QR skanerlandi — qabul qilindi', done: ['checked_in', 'completed'].includes(b.status) },
     { label: 'Baho', done: !!b.reviewed },
   ];
 
@@ -376,14 +383,15 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
     <Screen header={<Header title={`Bron #${b.number}`} />}>
       <Card style={{ alignItems: 'center' }}>
         <Badge label={st.label} color={st.color} bg={st.bg} icon={st.icon} />
-        {b.status === 'confirmed' && (
+        {b.status === 'confirmed' && b.arrivedAt && (
           <View style={{ marginTop: space(2) }}>
             <DynamicQR booking={b} size={190} />
             <T v="caption" style={{ marginTop: 8, textAlign: 'center' }}>
-              Qabulxonada ko'rsating. Kirish {RULES.checkinEarlyMin} daqiqa oldindan ochiladi.
+              Face-control o'tdi. QR ni qabulxonada ko'rsating — xodim skanerlab qabul qiladi.
             </T>
           </View>
         )}
+        {b.status === 'confirmed' && !b.arrivedAt && <ArriveBlock id={b.id} start={b.start} />}
         {b.status === 'pending' && b.pendingUntil && (
           <Row style={{ marginTop: space(1.5) }}>
             <T v="small">Hamkor javobi:</T>
@@ -561,3 +569,26 @@ const s = StyleSheet.create({
     color: colors.text,
   },
 });
+
+/** "Keldim" tugmasi: bron boshlanishidan 1 soat oldin ochiladi */
+function ArriveBlock({ id, start }: { id: string; start: string }) {
+  const nav = useNav();
+  const [, tick] = React.useState(0);
+  React.useEffect(() => {
+    const t = setInterval(() => tick((x) => x + 1), 15000);
+    return () => clearInterval(t);
+  }, []);
+  const opensAt = +new Date(start) - 60 * 60e3;
+  const open = Date.now() >= opensAt;
+  const mins = Math.ceil((opensAt - Date.now()) / 60e3);
+  return (
+    <View style={{ marginTop: space(2), alignItems: 'center', alignSelf: 'stretch' }}>
+      <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
+        <Ionicons name="happy-outline" size={36} color={colors.primary} />
+      </View>
+      <T v="bodyStrong" style={{ marginTop: 10 }}>Yetib keldingizmi?</T>
+      <T v="caption" style={{ textAlign: 'center', marginTop: 4 }}>"Keldim" → yuz tasdig'i (face-control) → QR kod. Hamkor QR ni skanerlab qabul qiladi.</T>
+      <Button title={open ? 'Keldim' : mins > 90 ? `"Keldim" ${Math.round(mins / 60)} soatdan keyin ochiladi` : `"Keldim" ${mins} daqiqadan keyin ochiladi`} icon="scan-outline" disabled={!open} onPress={() => nav.push({ name: 'arrive', bookingId: id })} style={{ marginTop: space(2), alignSelf: 'stretch' }} />
+    </View>
+  );
+}

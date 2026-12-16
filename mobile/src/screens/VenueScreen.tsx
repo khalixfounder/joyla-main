@@ -14,7 +14,7 @@ const offSom = (n: number, d: number) => Math.round((n * (100 - d)) / 100 / 1000
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
 import { colors, space } from '../theme';
-import { openNavigator } from '../logic/navigate';
+import { openNavigator, openTaxi } from '../logic/navigate';
 
 const sourceLabel = { manual: 'Bandlik: hamkor qo\'lda yangilaydi', excel: 'Bandlik: Excel import', calendar: 'Bandlik: kalendar bilan sinxron' };
 
@@ -111,6 +111,7 @@ export function VenueScreen({ venueId }: { venueId: string }) {
         <Info icon="time-outline" text={`Ish vaqti: ${v.hours}${v.open24 ? ` (bron ${open}:00–${close}:00)` : ''}`} />
         <Info icon="sparkles-outline" text={v.features.join(' · ')} />
         <Row style={{ marginTop: 4 }}>
+          <Button title="Taksi" icon="car-sport" kind="secondary" style={{ flex: 1, height: 44, backgroundColor: '#FCE000', borderColor: '#FCE000' }} onPress={() => openTaxi({ lat: v.lat, lng: v.lng, name: v.name })} />
           <Button title="Yo'l" icon="navigate" kind="secondary" style={{ flex: 1, height: 44 }} onPress={() => openNavigator({ lat: v.lat, lng: v.lng, name: v.name })} />
           <Button title="Qo'ng'iroq" icon="call" kind="secondary" style={{ flex: 1, height: 44 }} onPress={() => Linking.openURL(`tel:${v.phone.replace(/\s/g, '')}`)} />
         </Row>
@@ -260,7 +261,7 @@ export function ReviewsScreen({ venueId }: { venueId: string }) {
           </View>
         </Row>
         <T v="caption" style={{ marginTop: 10 }}>
-          Reyting bayesian o'rtacha bo'yicha (TZ 13.2). Sharh faqat kelgan mijozdan, 1 bron — 1 sharh.
+          Sharh faqat kelgan mijozdan, 1 bron — 1 sharh.
         </T>
       </Card>
       <View style={{ gap: space(1.5), marginTop: space(2) }}>

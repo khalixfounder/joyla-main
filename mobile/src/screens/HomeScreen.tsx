@@ -75,6 +75,19 @@ export function HomeScreen() {
 
       {upcoming && <UpcomingCard b={upcoming} />}
 
+      <Row gap={10} style={{ marginTop: space(2) }}>
+        <Pressable onPress={() => nav.goTab('search', { stamp: Date.now(), onlyFree: false, mapMode: true })} style={[s.bigTile, { backgroundColor: '#EAF4FF' }]}>
+          <Ionicons name="map" size={24} color="#1F5FA8" />
+          <T v="bodyStrong" style={{ marginTop: 8 }}>Xarita</T>
+          <T v="caption">{venues.length} ta filial · Yandex Go taksi</T>
+        </Pressable>
+        <Pressable onPress={() => nav.goTab('community')} style={[s.bigTile, { backgroundColor: colors.primarySoft }]}>
+          <Ionicons name="chatbubbles" size={24} color={colors.primary} />
+          <T v="bodyStrong" style={{ marginTop: 8 }}>Hamjamiyat</T>
+          <T v="caption">Guruhlar, o'yinlar, ⭐ va coinlar</T>
+        </Pressable>
+      </Row>
+
       <Row style={{ marginTop: space(3), flexWrap: 'wrap' }} gap={8}>
         {quick.map((q) => (
           <Pressable key={q.need} onPress={() => nav.goTab('search', { types: needTypes[q.need] })} style={s.quick}>
@@ -213,9 +226,9 @@ function UpcomingCard({ b }: { b: Booking }) {
       </T>
       {b.status === 'confirmed' && (
         <Row gap={6} style={{ marginTop: 8 }}>
-          <Ionicons name="qr-code-outline" size={16} color={colors.primary} />
+          <Ionicons name={b.arrivedAt ? 'qr-code-outline' : 'scan-outline'} size={16} color={colors.primary} />
           <T v="smallStrong" style={{ color: colors.primary }}>
-            QR kodni ochish
+            {b.arrivedAt ? 'QR kodni ochish' : 'Yetib kelgach — "Keldim"'}
           </T>
         </Row>
       )}
@@ -224,6 +237,7 @@ function UpcomingCard({ b }: { b: Booking }) {
 }
 
 const s = StyleSheet.create({
+  bigTile: { flex: 1, padding: 14, borderRadius: 16 },
   kindTile: { flex: 1, padding: 12, borderRadius: radius.card, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   kindIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   search: {
