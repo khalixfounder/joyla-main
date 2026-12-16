@@ -1,0 +1,12 @@
+node_modules/
+dist/
+web-build/
+.expo/
+*.log
+.DS_Store
+.env
+.env.*
+# Mahalliy bazalar (ishga tushganda avtomatik yaratiladi)
+services/*/data/
+services/*/uploads/
+*.tsbuildinfo

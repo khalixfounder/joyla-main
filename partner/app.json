@@ -1,0 +1,45 @@
+{
+  "expo": {
+    "name": "Joyla Hamkor",
+    "slug": "joyla-partner",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#FFFFFF",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "uz.joyla.partner"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "uz.joyla.partner"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Mijozlarning QR kodini skanerlash uchun kamera kerak"
+        }
+      ],
+      "expo-status-bar"
+    ],
+    "scheme": "joylapartner",
+    "splash": {
+      "backgroundColor": "#FFFFFF",
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "imageWidth": 160
+    }
+  }
+}

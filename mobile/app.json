@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "Joyla",
+    "slug": "joyla",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "uz.joyla.app"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#2B0059",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "uz.joyla.app"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Hamkor rejimida mijoz QR kodini skanerlash uchun kamera kerak"
+        }
+      ]
+    ],
+    "scheme": "joyla",
+    "splash": {
+      "backgroundColor": "#2B0059",
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "imageWidth": 160
+    }
+  }
+}

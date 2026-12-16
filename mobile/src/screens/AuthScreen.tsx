@@ -1,0 +1,344 @@
+import { Ionicons } from '@expo/vector-icons';
+import React, { useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Button, IconName, Row, T } from '../components/ui';
+import { useApp } from '../store/AppStore';
+import { colors, font, radius, size, space } from '../theme';
+
+const DISTRICTS = ['Chilonzor', 'Yunusobod', "Mirzo-Ulug'bek", 'Mirobod', 'Shayxontohur', 'Yakkasaroy', 'Olmazor', 'Sergeli', 'Uchtepa', 'Yashnobod'];
+
+export function AuthScreen() {
+  const { requestOtp, verifyOtp, completeProfile, setNeed, becomePartner, logout } = useApp();
+  const [err, setErr] = useState<string | null>(null);
+  const [step, setStep] = useState<'intro' | 'phone' | 'code' | 'role' | 'profile' | 'partner' | 'partnerDone'>('intro');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [first, setFirst] = useState('');
+  const [last, setLast] = useState('');
+  // Hamkor arizasi
+  const [company, setCompany] = useState('');
+  const [venueName, setVenueName] = useState('');
+  const [kind, setKind] = useState('coworking');
+  const [district, setDistrict] = useState('');
+  const [address, setAddress] = useState('');
+  const [loading, setLoading] = useState(false);
+  // Ro'yxatdan o'tishda rol SMSdan oldin tanlanadi
+  const [chosen, setChosen] = useState<'client' | 'partner' | null>(null);
+  const [verified, setVerified] = useState(false);
+
+  const digits = phone.replace(/\D/g, '');
+  const fmtPhone = (d: string) => {
+    const p = [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean);
+    return p.join(' ');
+  };
+
+  const sendCode = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = await requestOtp(digits);
+    setLoading(false);
+    if (!r.ok) return setErr(r.error);
+    setStep('code');
+  };
+  const checkCode = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = await verifyOtp(digits, code);
+    setLoading(false);
+    if (!r.ok) {
+      setCode('');
+      return setErr(r.error);
+    }
+    setVerified(true);
+    if (r.value.isNew) setStep(chosen ? (chosen === 'client' ? 'profile' : 'partner') : 'role');
+    else setNeed('solo'); // mavjud mijoz: to'g'ridan-to'g'ri ilovaga
+  };
+  const saveProfile = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = await completeProfile({ name: `${first.trim()} ${last.trim()}`, city: 'Toshkent' });
+    setLoading(false);
+    if (!r.ok) return setErr(r.error);
+    setNeed('solo');
+  };
+  const sendApplication = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = await becomePartner({ name: `${first.trim()} ${last.trim()}`, company: company.trim(), venueName: venueName.trim(), kind, district, address: address.trim() });
+    setLoading(false);
+    if (!r.ok) return setErr(r.error);
+    setStep('partnerDone');
+  };
+  const nameOk = first.trim().length >= 2 && last.trim().length >= 2;
+  const partnerOk = nameOk && company.trim().length >= 2 && venueName.trim().length >= 2 && !!district && address.trim().length >= 5;
+
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
+      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
+        {/* Kichik ekran va ochiq klaviaturada ham hech narsa kesilmaydi: kontent aylantiriladi */}
+        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
+        <View style={s.hero}>
+          <Row gap={10}>
+            <Image source={require('../../assets/icon.png')} style={s.logo} accessibilityLabel="Joyla" />
+            <T style={{ color: colors.text, fontFamily: font.bold, fontSize: 26 }}>Joyla</T>
+          </Row>
+          <T style={{ color: colors.text, fontFamily: font.bold, fontSize: 30, marginTop: space(4), lineHeight: 36, letterSpacing: -0.6 }}>
+            Ish joyi uchun bitta ilova
+          </T>
+          <T style={{ color: colors.textMuted, marginTop: 8 }}>
+            Coworking, kutubxona va kafelar — bitta obuna, ko'p joy.
+          </T>
+        </View>
+
+        <View style={s.sheet}>
+          {step === 'intro' && (
+            <>
+              <T v="h1">Qanday ishlaydi</T>
+              <View style={{ gap: space(2), marginTop: space(2) }}>
+                {[
+                  ['card-outline', 'Abonement oling', '1, 3, 6 yoki 12 oyga. Har 30 kunda yangi kreditlar. Bo\'lib to\'lash mumkin.'],
+                  ['map-outline', 'Joy tanlang', 'Coworking, kutubxona, kafe: o\'zingizga mos vaqtni tanlang — bo\'sh joy real vaqtda.'],
+                  ['qr-code-outline', 'QR bilan kiring', 'Qabulxonada QR kodni ko\'rsating. Shartnoma, depozit yo\'q.'],
+                ].map(([icon, title, text], i) => (
+                  <Row key={title} style={{ alignItems: 'flex-start' }} gap={12}>
+                    <View style={s.stepIcon}>
+                      <Ionicons name={icon as any} size={20} color={colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T v="bodyStrong">
+                        {i + 1}. {title}
+                      </T>
+                      <T v="small">{text}</T>
+                    </View>
+                  </Row>
+                ))}
+              </View>
+              <Button title="Ro'yxatdan o'tish" onPress={() => { setChosen(null); setStep('role'); }} style={{ marginTop: space(3) }} />
+              <Button title="Kirish" kind="secondary" onPress={() => { setChosen(null); setStep('phone'); }} style={{ marginTop: space(1.5) }} />
+            </>
+          )}
+
+          {step === 'phone' && (
+            <>
+              <T v="h1">{chosen ? (chosen === 'client' ? 'Mijoz sifatida ro\'yxatdan o\'tish' : 'Hamkor sifatida ro\'yxatdan o\'tish') : 'Kirish'}</T>
+              <T v="small" style={{ marginTop: 4 }}>
+                Telefon raqamingizga SMS kod yuboramiz
+              </T>
+              <View style={s.inputRow}>
+                <T v="bodyStrong" style={{ marginRight: 8 }}>
+                  +998
+                </T>
+                <TextInput
+                  value={fmtPhone(digits)}
+                  onChangeText={(t) => setPhone(t.replace(/\D/g, '').slice(0, 9))}
+                  keyboardType="phone-pad"
+                  style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                  autoFocus
+                />
+              </View>
+              <Button title="Kod olish" onPress={sendCode} disabled={digits.length !== 9} loading={loading} style={{ marginTop: space(2) }} />
+              <T v="caption" style={{ marginTop: space(2), textAlign: 'center' }}>
+                Davom etish orqali ommaviy oferta va maxfiylik siyosatiga rozilik bildirasiz
+              </T>
+            </>
+          )}
+
+          {step === 'code' && (
+            <>
+              <T v="h1">SMS kod</T>
+              <T v="small" style={{ marginTop: 4 }}>
+                +998 {fmtPhone(digits)} raqamiga yuborildi · test uchun kod: 1234
+              </T>
+              <TextInput
+                value={code}
+                onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 4))}
+                keyboardType="number-pad"
+                placeholder="• • • •"
+                placeholderTextColor={colors.busy}
+                style={[s.inputRow, s.input, { flex: 0, textAlign: 'center', letterSpacing: 12, fontSize: 24 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                autoFocus
+              />
+              <Button title="Tasdiqlash" onPress={checkCode} loading={loading} disabled={code.length !== 4} style={{ marginTop: space(2) }} />
+              <Button title="Raqamni o'zgartirish" kind="ghost" onPress={() => setStep('phone')} />
+            </>
+          )}
+
+          {err && (
+            <T v="small" style={{ color: colors.danger, marginTop: space(1.5) }}>
+              {err}
+            </T>
+          )}
+
+          {step === 'role' && (
+            <>
+              <T v="h1">{verified ? 'Kim sifatida davom etasiz?' : 'Ro\'yxatdan o\'tish'}</T>
+              {!verified && <T v="small" style={{ marginTop: 4 }}>Kim sifatida qo'shilasiz?</T>}
+              <View style={{ gap: space(1.5), marginTop: space(2) }}>
+                {([
+                  ['client', 'person-outline', 'Mijoz', 'Joy band qilaman: coworking, kutubxona, kafe'],
+                  ['partner', 'business-outline', 'Hamkor', 'Joyim bor va mijoz qabul qilmoqchiman'],
+                ] as const).map(([id, icon, title, text]) => (
+                  <Pressable key={id} accessibilityRole="button" onPress={() => { setErr(null); if (verified) setStep(id === 'client' ? 'profile' : 'partner'); else { setChosen(id); setStep('phone'); } }} style={s.roleCard}>
+                    <View style={s.stepIcon}><Ionicons name={icon} size={22} color={colors.primary} /></View>
+                    <View style={{ flex: 1 }}>
+                      <T v="bodyStrong">{title}</T>
+                      <T v="small">{text}</T>
+                    </View>
+                    <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+                  </Pressable>
+                ))}
+              </View>
+              {!verified && <Button title="Orqaga" kind="ghost" onPress={() => setStep('intro')} style={{ marginTop: space(1) }} />}
+            </>
+          )}
+
+          {step === 'profile' && (
+            <>
+              <T v="h1">Ism va familiya</T>
+              <NameField label="Ism" value={first} onChange={setFirst} autoFocus contentType="givenName" />
+              <NameField label="Familiya" value={last} onChange={setLast} contentType="familyName" onSubmit={() => nameOk && saveProfile()} />
+              <Button title="Davom etish" onPress={saveProfile} loading={loading} disabled={!nameOk} style={{ marginTop: space(2.5) }} />
+              <Button title="Orqaga" kind="ghost" onPress={() => setStep('role')} />
+            </>
+          )}
+
+          {step === 'partner' && (
+            <>
+              <T v="h1">Hamkorlik arizasi</T>
+              <T v="small" style={{ marginTop: 4 }}>Joyla jamoasi tekshirib, hamkor kabinetingizni ochib beradi.</T>
+              <NameField label="Ism" value={first} onChange={setFirst} autoFocus contentType="givenName" />
+              <NameField label="Familiya" value={last} onChange={setLast} contentType="familyName" />
+              <NameField label="Kompaniya nomi" value={company} onChange={setCompany} icon="briefcase-outline" />
+              <NameField label="Joy nomi" value={venueName} onChange={setVenueName} icon="business-outline" />
+              <T v="caption" style={{ marginTop: space(2) }}>Joy turi</T>
+              <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
+                {[['coworking', 'Coworking'], ['library', 'Kutubxona'], ['cafe', 'Kafe']].map(([k, l]) => (
+                  <Pressable key={k} onPress={() => setKind(k)} style={[s.city, kind === k && s.cityActive]}>
+                    <T v="smallStrong" style={{ color: kind === k ? colors.white : colors.text }}>{l}</T>
+                  </Pressable>
+                ))}
+              </Row>
+              <T v="caption" style={{ marginTop: space(2) }}>Tuman</T>
+              <Row style={{ marginTop: 8, flexWrap: 'wrap' }}>
+                {DISTRICTS.map((d) => (
+                  <Pressable key={d} onPress={() => setDistrict(d)} style={[s.city, district === d && s.cityActive]}>
+                    <T v="smallStrong" style={{ color: district === d ? colors.white : colors.text }}>{d}</T>
+                  </Pressable>
+                ))}
+              </Row>
+              <NameField label="Manzil" value={address} onChange={setAddress} icon="location-outline" />
+              <Button title="Arizani yuborish" onPress={sendApplication} loading={loading} disabled={!partnerOk} style={{ marginTop: space(2.5) }} />
+              <Button title="Orqaga" kind="ghost" onPress={() => setStep('role')} />
+            </>
+          )}
+
+          {step === 'partnerDone' && (
+            <>
+              <View style={[s.stepIcon, { width: 56, height: 56, borderRadius: 16 }]}><Ionicons name="checkmark-done" size={28} color={colors.primary} /></View>
+              <T v="h1" style={{ marginTop: space(2) }}>Ariza yuborildi</T>
+              <T v="small" style={{ marginTop: 6 }}>
+                Joyla jamoasi arizani ko'rib chiqadi. Tasdiqlangach, "Joyla Hamkor" ilovasiga shu raqam bilan kirib, joyingizni boshqarasiz.
+              </T>
+              <Button title="Tushunarli" onPress={() => { logout(); setStep('intro'); }} style={{ marginTop: space(3) }} />
+            </>
+          )}
+        </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+/** Ism maydoni: ikonka, suzuvchi yorliq, fokusda silliq ramka va soya */
+function NameField({ label, value, onChange, onSubmit, autoFocus, contentType, icon = 'person-outline' }: { label: string; value: string; onChange: (v: string) => void; onSubmit?: () => void; autoFocus?: boolean; contentType?: 'givenName' | 'familyName'; icon?: IconName }) {
+  const [focus, setFocus] = useState(false);
+  const f = useRef(new Animated.Value(0)).current;
+  const lift = useRef(new Animated.Value(value ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(f, { toValue: focus ? 1 : 0, duration: 220, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [focus, f]);
+  useEffect(() => {
+    Animated.timing(lift, { toValue: focus || value ? 1 : 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+  }, [focus, value, lift]);
+  const ok = value.trim().length >= 2;
+  return (
+    <Animated.View
+      style={[
+        s.field,
+        {
+          borderColor: f.interpolate({ inputRange: [0, 1], outputRange: [colors.border, colors.primary] }),
+          backgroundColor: f.interpolate({ inputRange: [0, 1], outputRange: [colors.bg, colors.white] }),
+          shadowOpacity: f.interpolate({ inputRange: [0, 1], outputRange: [0, 0.18] }),
+        },
+      ]}
+    >
+      <Ionicons name={icon} size={20} color={focus ? colors.primary : colors.textMuted} />
+      <View style={{ flex: 1, marginLeft: 12, justifyContent: 'center', alignSelf: 'stretch' }}>
+        <Animated.Text
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: 0,
+            fontFamily: font.medium,
+            color: focus ? colors.primary : colors.textMuted,
+            fontSize: lift.interpolate({ inputRange: [0, 1], outputRange: [16, 12] }),
+            top: lift.interpolate({ inputRange: [0, 1], outputRange: [19, 8] }),
+          }}
+        >
+          {label}
+        </Animated.Text>
+        <TextInput
+          value={value}
+          onChangeText={onChange}
+          onFocus={() => setFocus(true)}
+          onBlur={() => setFocus(false)}
+          autoFocus={autoFocus}
+          autoCapitalize="words"
+          autoComplete={contentType === 'familyName' ? 'name-family' : contentType === 'givenName' ? 'name-given' : 'off'}
+          textContentType={contentType ?? 'none'}
+          returnKeyType="next"
+          onSubmitEditing={onSubmit}
+          maxLength={80}
+          style={[s.fieldInput, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+        />
+      </View>
+      {ok && <Ionicons name="checkmark-circle" size={20} color={colors.free} />}
+    </Animated.View>
+  );
+}
+
+const s = StyleSheet.create({
+  field: {
+    marginTop: space(2),
+    height: 60,
+    borderRadius: radius.input,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space(2),
+    shadowColor: colors.primary,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 6 },
+  },
+  fieldInput: { height: 60, paddingTop: 18, fontFamily: font.semibold, fontSize: size.md + 1, color: colors.text },
+  hero: { padding: space(3), paddingTop: space(5), paddingBottom: space(1) },
+  logo: { width: 44, height: 44, borderRadius: 12 },
+  roleCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: space(2), borderRadius: radius.card, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.bg },
+  sheet: { backgroundColor: colors.white, padding: space(3), paddingTop: space(1), paddingBottom: space(4) },
+  inputRow: {
+    marginTop: space(2),
+    height: 56,
+    borderRadius: radius.input,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: space(2),
+    backgroundColor: colors.bg,
+  },
+  input: { flex: 1, fontFamily: font.medium, fontSize: size.md + 2, color: colors.text },
+  city: { paddingHorizontal: 16, height: 38, borderRadius: 999, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
+  cityActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  stepIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+});

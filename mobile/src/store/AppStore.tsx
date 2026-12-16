@@ -1,0 +1,524 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
+import { api, getToken, providerId, setToken } from '../api';
+
+export interface PartnerApplication { name: string; company: string; venueName: string; kind: string; district: string; address: string; seats?: number }
+import {
+  Abonement,
+  Booking,
+  ChatMsg,
+  CreditLot,
+  LedgerEntry,
+  Need,
+  Notice,
+  PartnerBlock,
+  Payment,
+  Review,
+  SavedCard,
+  Settings,
+  TierId,
+  User,
+  Venue,
+} from '../data/types';
+import { hydrateVenues, venueById, venues } from '../data/venues';
+import { attendanceLevel, isActive, lotBalance, SCORE } from '../logic/abonement';
+import { HOUR, now, nowMs } from '../logic/clock';
+import { dayLabel, hhmm, Occupancy } from '../logic/rules';
+
+// Arxitektura: pul, kredit, bron va QR — faqat serverda (payment / booking servislari).
+// Ilova ularning keshini saqlaydi va UI sozlamalarini (sevimlilar, chat, sharhlar) lokal tutadi.
+
+export interface State {
+  token: string | null;
+  user: User | null;
+  abonement: Abonement | null;
+  lots: CreditLot[];
+  ledger: LedgerEntry[];
+  bookings: Booking[];
+  payments: Payment[];
+  cards: SavedCard[];
+  notices: Notice[];
+  chat: ChatMsg[];
+  ticket: number | null;
+  myReviews: Review[];
+  favorites: string[];
+  waitlist: string[];
+  guestsGifted: { phone: string; at: string }[];
+  settings: Settings;
+  score: number;
+  readIds: string[];
+  flags: { lowNotice?: string; reminded?: Record<string, '24' | '2'> };
+  lastSync: string | null;
+}
+
+const initial: State = {
+  token: null,
+  user: null,
+  abonement: null,
+  lots: [],
+  ledger: [],
+  bookings: [],
+  payments: [],
+  cards: [],
+  notices: [],
+  chat: [],
+  ticket: null,
+  myReviews: [],
+  favorites: [],
+  waitlist: [],
+  guestsGifted: [],
+  settings: { lang: 'uz', notifTelegram: true, notifSms: true, notifEmail: false, marketing: false, shareContact: true },
+  score: SCORE.start,
+  readIds: [],
+  flags: {},
+  lastSync: null,
+};
+
+const KEY = 'joyla.client.v3';
+const uid = () => Math.random().toString(36).slice(2, 10);
+
+export type Result<T = true> = { ok: true; value: T } | { ok: false; error: string };
+const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
+async function run<T>(fn: () => Promise<T>): Promise<Result<T>> {
+  try {
+    return { ok: true, value: await fn() };
+  } catch (e) {
+    return fail((e as Error).message);
+  }
+}
+
+export interface Tx {
+  id: string;
+  amount: number;
+  status: 'awaiting_otp' | 'success' | 'failed' | 'refunded' | 'expired';
+  providerName: string;
+  failReason?: string;
+}
+
+export interface BuyInput {
+  tier: TierId;
+  months: 1 | 3 | 6 | 12;
+  promo?: string;
+  method: 'card' | 'installment';
+  provider: string;
+}
+
+// ---------------------------------------------------------------- Server → ilova modeli
+interface ServerWallet {
+  abonement: (Abonement & { status: string; guests?: { phone: string; at: string }[] }) | null;
+  active: boolean;
+  lots: { id: string; amount: number; left: number; expiresAt: string }[];
+  ledger: LedgerEntry[];
+}
+interface ServerTx {
+  id: string;
+  kind: string;
+  amount: number;
+  providerName: string;
+  status: string;
+  createdAt: string;
+  paidAt?: string;
+  meta?: { tier?: string; months?: number; number?: number; reason?: string };
+}
+interface ServerEvent {
+  id: string;
+  type: string;
+  title: string;
+  body?: string;
+  at: string;
+  bookingId?: string;
+}
+
+const kindLabel = (t: ServerTx) =>
+  t.kind === 'abonement'
+    ? `Abonement ${t.meta?.tier?.toUpperCase() ?? ''}, ${t.meta?.months ?? ''} oy`
+    : t.kind === 'booking'
+      ? `Bron #${t.meta?.number ?? ''}`
+      : t.kind === 'upgrade'
+        ? `Tarifni oshirish → ${t.meta?.tier ?? ''}`
+        : t.kind === 'renewal'
+          ? 'Avtomatik yangilash'
+          : `Qaytarish${t.meta?.reason ? ` · ${t.meta.reason}` : ''}`;
+
+function mapPayments(list: ServerTx[]): Payment[] {
+  return list
+    .filter((t) => ['success', 'failed', 'refunded'].includes(t.status))
+    .map((t) => ({
+      id: t.id,
+      amount: t.kind === 'refund' ? -t.amount : t.amount,
+      provider: t.providerName,
+      purpose: kindLabel(t),
+      status: (t.kind === 'refund' ? 'refunded' : t.status) as Payment['status'],
+      at: t.paidAt ?? t.createdAt,
+      idempotencyKey: t.id,
+    }));
+}
+
+const noticeKind = (type: string): Notice['kind'] =>
+  type.startsWith('booking') ? 'booking' : type.startsWith('credits') ? 'credit' : type.startsWith('abonement') ? 'abonement' : type.startsWith('payment') ? 'payment' : 'system';
+
+// ---------------------------------------------------------------- Store
+interface Store extends State {
+  ready: boolean;
+  online: boolean;
+  balance: number;
+  level: ReturnType<typeof attendanceLevel>;
+  unread: number;
+  occ: Occupancy;
+  sync: () => Promise<void>;
+  // auth
+  requestOtp: (phone9: string) => Promise<Result>;
+  verifyOtp: (phone9: string, code: string) => Promise<Result<{ isNew: boolean }>>;
+  becomePartner: (p: PartnerApplication) => Promise<Result<true>>;
+  completeProfile: (p: { name: string; city: string }) => Promise<Result>;
+  setNeed: (n: Need) => void;
+  updateProfile: (p: Partial<User>) => Promise<Result>;
+  logout: () => void;
+  deleteAccount: () => Promise<Result>;
+  // abonement (payment-servis)
+  checkoutAbonement: (i: BuyInput) => Promise<Result<Tx>>;
+  checkoutUpgrade: (tier: TierId, provider?: string) => Promise<Result<Tx>>;
+  authorize: (txId: string, code: string) => Promise<Result<Tx>>;
+  scheduleDowngrade: (t: TierId) => Promise<Result>;
+  freeze: (days: number) => Promise<Result>;
+  unfreeze: () => Promise<Result>;
+  toggleAutoRenew: () => Promise<Result>;
+  refundAbonement: () => Promise<Result<number>>;
+  giftGuest: (phone9: string) => Promise<Result>;
+  // bron (booking-servis)
+  createBooking: (roomId: string, start: Date, hours: number, payment: 'credit' | 'card') => Promise<Result<Booking>>;
+  checkoutBooking: (bookingId: string, provider: string) => Promise<Result<Tx>>;
+  cancelBooking: (id: string) => Promise<Result<{ credits: number; amount: number }>>;
+  fetchQr: (id: string) => Promise<string | null>;
+  loadOccupancy: (venueId: string, from: Date, to: Date) => Promise<Occupancy>;
+  submitReview: (bookingId: string, r: { stars: number; quality: number; clean: number; internet: number; text: string }) => void;
+  // lokal
+  toggleFavorite: (venueId: string) => void;
+  toggleWaitlist: (venueId: string) => void;
+  markAllRead: () => void;
+  sendChat: (text: string) => void;
+  setSettings: (p: Partial<Settings>) => void;
+  saveCard: (c: SavedCard) => void;
+  removeCard: (id: string) => void;
+}
+
+const Ctx = createContext<Store | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [state, setState] = useState<State>(initial);
+  const [ready, setReady] = useState(false);
+  const [online, setOnline] = useState(true);
+  // Barcha joylar bo'yicha haqiqiy bandlik (boshqa mijozlar bronlari + hamkor bloklari), keyingi 14 kun
+  const [market, setMarket] = useState<{ busy: NonNullable<Occupancy['busy']>; blocks: PartnerBlock[] }>({ busy: [], blocks: [] });
+  const ref = useRef(state);
+  ref.current = state;
+  const commit = (next: State) => {
+    ref.current = next;
+    setState(next);
+  };
+  const update = (fn: (s: State) => State) => commit(fn(ref.current));
+
+  // ---------------- sinxronlash
+  const sync = async () => {
+    try {
+      const from = new Date(Date.now() - 3600e3).toISOString();
+      const to = new Date(Date.now() + 14 * 864e5).toISOString();
+      const [vs, busy, blocks] = await Promise.all([
+        api<Venue[]>('/venue/venues'),
+        api<NonNullable<Occupancy['busy']>>(`/booking/availability/all?from=${from}&to=${to}`).catch(() => null),
+        api<PartnerBlock[]>(`/venue/blocks?from=${from}&to=${to}`).catch(() => null),
+      ]);
+      hydrateVenues(vs);
+      if (busy && blocks) setMarket({ busy, blocks });
+      setOnline(true);
+    } catch {
+      setOnline(false);
+      return;
+    }
+    if (!getToken()) return;
+    try {
+      const [w, bk, tx, ev] = await Promise.all([
+        api<ServerWallet>('/payment/wallet/my'),
+        api<{ bookings: Booking[]; score: number }>('/booking/bookings/my'),
+        api<ServerTx[]>('/payment/transactions/my'),
+        api<ServerEvent[]>('/notify/notifications/my').catch(() => [] as ServerEvent[]),
+      ]);
+      const serverCards = await api<SavedCard[]>('/payment/cards').catch(() => null);
+      update((s) => {
+        const serverNotices: Notice[] = ev.map((e) => ({ id: e.id, title: e.title, body: e.body ?? '', at: e.at, kind: noticeKind(e.type), bookingId: e.bookingId, read: s.readIds.includes(e.id) }));
+        const localNotices = s.notices.filter((n) => n.id.startsWith('l_'));
+        const ab = w.active && w.abonement ? { ...w.abonement, paid: w.abonement.total } : null;
+        return reminders({
+          ...s,
+          abonement: ab,
+          guestsGifted: w.abonement?.guests ?? [],
+          lots: w.lots.map((l) => ({ id: l.id, amount: l.amount, remaining: l.left, expiresAt: l.expiresAt, source: 'period' as const })),
+          ledger: [...w.ledger].reverse(),
+          bookings: bk.bookings.map((b) => ({ ...b, reviewed: s.bookings.find((x) => x.id === b.id)?.reviewed })),
+          score: bk.score,
+          payments: mapPayments(tx),
+          cards: serverCards ?? s.cards,
+          notices: [...serverNotices, ...localNotices].sort((a, b) => +new Date(b.at) - +new Date(a.at)).slice(0, 100),
+          lastSync: new Date().toISOString(),
+        });
+      });
+    } catch (e) {
+      if ((e as { status?: number }).status === 401) logout();
+    }
+  };
+
+  useEffect(() => {
+    AsyncStorage.getItem(KEY)
+      .then((raw) => {
+        if (raw) {
+          const loaded: State = { ...initial, ...JSON.parse(raw) };
+          setToken(loaded.token);
+          commit(loaded);
+        }
+      })
+      .finally(() => {
+        setReady(true);
+        sync();
+      });
+    const iv = setInterval(sync, 10_000);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && sync());
+    return () => {
+      clearInterval(iv);
+      sub.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (ready) AsyncStorage.setItem(KEY, JSON.stringify(state)).catch(() => {});
+  }, [state, ready]);
+
+  const balance = lotBalance(state.lots);
+  const level = attendanceLevel(state.score);
+  const unread = state.notices.filter((n) => !n.read).length;
+  const occ = useMemo<Occupancy>(() => {
+    // O'z bronlarimni "boshqalar" ro'yxatidan chiqaramiz — ular alohida "mine" bo'lib ko'rinadi
+    const mine = new Set(state.bookings.map((b) => `${b.roomId}|${b.start}`));
+    return { bookings: state.bookings, blocks: market.blocks, busy: market.busy.filter((b) => !mine.has(`${b.roomId}|${b.start}`)) };
+  }, [state.bookings, market]);
+
+  /** Serverga amal yuborib, keyin holatni yangilaydi */
+  const act = async <T,>(fn: () => Promise<T>): Promise<Result<T>> => {
+    const r = await run(fn);
+    sync();
+    return r;
+  };
+
+  // ---------------- auth
+  const requestOtp = (phone9: string) => run(async () => (await api('/auth/otp/request', { method: 'POST', body: { phone: `+998${phone9}`, app: 'client' } }), true as const));
+  const verifyOtp = (phone9: string, code: string) =>
+    run(async () => {
+      const r = await api<{ token: string; user: { id: string; phone: string; name: string; city?: string; email?: string }; isNew: boolean }>('/auth/otp/verify', { method: 'POST', body: { phone: `+998${phone9}`, code, app: 'client' } });
+      setToken(r.token);
+      const promoCode = `JOY-${r.user.id.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
+      commit({ ...initial, favorites: ref.current.favorites, settings: ref.current.settings, token: r.token, user: { phone: r.user.phone, name: r.user.name, city: r.user.city ?? 'Toshkent', email: r.user.email, promoCode } });
+      sync();
+      return { isNew: r.isNew };
+    });
+  const updateProfile = (p: Partial<User>) =>
+    run(async () => {
+      await api('/auth/me', { method: 'PATCH', body: { name: p.name, email: p.email, city: p.city } });
+      update((s) => (s.user ? { ...s, user: { ...s.user, ...p } } : s));
+      return true as const;
+    });
+  const completeProfile = (p: { name: string; city: string }) => updateProfile(p);
+  /** Yangi hisob hamkor arizasiga aylanadi; mijoz ilovasidan chiqiladi (hamkor ilovasida davom etadi) */
+  const becomePartner = (p: PartnerApplication) =>
+    run(async () => {
+      await api('/auth/become-partner', { method: 'POST', body: p });
+      setToken(null);
+      return true as const;
+    });
+  const setNeed = (n: Need) => update((s) => (s.user ? { ...s, user: { ...s.user, need: n } } : s));
+  const logout = () => {
+    setToken(null);
+    commit({ ...initial, favorites: ref.current.favorites, settings: ref.current.settings });
+  };
+  const deleteAccount = () =>
+    run(async () => {
+      await api('/auth/me', { method: 'DELETE' });
+      setToken(null);
+      commit(initial);
+      return true as const;
+    });
+
+  // ---------------- abonement
+  const checkoutAbonement = (i: BuyInput) =>
+    run(() => api<Tx>('/payment/checkout/abonement', { method: 'POST', body: { tier: i.tier, months: i.months, promo: i.promo, provider: providerId(i.provider) }, idem: `ab:${i.tier}:${i.months}:${uid()}` }));
+  const checkoutUpgrade = (tier: TierId, provider = 'Click') => run(() => api<Tx>('/payment/checkout/upgrade', { method: 'POST', body: { tier, provider: providerId(provider) } }));
+  const authorize = (txId: string, code: string) => act(() => api<Tx>(`/payment/transactions/${txId}/authorize`, { method: 'POST', body: { code } }));
+  const scheduleDowngrade = (tier: TierId) => act(async () => (await api('/payment/abonement/downgrade', { method: 'POST', body: { tier } }), true as const));
+  const freeze = (days: number) => {
+    const t = nowMs();
+    const conflict = ref.current.bookings.find((b) => ['pending', 'confirmed', 'hold'].includes(b.status) && +new Date(b.start) < t + days * 24 * HOUR && +new Date(b.end) > t);
+    if (conflict) return Promise.resolve(fail(`Muzlatish davrida bron bor (#${conflict.number}). Avval uni bekor qiling.`));
+    return act(async () => (await api('/payment/abonement/freeze', { method: 'POST', body: { days } }), true as const));
+  };
+  const unfreeze = () => act(async () => (await api('/payment/abonement/unfreeze', { method: 'POST' }), true as const));
+  const toggleAutoRenew = () => act(async () => (await api('/payment/abonement/auto-renew', { method: 'POST', body: { value: !ref.current.abonement?.autoRenew } }), true as const));
+  const refundAbonement = () => act(async () => (await api<{ amount: number }>('/payment/abonement/refund', { method: 'POST' })).amount);
+  const giftGuest = (phone9: string) => act(async () => (await api('/payment/abonement/guest', { method: 'POST', body: { phone: phone9 } }), true as const));
+
+  // ---------------- bron
+  const createBooking: Store['createBooking'] = (roomId, start, hours, payment) =>
+    act(async () => {
+      const b = await api<Booking>('/booking/bookings', { method: 'POST', body: { roomId, start: start.toISOString(), hours, payment }, idem: `bk:${roomId}:${start.toISOString()}:${payment}` });
+      update((s) => ({ ...s, bookings: [b, ...s.bookings.filter((x) => x.id !== b.id)] }));
+      return b;
+    });
+  const checkoutBooking = (bookingId: string, provider: string) => run(() => api<Tx>('/payment/checkout/booking', { method: 'POST', body: { bookingId, provider: providerId(provider) } }));
+  const cancelBooking = (id: string) =>
+    act(async () => {
+      const b = await api<Booking>(`/booking/bookings/${id}/cancel`, { method: 'POST' });
+      update((s) => ({ ...s, bookings: s.bookings.map((x) => (x.id === id ? { ...x, ...b } : x)) }));
+      return { credits: b.refundCredits ?? 0, amount: b.refundAmount ?? 0 };
+    });
+  const fetchQr = async (id: string) => {
+    try {
+      return (await api<{ token: string }>(`/booking/bookings/${id}/qr`)).token;
+    } catch {
+      return null;
+    }
+  };
+  const loadOccupancy = async (venueId: string, from: Date, to: Date): Promise<Occupancy> => {
+    const q = `from=${from.toISOString()}&to=${to.toISOString()}`;
+    const [busy, blocks] = await Promise.all([
+      api<{ roomId: string; start: string; end: string }[]>(`/booking/availability?venueId=${venueId}&${q}`).catch(() => []),
+      api<PartnerBlock[]>(`/venue/venues/${venueId}/blocks?from=${from.toISOString()}`).catch(() => []),
+    ]);
+    const mine = new Set(ref.current.bookings.map((b) => `${b.roomId}|${b.start}`));
+    return { bookings: ref.current.bookings, blocks, busy: busy.filter((b) => !mine.has(`${b.roomId}|${b.start}`)) };
+  };
+
+  const submitReview: Store['submitReview'] = (bookingId, r) =>
+    update((s) => {
+      const b = s.bookings.find((x) => x.id === bookingId);
+      if (!b) return s;
+      const rev: Review = { id: uid(), venueId: b.venueId, author: s.user?.name ?? 'Siz', stars: r.stars, text: r.text, quality: r.quality, clean: r.clean, internet: r.internet, at: now().toISOString(), mine: true, status: 'moderation' };
+      return { ...s, myReviews: [rev, ...s.myReviews], bookings: s.bookings.map((x) => (x.id === bookingId ? { ...x, reviewed: true } : x)) };
+    });
+
+  // ---------------- lokal
+  const toggle = (arr: string[], x: string) => (arr.includes(x) ? arr.filter((y) => y !== x) : [...arr, x]);
+  const toggleFavorite = (v: string) => update((s) => ({ ...s, favorites: toggle(s.favorites, v) }));
+  const toggleWaitlist = (v: string) => update((s) => ({ ...s, waitlist: toggle(s.waitlist, v) }));
+  const markAllRead = () => update((s) => ({ ...s, readIds: Array.from(new Set([...s.readIds, ...s.notices.map((n) => n.id)])).slice(-300), notices: s.notices.map((n) => ({ ...n, read: true })) }));
+  const setSettings = (p: Partial<Settings>) => update((s) => ({ ...s, settings: { ...s.settings, ...p } }));
+  // Karta serverda (payment-servis) saqlanadi — admin mijozning ulangan kartalarini ko'radi. Faqat niqob, raqam emas.
+  const saveCard = (c: SavedCard) => {
+    update((s) => (s.cards.some((x) => x.mask === c.mask) ? s : { ...s, cards: [c, ...s.cards] }));
+    api<SavedCard>('/payment/cards', { method: 'POST', body: { mask: c.mask, brand: c.brand, exp: c.exp } })
+      .then((srv) => update((s) => ({ ...s, cards: s.cards.map((x) => (x.mask === srv.mask ? { ...x, id: srv.id } : x)) })))
+      .catch(() => {});
+  };
+  const removeCard = (id: string) => {
+    update((s) => ({ ...s, cards: s.cards.filter((c) => c.id !== id) }));
+    if (id.startsWith('card_')) api(`/payment/cards/${id}`, { method: 'DELETE' }).catch(() => {});
+  };
+
+  const sendChat = (text: string) => {
+    const s0 = ref.current;
+    const ticket = s0.ticket ?? 2000 + Math.floor(Math.random() * 7000);
+    commit({ ...s0, ticket, chat: [...s0.chat, { id: uid(), from: 'me', text, at: now().toISOString() }] });
+    const first = s0.ticket === null;
+    setTimeout(() => {
+      if (first) update((s) => ({ ...s, chat: [...s.chat, { id: uid(), from: 'bot', text: `Murojaat #T-${ticket} qabul qilindi. Operator 10 daqiqa ichida javob beradi. Ish vaqti 09:00–22:00.`, at: now().toISOString() }] }));
+    }, 900);
+    setTimeout(() => {
+      const low = text.toLowerCase();
+      const reply = low.includes('bekor')
+        ? 'Bronni "Bronlar" bo\'limidan bekor qilasiz. Qaytarish summasi vaqtga bog\'liq. Qaysi bron haqida gap ketyapti? Raqamini yozing.'
+        : low.includes('joy') || low.includes('kel') || low.includes('band')
+          ? 'Uzr! Hamkor menejeri bilan bog\'lanyapman. 60 daqiqada yaqin muqobil joy topamiz yoki kredit to\'liq qaytariladi.'
+          : low.includes('to\'lov') || low.includes('pul') || low.includes('karta')
+            ? 'To\'lov ma\'lumotini tekshiryapman. Pul qaytarilishi 5 ish kunigacha davom etadi.'
+            : 'Salom! Men Joyla operatoriman. Qanday yordam bera olaman?';
+      update((s) => ({
+        ...s,
+        chat: [...s.chat, { id: uid(), from: 'operator', text: reply, at: now().toISOString() }],
+        notices: [{ id: `l_${uid()}`, kind: 'support', title: 'Operator javob berdi', body: reply.slice(0, 80), at: now().toISOString(), read: false }, ...s.notices],
+      }));
+    }, 3500);
+  };
+
+  const value: Store = {
+    ...state,
+    ready,
+    online,
+    balance,
+    level,
+    unread,
+    occ,
+    sync,
+    requestOtp,
+    verifyOtp,
+    becomePartner,
+    completeProfile,
+    setNeed,
+    updateProfile,
+    logout,
+    deleteAccount,
+    checkoutAbonement,
+    checkoutUpgrade,
+    authorize,
+    scheduleDowngrade,
+    freeze,
+    unfreeze,
+    toggleAutoRenew,
+    refundAbonement,
+    giftGuest,
+    createBooking,
+    checkoutBooking,
+    cancelBooking,
+    fetchQr,
+    loadOccupancy,
+    submitReview,
+    toggleFavorite,
+    toggleWaitlist,
+    markAllRead,
+    sendChat,
+    setSettings,
+    saveCard,
+    removeCard,
+  };
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/** Lokal eslatmalar (24 soat va 2 soat oldin) va "kredit kam" xabari — server ma'lumotiga tegmaydi */
+function reminders(s: State): State {
+  const t = nowMs();
+  const reminded = { ...(s.flags.reminded ?? {}) };
+  const add: Notice[] = [];
+  for (const b of s.bookings) {
+    if (b.status !== 'confirmed') continue;
+    const st = +new Date(b.start);
+    const where = `${venueById(b.venueId).name}, ${dayLabel(new Date(b.start))} ${hhmm(new Date(b.start))}`;
+    if (!reminded[b.id] && st - t <= 24 * HOUR && st - t > 2 * HOUR) {
+      reminded[b.id] = '24';
+      add.push({ id: `l_${b.id}_24`, kind: 'booking', title: 'Ertaga bron', body: `#${b.number}: ${where}. QR kod ilovada.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
+    } else if (reminded[b.id] !== '2' && st - t <= 2 * HOUR && st > t) {
+      reminded[b.id] = '2';
+      add.push({ id: `l_${b.id}_2`, kind: 'booking', title: '2 soatdan keyin bron', body: `#${b.number}: ${where}. Kechiksangiz, 15 daqiqa kutamiz.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
+    }
+  }
+  let flags = { ...s.flags, reminded };
+  const bal = lotBalance(s.lots, t);
+  if (s.abonement && isActive(s.abonement, t) && bal <= 5 && bal > 0 && s.flags.lowNotice !== s.abonement.periodStart) {
+    flags = { ...flags, lowNotice: s.abonement.periodStart };
+    add.push({ id: `l_low_${s.abonement.periodStart}`, kind: 'credit', title: `${bal} kredit qoldi`, body: 'Tarifni oshirish mumkin — farq qolgan kunlar bo\'yicha hisoblanadi.', at: new Date(t).toISOString(), read: false });
+  }
+  return add.length ? { ...s, flags, notices: [...add, ...s.notices] } : { ...s, flags };
+}
+
+export function useApp() {
+  const s = useContext(Ctx);
+  if (!s) throw new Error('AppProvider yo\'q');
+  return s;
+}
+
+export const allVenues = venues;

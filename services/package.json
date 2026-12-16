@@ -1,0 +1,9 @@
+{
+  "name": "joyla-services",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node start-all.mjs",
+    "test": "node test/e2e.mjs"
+  }
+}

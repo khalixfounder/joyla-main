@@ -1,0 +1,1360 @@
+[
+ {
+  "id": "park",
+  "partner": "C Space",
+  "name": "C Space Park",
+  "district": "Mirzo-Ulug'bek",
+  "address": "Do'rmon yo'li, 1",
+  "landmark": "Yangi filial",
+  "lat": 41.3485,
+  "lng": 69.3335,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.9,
+  "reviews": 18,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 8,
+  "features": [
+   "24/7",
+   "Event zona",
+   "Parking",
+   "Tinch zona"
+  ],
+  "description": "Eng yangi va katta filial: event zona 40 kishilik, katta meeting room va parking. Tadbir va jamoaviy uchrashuvlar uchun.",
+  "color": "#2B0059",
+  "rooms": [
+   {
+    "id": "park-hd",
+    "venueId": "park",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "park-m4",
+    "venueId": "park",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "park-m6",
+    "venueId": "park",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "park-m12",
+    "venueId": "park",
+    "name": "Meeting room L",
+    "type": "meeting",
+    "capacity": 12,
+    "areaM2": 32,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Proyektor",
+     "Doska",
+     "Video-aloqa",
+     "Printer"
+    ],
+    "price": 160000
+   },
+   {
+    "id": "park-of",
+    "venueId": "park",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   },
+   {
+    "id": "park-hall",
+    "venueId": "park",
+    "name": "Event zona (40 kishi)",
+    "type": "hall",
+    "capacity": 40,
+    "areaM2": 90,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Proyektor",
+     "Doska",
+     "Video-aloqa",
+     "Printer"
+    ],
+    "price": 400000
+   }
+  ],
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "newport",
+  "partner": "C Space",
+  "name": "C Space Newport",
+  "district": "Yashnobod",
+  "address": "Oq yo'l 3-tor, 14",
+  "landmark": "Yangi filial",
+  "lat": 41.2905,
+  "lng": 69.3205,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.8,
+  "reviews": 12,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 8,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Oshxona",
+   "Choy va qahva"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "newport-hd",
+    "venueId": "newport",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "newport-m4",
+    "venueId": "newport",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "newport-m6",
+    "venueId": "newport",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "newport-m12",
+    "venueId": "newport",
+    "name": "Meeting room L",
+    "type": "meeting",
+    "capacity": 12,
+    "areaM2": 32,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Proyektor",
+     "Doska",
+     "Video-aloqa",
+     "Printer"
+    ],
+    "price": 160000
+   },
+   {
+    "id": "newport-of",
+    "venueId": "newport",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "chust",
+  "partner": "C Space",
+  "name": "C Space Chust",
+  "district": "Mirzo-Ulug'bek",
+  "address": "Chust ko'chasi, 1",
+  "landmark": "2018-yildan beri",
+  "lat": 41.3235,
+  "lng": 69.2955,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.7,
+  "reviews": 96,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Oshxona",
+   "Choy va qahva"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "chust-hd",
+    "venueId": "chust",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "chust-m4",
+    "venueId": "chust",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "chust-m6",
+    "venueId": "chust",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "chust-of",
+    "venueId": "chust",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "metro": "Buyuk Ipak Yo'li",
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "labzak",
+  "partner": "C Space",
+  "name": "C Space Labzak",
+  "district": "Shayxontohur",
+  "address": "Labzak ko'chasi, 64A",
+  "landmark": "Abdulla Qodiriy metro",
+  "lat": 41.3268,
+  "lng": 69.2665,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.6,
+  "reviews": 71,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Oshxona",
+   "Choy va qahva"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "labzak-hd",
+    "venueId": "labzak",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "labzak-m4",
+    "venueId": "labzak",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "labzak-m6",
+    "venueId": "labzak",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "labzak-m12",
+    "venueId": "labzak",
+    "name": "Meeting room L",
+    "type": "meeting",
+    "capacity": 12,
+    "areaM2": 32,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Proyektor",
+     "Doska",
+     "Video-aloqa",
+     "Printer"
+    ],
+    "price": 160000
+   },
+   {
+    "id": "labzak-of",
+    "venueId": "labzak",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "metro": "Abdulla Qodiriy",
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "yunusabad",
+  "partner": "C Space",
+  "name": "C Space Yunusobod",
+  "district": "Yunusobod",
+  "address": "12-mavze, 20A",
+  "landmark": "Yunusobod metro",
+  "lat": 41.3655,
+  "lng": 69.2875,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.6,
+  "reviews": 54,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Oshxona",
+   "Choy va qahva"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "yunusabad-hd",
+    "venueId": "yunusabad",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "yunusabad-m4",
+    "venueId": "yunusabad",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "yunusabad-m6",
+    "venueId": "yunusabad",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "yunusabad-of",
+    "venueId": "yunusabad",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "metro": "Yunusobod",
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "elbek",
+  "partner": "C Space",
+  "name": "C Space Elbek",
+  "district": "Yashnobod",
+  "address": "Elbek ko'chasi, 7",
+  "landmark": "Mingo'rik metro",
+  "lat": 41.3112,
+  "lng": 69.2905,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.5,
+  "reviews": 38,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Oshxona",
+   "Choy va qahva"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "elbek-hd",
+    "venueId": "elbek",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "elbek-m4",
+    "venueId": "elbek",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "elbek-m6",
+    "venueId": "elbek",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "elbek-of",
+    "venueId": "elbek",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "metro": "Mingo'rik",
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "aero",
+  "partner": "C Space",
+  "name": "C Space Aero",
+  "district": "Mirobod",
+  "address": "Bobur ko'chasi, 58A",
+  "landmark": "Bobur bog'i",
+  "lat": 41.2905,
+  "lng": 69.2575,
+  "hours": "09:00–18:00",
+  "open24": false,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.5,
+  "reviews": 29,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "Tinch zona",
+   "Face ID kirish"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "aero-hd",
+    "venueId": "aero",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "aero-m4",
+    "venueId": "aero",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "aero-m6",
+    "venueId": "aero",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "aero-of",
+    "venueId": "aero",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "beruniy",
+  "partner": "C Space",
+  "name": "C Space Beruniy",
+  "district": "Olmazor",
+  "address": "Muxbir ko'chasi, 3A",
+  "landmark": "Beruniy metro",
+  "lat": 41.3445,
+  "lng": 69.2065,
+  "hours": "09:00–18:00",
+  "open24": false,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.4,
+  "reviews": 22,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 16,
+  "features": [
+   "Arzon narx",
+   "Tinch zona"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "beruniy-hd",
+    "venueId": "beruniy",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "beruniy-m4",
+    "venueId": "beruniy",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "beruniy-m6",
+    "venueId": "beruniy",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "beruniy-of",
+    "venueId": "beruniy",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "metro": "Beruniy",
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "muqimiy",
+  "partner": "C Space",
+  "name": "C Space Muqimiy",
+  "district": "Chilonzor",
+  "address": "Chilonzor ko'chasi, 1-B",
+  "landmark": "Novza metro",
+  "lat": 41.2925,
+  "lng": 69.2235,
+  "hours": "09:00–18:00",
+  "open24": false,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.5,
+  "reviews": 31,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Oshxona",
+   "Choy va qahva"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "muqimiy-hd",
+    "venueId": "muqimiy",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "muqimiy-m4",
+    "venueId": "muqimiy",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "muqimiy-m6",
+    "venueId": "muqimiy",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "muqimiy-of",
+    "venueId": "muqimiy",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "metro": "Novza",
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "shevchenko",
+  "partner": "C Space",
+  "name": "C Space Shevchenko",
+  "district": "Mirobod",
+  "address": "T. Shevchenko ko'chasi, 21",
+  "landmark": "Kosmonavtlar metro",
+  "lat": 41.3015,
+  "lng": 69.2785,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.8,
+  "reviews": 63,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Parking"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "shevchenko-hd",
+    "venueId": "shevchenko",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "shevchenko-m4",
+    "venueId": "shevchenko",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "shevchenko-m6",
+    "venueId": "shevchenko",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "shevchenko-m12",
+    "venueId": "shevchenko",
+    "name": "Meeting room L",
+    "type": "meeting",
+    "capacity": 12,
+    "areaM2": 32,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Proyektor",
+     "Doska",
+     "Video-aloqa",
+     "Printer"
+    ],
+    "price": 160000
+   },
+   {
+    "id": "shevchenko-of",
+    "venueId": "shevchenko",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "metro": "Kosmonavtlar",
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "swg",
+  "partner": "C Space",
+  "name": "SWG Minor",
+  "district": "Shayxontohur",
+  "address": "Zulfiyaxonim ko'chasi, 27/29",
+  "landmark": "Minor masjidi",
+  "lat": 41.3335,
+  "lng": 69.2645,
+  "hours": "24/7",
+  "open24": true,
+  "phone": "+998 88 484 20 22",
+  "rating": 4.7,
+  "reviews": 15,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "24/7",
+   "Tinch zona",
+   "Oshxona",
+   "Choy va qahva"
+  ],
+  "description": "C Space tarmog'idagi coworking: yorug' open space, jihozlangan meeting room'lar va tayyor ofislar. Internet 300 Mbit/s, qabulxona, oshxona.",
+  "color": "#7C2086",
+  "rooms": [
+   {
+    "id": "swg-hd",
+    "venueId": "swg",
+    "name": "Hot desk (Flex)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "Rozetkalar",
+     "Choy-qahva"
+    ],
+    "price": 150000,
+    "seats": 20
+   },
+   {
+    "id": "swg-m4",
+    "venueId": "swg",
+    "name": "Meeting room S",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 12,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 80000
+   },
+   {
+    "id": "swg-m6",
+    "venueId": "swg",
+    "name": "Meeting room M",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 18,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 100000
+   },
+   {
+    "id": "swg-of",
+    "venueId": "swg",
+    "name": "Ofis xonasi (3–5 kishi)",
+    "type": "office",
+    "capacity": 5,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi 300 Mbit/s",
+     "TV ekran",
+     "Doska",
+     "Video-aloqa"
+    ],
+    "price": 450000
+   }
+  ],
+  "partnerId": "p_cspace",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-11-01T00:00:00.000Z",
+  "kind": "coworking",
+  "discount": 0
+ },
+ {
+  "id": "kitob-uyi",
+  "partner": "Kitob uyi",
+  "name": "Kitob uyi kutubxonasi",
+  "district": "Yunusobod",
+  "address": "Amir Temur shoh ko'chasi, 108",
+  "landmark": "Minor masjidi yonida",
+  "lat": 41.3402,
+  "lng": 69.2851,
+  "hours": "09:00–21:00",
+  "open24": false,
+  "phone": "+998 71 200 10 10",
+  "rating": 4.8,
+  "reviews": 64,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "Tinch zona",
+   "Kitob fondi",
+   "Konditsioner"
+  ],
+  "description": "Sokin o'quv zali: 40 ta jihozlangan stol, guruh va seminar xonalari. Imtihonga tayyorlanish va chuqur ish uchun.",
+  "color": "#1F4E5F",
+  "rooms": [
+   {
+    "venueId": "kitob-uyi",
+    "id": "kitob-uyi-seat",
+    "name": "O'quv joyi (stol + chiroq)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "seats": 40,
+    "equipment": [
+     "Wi-Fi",
+     "Rozetkalar",
+     "Sokin muhit"
+    ],
+    "price": 40000
+   },
+   {
+    "venueId": "kitob-uyi",
+    "id": "kitob-uyi-g4",
+    "name": "Guruh xonasi (4 kishi)",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 10,
+    "equipment": [
+     "Wi-Fi",
+     "Doska"
+    ],
+    "price": 50000
+   },
+   {
+    "venueId": "kitob-uyi",
+    "id": "kitob-uyi-g8",
+    "name": "Seminar xonasi (8 kishi)",
+    "type": "meeting",
+    "capacity": 8,
+    "areaM2": 20,
+    "equipment": [
+     "Wi-Fi",
+     "Doska",
+     "TV ekran"
+    ],
+    "price": 90000
+   }
+  ],
+  "partnerId": "p_kitob-uyi",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-12-16T00:00:00.000Z",
+  "kind": "library",
+  "discount": 0,
+  "metro": "Minor"
+ },
+ {
+  "id": "oquv-zali",
+  "partner": "Chilonzor o'quv markazi",
+  "name": "Chilonzor o'quv zali",
+  "district": "Chilonzor",
+  "address": "Bunyodkor shoh ko'chasi, 21",
+  "landmark": "Chilonzor bozori ro'parasi",
+  "lat": 41.2858,
+  "lng": 69.2041,
+  "hours": "08:00–22:00",
+  "open24": false,
+  "phone": "+998 71 270 22 22",
+  "rating": 4.6,
+  "reviews": 38,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "Tinch zona",
+   "Konditsioner",
+   "Parking"
+  ],
+  "description": "Talabalar va freelancerlar uchun o'quv zali. Kun bo'yi tinch muhit, guruh xonasi soatbay.",
+  "color": "#3D5A80",
+  "rooms": [
+   {
+    "venueId": "oquv-zali",
+    "id": "oquv-zali-seat",
+    "name": "O'quv joyi",
+    "type": "hotdesk",
+    "capacity": 1,
+    "seats": 30,
+    "equipment": [
+     "Wi-Fi",
+     "Rozetkalar",
+     "Sokin muhit"
+    ],
+    "price": 35000
+   },
+   {
+    "venueId": "oquv-zali",
+    "id": "oquv-zali-g6",
+    "name": "Guruh xonasi (6 kishi)",
+    "type": "meeting",
+    "capacity": 6,
+    "areaM2": 14,
+    "equipment": [
+     "Wi-Fi",
+     "Doska"
+    ],
+    "price": 60000
+   }
+  ],
+  "partnerId": "p_oquv-zali",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-12-16T00:00:00.000Z",
+  "kind": "library",
+  "discount": 0,
+  "metro": "Chilonzor"
+ },
+ {
+  "id": "kofe-kitob",
+  "partner": "Kofe & Kitob",
+  "name": "Kofe & Kitob",
+  "district": "Mirobod",
+  "address": "Shahrisabz ko'chasi, 5",
+  "landmark": "Oybek metrosi yaqinida",
+  "lat": 41.2995,
+  "lng": 69.2742,
+  "hours": "08:00–23:00",
+  "open24": false,
+  "phone": "+998 90 555 33 44",
+  "rating": 4.7,
+  "reviews": 52,
+  "verified": true,
+  "source": "manual",
+  "autoConfirm": true,
+  "monthlyLimit": 12,
+  "features": [
+   "Kofe",
+   "Kitob fondi",
+   "Choy va qahva"
+  ],
+  "description": "Kitob-kafe: ish stoli narxiga bitta kofe kiradi. Erkin uchrashuvlar va yengil ish uchun.",
+  "color": "#7A4E2D",
+  "rooms": [
+   {
+    "venueId": "kofe-kitob",
+    "id": "kofe-kitob-seat",
+    "name": "Ish stoli (kofe bilan)",
+    "type": "hotdesk",
+    "capacity": 1,
+    "seats": 16,
+    "equipment": [
+     "Wi-Fi",
+     "Rozetkalar",
+     "1 ta kofe"
+    ],
+    "price": 60000
+   },
+   {
+    "venueId": "kofe-kitob",
+    "id": "kofe-kitob-m4",
+    "name": "Kichik uchrashuv xonasi",
+    "type": "meeting",
+    "capacity": 4,
+    "areaM2": 9,
+    "equipment": [
+     "Wi-Fi",
+     "TV ekran"
+    ],
+    "price": 70000
+   }
+  ],
+  "partnerId": "p_kofe-kitob",
+  "status": "active",
+  "commission": {
+   "credit": 0.2,
+   "card": 0.15
+  },
+  "createdAt": "2026-12-16T00:00:00.000Z",
+  "kind": "cafe",
+  "discount": 0,
+  "metro": "Oybek"
+ }
+]

@@ -1,0 +1,205 @@
+import {
+  InterTight_400Regular,
+  InterTight_500Medium,
+  InterTight_600SemiBold,
+  InterTight_700Bold,
+  useFonts,
+} from '@expo-google-fonts/inter-tight';
+import { Ionicons } from '@expo/vector-icons';
+import { StatusBar } from 'expo-status-bar';
+import * as Haptics from 'expo-haptics';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { IconName } from './src/components/ui';
+import { AbonementScreen, BuyScreen, CreditsScreen, FreezeScreen, GuestScreen, HowScreen } from './src/screens/AbonementScreens';
+import {
+  ChatScreen,
+  HelpScreen,
+  NotificationsScreen,
+  PaymentsScreen,
+  PersonalScreen,
+  ProfileScreen,
+  SavedScreen,
+  SettingsScreen,
+} from './src/screens/AccountScreens';
+import { AuthScreen } from './src/screens/AuthScreen';
+import { BookingScreen } from './src/screens/BookingScreen';
+import { BookingDetailScreen, BookingsScreen, ConfirmedScreen, PaymentScreen, ReviewScreen } from './src/screens/BookingScreens';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { SearchScreen } from './src/screens/SearchScreen';
+import { ReviewsScreen, VenueScreen } from './src/screens/VenueScreen';
+import { AppProvider, useApp } from './src/store/AppStore';
+import { NavProvider, Tab, useNav } from './src/store/Nav';
+import { colors, font } from './src/theme';
+
+type TabDef<K> = { id: K; label: string; icon: IconName; iconActive: IconName };
+
+const clientTabs: TabDef<Tab>[] = [
+  { id: 'home', label: 'Asosiy', icon: 'home-outline', iconActive: 'home' },
+  { id: 'search', label: 'Qidiruv', icon: 'search-outline', iconActive: 'search' },
+  { id: 'bookings', label: 'Bronlar', icon: 'calendar-outline', iconActive: 'calendar' },
+  { id: 'abonement', label: 'Abonement', icon: 'card-outline', iconActive: 'card' },
+  { id: 'profile', label: 'Profil', icon: 'person-outline', iconActive: 'person' },
+];
+
+function TabIcon({ on, icon, iconActive, badge }: { on: boolean; icon: IconName; iconActive: IconName; badge?: number }) {
+  const v = useRef(new Animated.Value(on ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.spring(v, { toValue: on ? 1 : 0, useNativeDriver: true, speed: 18, bounciness: 12 }).start();
+  }, [on, v]);
+  return (
+    <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] }}>
+      <Ionicons name={on ? iconActive : icon} size={23} color={on ? colors.primary : colors.busy} />
+      {!!badge && (
+        <View style={s.badge}>
+          <Text style={{ color: colors.white, fontFamily: font.bold, fontSize: 10 }}>{badge}</Text>
+        </View>
+      )}
+    </Animated.View>
+  );
+}
+
+function TabBar<K extends string>({ items, active, onPress, badges }: { items: TabDef<K>[]; active: K; onPress: (k: K) => void; badges?: Partial<Record<K, number>> }) {
+  const insets = useSafeAreaInsets();
+  const [w, setW] = useState(0);
+  const idx = Math.max(0, items.findIndex((t) => t.id === active));
+  const x = useRef(new Animated.Value(idx)).current;
+  useEffect(() => {
+    Animated.spring(x, { toValue: idx, useNativeDriver: true, speed: 16, bounciness: 8 }).start();
+  }, [idx, x]);
+  const tw = w / items.length;
+  return (
+    <View style={[s.tabbar, { paddingBottom: Math.max(insets.bottom, 10) }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && (
+        <Animated.View style={[s.pill, { width: tw - 16, transform: [{ translateX: Animated.add(Animated.multiply(x, tw), 8) }] }]} />
+      )}
+      {items.map((t) => {
+        const on = active === t.id;
+        return (
+          <Pressable
+            key={t.id}
+            onPress={() => {
+              if (!on) Haptics.selectionAsync().catch(() => {});
+              onPress(t.id);
+            }}
+            style={s.tab}
+          >
+            <TabIcon on={on} icon={t.icon} iconActive={t.iconActive} badge={badges?.[t.id]} />
+            <Text style={{ fontFamily: on ? font.semibold : font.medium, fontSize: 11, color: on ? colors.primary : colors.busy, marginTop: 2 }}>{t.label}</Text>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+function Router() {
+  const { user, ready, bookings } = useApp();
+  const nav = useNav();
+
+  if (!ready) return <Splash />;
+  // Onboarding tugamaguncha (ehtiyoj tanlanmagan) — kirish ekrani
+  if (!user || !user.need) return <AuthScreen />;
+
+  const r = nav.route;
+  switch (r.name) {
+    case 'venue':
+      return <VenueScreen venueId={r.venueId} />;
+    case 'reviews':
+      return <ReviewsScreen venueId={r.venueId} />;
+    case 'booking':
+      return <BookingScreen roomId={r.roomId} presetStart={r.start} presetHours={r.hours} />;
+    case 'payment':
+      return <PaymentScreen bookingId={r.bookingId} />;
+    case 'confirmed':
+      return <ConfirmedScreen bookingId={r.bookingId} />;
+    case 'booking-detail':
+      return <BookingDetailScreen bookingId={r.bookingId} />;
+    case 'review':
+      return <ReviewScreen bookingId={r.bookingId} />;
+    case 'buy':
+      return <BuyScreen tier={r.tier} />;
+    case 'freeze':
+      return <FreezeScreen />;
+    case 'guest':
+      return <GuestScreen />;
+    case 'credits':
+      return <CreditsScreen />;
+    case 'how':
+      return <HowScreen />;
+    case 'notifications':
+      return <NotificationsScreen />;
+    case 'chat':
+      return <ChatScreen />;
+    case 'help':
+      return <HelpScreen />;
+    case 'settings':
+      return <SettingsScreen />;
+    case 'personal':
+      return <PersonalScreen />;
+    case 'saved':
+      return <SavedScreen />;
+    case 'payments':
+      return <PaymentsScreen />;
+    default: {
+      const upcoming = bookings.filter((b) => !b.guest && ['hold', 'pending', 'confirmed', 'checked_in'].includes(b.status)).length;
+      return (
+        <View style={{ flex: 1 }}>
+          <View style={{ flex: 1 }}>
+            {nav.tab === 'home' && <HomeScreen />}
+            {nav.tab === 'search' && <SearchScreen />}
+            {nav.tab === 'bookings' && <BookingsScreen />}
+            {nav.tab === 'abonement' && <AbonementScreen />}
+            {nav.tab === 'profile' && <ProfileScreen />}
+          </View>
+          <TabBar items={clientTabs} active={nav.tab} onPress={(t) => nav.goTab(t)} badges={{ bookings: upcoming }} />
+        </View>
+      );
+    }
+  }
+}
+
+function Splash() {
+  const p = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    const loop = Animated.loop(Animated.timing(p, { toValue: 1, duration: 1400, easing: Easing.inOut(Easing.sin), useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [p]);
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.primaryDark, alignItems: 'center', justifyContent: 'center' }}>
+      <Animated.Text
+        style={{ color: colors.white, fontFamily: font.bold, fontSize: 40, letterSpacing: 1, opacity: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.5, 1, 0.5] }), transform: [{ scale: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.96, 1.04, 0.96] }) }] }}
+      >
+        joyla
+      </Animated.Text>
+      <ActivityIndicator color={colors.accent} style={{ marginTop: 18 }} />
+    </View>
+  );
+}
+
+export default function App() {
+  const [loaded] = useFonts({ InterTight_400Regular, InterTight_500Medium, InterTight_600SemiBold, InterTight_700Bold });
+  return (
+    <SafeAreaProvider>
+      <StatusBar style="dark" />
+      {loaded ? (
+        <AppProvider>
+          <NavProvider>
+            <Router />
+          </NavProvider>
+        </AppProvider>
+      ) : (
+        <Splash />
+      )}
+    </SafeAreaProvider>
+  );
+}
+
+const s = StyleSheet.create({
+  tabbar: { flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
+  tab: { flex: 1, alignItems: 'center' },
+  pill: { position: 'absolute', left: 0, top: 4, height: 46, borderRadius: 16, backgroundColor: colors.primarySoft },
+  badge: { position: 'absolute', top: -4, right: -10, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+});

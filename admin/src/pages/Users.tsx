@@ -1,0 +1,321 @@
+import { Ban, Building2, CheckCircle2, UserPlus, XCircle } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { api, dt, useApi } from '../api';
+import { Badge, Button, Drawer, Empty, Facts, Field, Glass, Modal, Page, PageHeader, Segmented, Skeleton, useToast } from '../ui';
+import type { Venue } from './Venues';
+
+interface Application { company: string; venueName: string; kind: string; district: string; address: string; hours?: string; seats?: number; submittedAt: string }
+interface User { id: string; name: string; phone: string; role: string; status: string; partnerId?: string; venueIds?: string[]; createdAt: string; lastLoginAt?: string; adminRole?: string; application?: Application; reviewNote?: string }
+type Tab = 'requests' | 'partners' | 'draft' | 'admins';
+const kindName: Record<string, string> = { coworking: 'Coworking', library: 'Kutubxona', cafe: 'Kafe' };
+const statusBadge: Record<string, [string, string]> = { active: ['Faol', 'ok'], blocked: ['Bloklangan', 'bad'], pending: ['Ariza', 'warn'], draft: ['Ariza to\'ldirmagan', 'dim'], rejected: ['Rad etilgan', 'bad'] };
+
+export function UsersPage() {
+  const [tab, setTab] = useState<Tab>('requests');
+  const partners = useApi<User[]>('/auth/admin/users?role=partner', 20000);
+  const admins = useApi<User[]>('/auth/admin/users?role=admin');
+  const venues = useApi<Venue[]>('/venue/admin/venues');
+  const [adding, setAdding] = useState(false);
+  const [approve, setApprove] = useState<User | null>(null);
+  const [reject, setReject] = useState<User | null>(null);
+  const [manage, setManage] = useState<User | null>(null);
+  const toast = useToast();
+
+  const all = partners.data ?? [];
+  const requests = all.filter((u) => u.status === 'pending').sort((a, b) => +new Date(b.application?.submittedAt ?? 0) - +new Date(a.application?.submittedAt ?? 0));
+  const active = all.filter((u) => ['active', 'blocked'].includes(u.status));
+  const drafts = all.filter((u) => ['draft', 'rejected'].includes(u.status));
+  const vName = useMemo(() => new Map((venues.data ?? []).map((v) => [v.id, v.name])), [venues.data]);
+  const reload = () => { partners.reload(); venues.reload(); };
+
+  const setStatus = async (u: User, status: string) => {
+    try {
+      await api(`/auth/admin/users/${u.id}`, { method: 'PATCH', body: { status } });
+      toast(status === 'blocked' ? `${u.name} bloklandi` : `${u.name} faollashtirildi`);
+      reload();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    }
+  };
+
+  return (
+    <Page>
+      <PageHeader title="Hamkorlar"
+        right={tab === 'partners' && <Button icon={UserPlus} onClick={() => setAdding(true)}>Hamkor qo'shish</Button>} />
+      <div>
+        <Segmented<Tab> value={tab} onChange={setTab} items={[
+          ['requests', `Arizalar${requests.length ? ` · ${requests.length}` : ''}`],
+          ['partners', `Hamkorlar · ${active.length}`],
+          ['draft', `Ariza to'ldirmagan · ${drafts.length}`],
+          ['admins', 'Administratorlar'],
+        ]} />
+      </div>
+
+      {!partners.data && <Skeleton h={220} />}
+
+      {partners.data && tab === 'requests' && (
+        <Glass pad={0} style={{ overflowX: 'auto' }}>
+          <table className="t">
+            <thead><tr><th>Joy</th><th>Turi</th><th>Manzil</th><th>Ariza beruvchi</th><th>Yuborilgan</th><th /></tr></thead>
+            <tbody>
+              {requests.map((u) => (
+                <tr key={u.id}>
+                  <td><div style={{ fontWeight: 500 }}>{u.application?.venueName}</div><div className="muted" style={{ fontSize: 12.5 }}>{u.application?.company}</div></td>
+                  <td>{kindName[u.application?.kind ?? ''] ?? '—'}{u.application?.seats ? <div className="muted" style={{ fontSize: 12.5 }}>{u.application.seats} o'rin</div> : null}</td>
+                  <td><div>{u.application?.district}</div><div className="muted" style={{ fontSize: 12.5, maxWidth: 260 }}>{u.application?.address}</div></td>
+                  <td><div>{u.name}</div><div className="muted num" style={{ fontSize: 12.5 }}>{u.phone}</div></td>
+                  <td className="muted num">{u.application ? dt(u.application.submittedAt) : '—'}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'inline-flex', gap: 8 }}>
+                      <Button small kind="ghost" icon={XCircle} onClick={() => setReject(u)}>Rad etish</Button>
+                      <Button small icon={CheckCircle2} onClick={() => setApprove(u)}>Tasdiqlash</Button>
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!requests.length && <Empty text="Yangi ariza yo'q. Hamkor ilovasiga istalgan raqam bilan kirib ariza qoldirish mumkin." />}
+        </Glass>
+      )}
+
+      {partners.data && tab === 'partners' && (
+        <Glass pad={0} style={{ overflowX: 'auto' }}>
+          <table className="t">
+            <thead><tr><th>Hamkor</th><th>Telefon</th><th>Filiallar</th><th>Holat</th><th>Oxirgi kirish</th><th /></tr></thead>
+            <tbody>
+              {active.map((u) => (
+                <tr key={u.id}>
+                  <td><div style={{ fontWeight: 500 }}>{u.name}</div>{u.application?.company && <div className="muted" style={{ fontSize: 12.5 }}>{u.application.company}</div>}</td>
+                  <td className="muted num">{u.phone}</td>
+                  <td style={{ maxWidth: 320 }}>
+                    <span style={{ fontSize: 13 }}>{(u.venueIds ?? []).slice(0, 3).map((id) => vName.get(id) ?? id).join(', ') || <span className="muted">Biriktirilmagan</span>}</span>
+                    {(u.venueIds?.length ?? 0) > 3 && <span className="muted" style={{ fontSize: 12.5 }}> va yana {(u.venueIds?.length ?? 0) - 3}</span>}
+                  </td>
+                  <td><Badge tone={statusBadge[u.status]?.[1]} dot>{statusBadge[u.status]?.[0] ?? u.status}</Badge></td>
+                  <td className="muted num">{u.lastLoginAt ? dt(u.lastLoginAt) : '—'}</td>
+                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
+                    <div style={{ display: 'inline-flex', gap: 8 }}>
+                      <Button small kind="ghost" icon={Building2} onClick={() => setManage(u)}>Filiallar</Button>
+                      {u.status === 'active'
+                        ? <Button small kind="danger" icon={Ban} onClick={() => setStatus(u, 'blocked')}>Bloklash</Button>
+                        : <Button small kind="ghost" icon={CheckCircle2} onClick={() => setStatus(u, 'active')}>Faollashtirish</Button>}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!active.length && <Empty text="Hali hamkor yo'q" />}
+        </Glass>
+      )}
+
+      {partners.data && tab === 'draft' && (
+        <Glass pad={0} style={{ overflowX: 'auto' }}>
+          <table className="t">
+            <thead><tr><th>Telefon</th><th>Holat</th><th>Izoh</th><th>Ro'yxatdan o'tgan</th></tr></thead>
+            <tbody>
+              {drafts.map((u) => (
+                <tr key={u.id}>
+                  <td className="num">{u.phone}<div className="muted" style={{ fontSize: 12.5 }}>{u.name}</div></td>
+                  <td><Badge tone={statusBadge[u.status]?.[1]} dot>{statusBadge[u.status]?.[0]}</Badge></td>
+                  <td className="muted">{u.reviewNote ?? '—'}</td>
+                  <td className="muted num">{dt(u.createdAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!drafts.length && <Empty text="Hammasi ariza to'ldirgan" />}
+        </Glass>
+      )}
+
+      {tab === 'admins' && (
+        <Glass pad={0}>
+          <table className="t">
+            <thead><tr><th>Ism</th><th>Telefon</th><th>Rol</th><th>Oxirgi kirish</th></tr></thead>
+            <tbody>
+              {(admins.data ?? []).map((u) => (
+                <tr key={u.id}><td style={{ fontWeight: 500 }}>{u.name}</td><td className="muted num">{u.phone}</td><td><Badge tone="plum">{u.adminRole === 'finance' ? 'Moliya' : 'Super admin'}</Badge></td><td className="muted num">{u.lastLoginAt ? dt(u.lastLoginAt) : '—'}</td></tr>
+              ))}
+            </tbody>
+          </table>
+        </Glass>
+      )}
+
+      <ApproveModal user={approve} onClose={() => setApprove(null)} onDone={() => { setApprove(null); reload(); setTab('partners'); }} />
+      <RejectModal user={reject} onClose={() => setReject(null)} onDone={() => { setReject(null); reload(); }} />
+      <ManageVenues user={manage} venues={venues.data ?? []} onClose={() => setManage(null)} onDone={() => { setManage(null); reload(); }} />
+      <AddPartner open={adding} venues={venues.data ?? []} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />
+    </Page>
+  );
+}
+
+/** Tasdiqlash: arizadan filial yaratiladi, hamkorga biriktiriladi va mijozlarga ko'rinadi */
+function ApproveModal({ user, onClose, onDone }: { user: User | null; onClose: () => void; onDone: () => void }) {
+  const a = user?.application;
+  const [name, setName] = useState('');
+  const [address, setAddress] = useState('');
+  const [hours, setHours] = useState('');
+  const [price, setPrice] = useState('120000');
+  const [busy, setBusy] = useState(false);
+  const [seen, setSeen] = useState<string | null>(null);
+  const toast = useToast();
+  if (user && seen !== user.id) {
+    setSeen(user.id);
+    setName(a?.venueName ?? '');
+    setAddress(a?.address ?? '');
+    setHours(a?.hours ?? '09:00–21:00');
+  }
+  const submit = async () => {
+    if (!user || !a) return;
+    setBusy(true);
+    try {
+      const rooms = [{ name: a.kind === 'cafe' ? 'Stol' : 'Hot desk', type: 'hotdesk', capacity: 1, seats: a.seats ?? 10, price: Number(price) }];
+      const v = await api<{ id: string }>('/venue/admin/venues', { method: 'POST', body: { name, address, district: a.district, kind: a.kind, hours, partner: a.company, partnerId: user.partnerId, phone: user.phone, rooms } });
+      await api(`/venue/admin/venues/${v.id}`, { method: 'PATCH', body: { status: 'active' } });
+      await api(`/auth/admin/users/${user.id}`, { method: 'PATCH', body: { status: 'active', venueIds: [...(user.venueIds ?? []), v.id] } });
+      toast(`${name} tasdiqlandi. Hamkor kabineti ochildi`);
+      setSeen(null);
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open={!!user} onClose={onClose} title="Arizani tasdiqlash" width={560}>
+      {a && (
+        <>
+          <div style={{ marginBottom: 18 }}>
+            <Facts rows={[['Kompaniya', a.company], ['Ariza beruvchi', `${user?.name} · ${user?.phone}`], ['Turi', kindName[a.kind] ?? a.kind], ['Tuman', a.district], ['Ish o\'rinlari', a.seats ?? '—']]} />
+          </div>
+          <Field label="Joy nomi (mijozlar ko'radi)"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+          <Field label="Manzil"><input className="input" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>
+          <div className="g-2" style={{ gap: 12 }}>
+            <Field label="Ish vaqti"><input className="input" value={hours} onChange={(e) => setHours(e.target.value)} /></Field>
+            <Field label="Kunlik narx, so'm"><input className="input num" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} /></Field>
+          </div>
+          <p className="muted" style={{ fontSize: 12.5, marginBottom: 16 }}>Filial yaratiladi va mijozlar ilovasida darhol ko'rinadi. Rasm, xonalar va chegirmani keyin "Joylar va chegirmalar" bo'limida to'ldirasiz.</p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <Button kind="ghost" onClick={onClose}>Bekor</Button>
+            <Button icon={CheckCircle2} loading={busy} disabled={name.trim().length < 2 || address.trim().length < 5 || !Number(price)} onClick={submit}>Tasdiqlash va kabinet ochish</Button>
+          </div>
+        </>
+      )}
+    </Modal>
+  );
+}
+
+function RejectModal({ user, onClose, onDone }: { user: User | null; onClose: () => void; onDone: () => void }) {
+  const [note, setNote] = useState('');
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const reasons = ['Manzil aniqlanmadi', 'Joy talablarga mos emas', 'Ma\'lumotlar to\'liq emas', 'Telefon orqali bog\'lanib bo\'lmadi'];
+  const submit = async () => {
+    if (!user) return;
+    setBusy(true);
+    try {
+      await api(`/auth/admin/users/${user.id}`, { method: 'PATCH', body: { status: 'rejected', note } });
+      toast('Ariza rad etildi. Hamkor tuzatib qayta yuborishi mumkin');
+      setNote('');
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open={!!user} onClose={onClose} title={`Rad etish: ${user?.application?.venueName ?? ''}`}>
+      <Field label="Sabab (hamkorga ko'rinadi)">
+        <textarea className="input" rows={3} value={note} onChange={(e) => setNote(e.target.value)} />
+      </Field>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+        {reasons.map((r) => <button key={r} type="button" className="btn btn-ghost btn-sm" onClick={() => setNote(r)}>{r}</button>)}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+        <Button kind="ghost" onClick={onClose}>Bekor</Button>
+        <Button kind="danger" icon={XCircle} loading={busy} disabled={note.trim().length < 3} onClick={submit}>Rad etish</Button>
+      </div>
+    </Modal>
+  );
+}
+
+function VenuePicker({ venues, sel, setSel }: { venues: Venue[]; sel: string[]; setSel: (v: string[]) => void }) {
+  const [q, setQ] = useState('');
+  const list = venues.filter((v) => v.name.toLowerCase().includes(q.toLowerCase()));
+  return (
+    <div style={{ display: 'grid', gap: 10 }}>
+      <input className="input" placeholder="Filial qidirish" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 220, overflowY: 'auto' }}>
+        {list.map((v) => {
+          const on = sel.includes(v.id);
+          return (
+            <button key={v.id} type="button" aria-pressed={on} onClick={() => setSel(on ? sel.filter((x) => x !== v.id) : [...sel, v.id])}
+              style={{ padding: '6px 11px', borderRadius: 8, fontSize: 13, border: `1px solid ${on ? 'var(--plum)' : 'var(--line-2)'}`, background: on ? 'var(--plum-soft)' : 'var(--surface)', color: on ? 'var(--plum)' : 'var(--text)' }}>
+              {v.name}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function ManageVenues({ user, venues, onClose, onDone }: { user: User | null; venues: Venue[]; onClose: () => void; onDone: () => void }) {
+  const [sel, setSel] = useState<string[]>([]);
+  const [seen, setSeen] = useState<string | null>(null);
+  const toast = useToast();
+  if (user && seen !== user.id) {
+    setSeen(user.id);
+    setSel(user.venueIds ?? []);
+  }
+  const save = async () => {
+    if (!user) return;
+    try {
+      await api(`/auth/admin/users/${user.id}`, { method: 'PATCH', body: { venueIds: sel } });
+      toast(`${user.name}: ${sel.length} ta filial biriktirildi`);
+      setSeen(null);
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    }
+  };
+  return (
+    <Drawer open={!!user} onClose={() => { setSeen(null); onClose(); }} title={user?.name ?? ''} sub="Hamkor faqat shu filiallarni ko'radi va boshqaradi" width={520}>
+      <VenuePicker venues={venues} sel={sel} setSel={setSel} />
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+        <Button onClick={save}>Saqlash · {sel.length} ta filial</Button>
+      </div>
+    </Drawer>
+  );
+}
+
+function AddPartner({ open, venues, onClose, onDone }: { open: boolean; venues: Venue[]; onClose: () => void; onDone: () => void }) {
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('+998 ');
+  const [sel, setSel] = useState<string[]>([]);
+  const toast = useToast();
+  const submit = async () => {
+    try {
+      await api('/auth/admin/partners', { method: 'POST', body: { name, phone, venueIds: sel } });
+      toast(`${name} qo'shildi. Hamkor ilovasiga shu raqam bilan kiradi`);
+      setName(''); setPhone('+998 '); setSel([]);
+      onDone();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    }
+  };
+  return (
+    <Modal open={open} onClose={onClose} title="Hamkor qo'shish" width={560}>
+      <Field label="Ism yoki kompaniya"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
+      <Field label="Telefon"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+      <Field label="Biriktirilgan filiallar"><VenuePicker venues={venues} sel={sel} setSel={setSel} /></Field>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+        <Button kind="ghost" onClick={onClose}>Bekor</Button>
+        <Button icon={UserPlus} disabled={!name || !sel.length} onClick={submit}>Qo'shish</Button>
+      </div>
+    </Modal>
+  );
+}
