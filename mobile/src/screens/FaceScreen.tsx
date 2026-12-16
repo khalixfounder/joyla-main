@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Image, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { DynamicQR } from '../components/more';
 import { Button, Row, T } from '../components/ui';
@@ -18,6 +18,22 @@ import { colors, font, space } from '../theme';
  * serverga yuboriladi; birinchi marta namuna sifatida saqlanadi, keyingilarida solishtiriladi.
  * Hamkor skanerda profil rasmi va shu selfini yonma-yon ko'rib qabul qiladi.
  */
+/** Brauzer jonli kamerani bera oladimi (https yoki localhost). Aks holda — telefonning o'z kamerasi orqali selfi */
+const webLiveCamera = () =>
+  Platform.OS !== 'web' || (typeof window !== 'undefined' && window.isSecureContext && !!navigator.mediaDevices?.getUserMedia);
+
+/** Telefonning old kamerasini ochadi (input capture="user") — http'da ham ishlaydi */
+function nativeSelfie(): Promise<string | null> {
+  return new Promise((res) => {
+    const el = document.createElement('input');
+    el.type = 'file';
+    el.accept = 'image/*';
+    el.setAttribute('capture', 'user');
+    el.onchange = () => res(el.files?.[0] ? URL.createObjectURL(el.files[0]) : null);
+    el.click();
+  });
+}
+
 export function FaceScreen({ bookingId }: { bookingId: string }) {
   const { bookings, arrive } = useApp();
   const nav = useNav();
@@ -41,15 +57,23 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
   if (!b) return null;
   const v = venueById(b.venueId);
 
+  const live = webLiveCamera() && perm?.canAskAgain !== false;
   const capture = async () => {
-    if (!cam.current) return;
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
     try {
-      const pic = await cam.current.takePictureAsync({ quality: 0.8, skipProcessing: false });
-      if (!pic?.uri) throw new Error('Rasm olinmadi');
-      setShot(pic.uri);
+      let uri: string | null = null;
+      if (live) {
+        if (!cam.current) return;
+        const pic = await cam.current.takePictureAsync({ quality: 0.8, skipProcessing: false });
+        uri = pic?.uri ?? null;
+      } else {
+        uri = await nativeSelfie();
+        if (!uri) return; // foydalanuvchi bekor qildi
+      }
+      if (!uri) throw new Error('Rasm olinmadi');
+      setShot(uri);
       setPhase('checking');
-      const data = await compress(pic.uri, 480, 0.6);
+      const data = await compress(uri, 480, 0.6);
       if (!data) throw new Error('Rasmni tayyorlab bo\'lmadi');
       const r = await arrive(b.id, data);
       if (!r.ok) throw new Error(r.error);
@@ -95,8 +119,13 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
         <View style={s.oval}>
           {shot ? (
             <Image source={{ uri: shot }} style={StyleSheet.absoluteFill} />
-          ) : perm?.granted ? (
+          ) : live && perm?.granted ? (
             <CameraView ref={cam} style={StyleSheet.absoluteFill} facing="front" />
+          ) : !live ? (
+            <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
+              <Ionicons name="camera-reverse-outline" size={56} color={colors.accent} />
+              <T style={{ color: colors.white, textAlign: 'center', marginTop: 12 }}>Pastdagi tugmani bosing — old kamera ochiladi, selfi oling</T>
+            </View>
           ) : (
             <View style={[StyleSheet.absoluteFill, { alignItems: 'center', justifyContent: 'center', padding: 24 }]}>
               <Ionicons name="happy-outline" size={56} color={colors.accent} />
@@ -104,7 +133,7 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
               <Button title="Ruxsat berish" onPress={requestPerm} style={{ marginTop: 16, height: 44 }} />
             </View>
           )}
-          {(phase === 'camera' || phase === 'checking') && perm?.granted && (
+          {(phase === 'camera' || phase === 'checking') && (perm?.granted || !live) && (
             <Animated.View pointerEvents="none" style={[s.scanLine, { transform: [{ translateY: scan.interpolate({ inputRange: [0, 1], outputRange: [20, 330] }) }] }]} />
           )}
         </View>
@@ -122,7 +151,7 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
         ) : phase === 'error' ? (
           <Button title="Qayta urinish" icon="refresh" onPress={() => { setShot(null); setErr(null); setPhase('camera'); }} />
         ) : (
-          <Pressable onPress={capture} disabled={!perm?.granted} style={[s.shutter, !perm?.granted && { opacity: 0.4 }]}>
+          <Pressable accessibilityLabel="Suratga olish" onPress={capture} disabled={live && !perm?.granted} style={[s.shutter, live && !perm?.granted && { opacity: 0.4 }]}>
             <View style={s.shutterIn} />
           </Pressable>
         )}
