@@ -1,6 +1,6 @@
 # Joyla — ish joyi uchun bitta ilova
 
-1Fit uslubidagi kredit-abonementli kovorking bron platformasi. Homiy va birinchi hamkor: C Space.
+1Fit uslubidagi kirish-abonementli kovorking bron platformasi. Homiy va birinchi hamkor: C Space.
 
 ## Arxitektura
 
@@ -24,15 +24,15 @@
 
 ## Biznes model (1Fit uslubi)
 
-- **Mijoz:** ro'yxatdan o'tadi va tarif tanlaydi (Start / Pro / Business). To'lovdan keyin kreditlar barcha joylarda ishlaydi: coworking, kutubxona, kafe-coworking.
-- **Bron to'liq onlayn:** joy va vaqt tanlanadi, kredit yechiladi va bron darhol tasdiqlanadi. Hamkor bronni tasdiqlamaydi, kirishda faqat QR kodni skanerlaydi.
+- **Mijoz:** ro'yxatdan o'tadi va tarif tanlaydi (Start / Pro / Business). To'lovdan keyin kirishlar barcha joylarda ishlaydi: coworking, kutubxona, kafe-coworking.
+- **Bron to'liq onlayn:** joy va vaqt tanlanadi, kirish yechiladi va bron darhol tasdiqlanadi. Hamkor bronni tasdiqlamaydi, kirishda faqat QR kodni skanerlaydi.
 - **Vaqt filtri:** kun, soat va davomiylik tanlanadi. Boshqa mijozlar band qilgan vaqtlar va hamkor yopgan vaqtlar natijadan avtomatik chiqariladi.
 - **Admin har bir joy uchun boshqaradi:**
   - rasmlar;
   - ma'lumotlar;
   - joy turi;
   - narxlar;
-  - zona chegirmasi (0–50%, kredit mijoz foydasiga pastga yaxlitlanadi).
+  - zona chegirmasi (0–50%, kirish mijoz foydasiga pastga yaxlitlanadi).
 
 ## Asosiy oqimlar
 

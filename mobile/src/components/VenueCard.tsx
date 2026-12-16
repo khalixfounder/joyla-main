@@ -58,7 +58,7 @@ export function VenueCard({ venue, compact }: { venue: Venue; compact?: boolean 
         <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
           <Row gap={6} style={{ flex: 1 }}>
             <T v="smallStrong" style={{ color: colors.primary }}>
-              {from.credits} kreditdan
+              {from.credits} kirishdan
             </T>
             {from.discount > 0 && (
               <T v="caption" style={{ textDecorationLine: 'line-through' }}>

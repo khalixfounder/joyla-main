@@ -43,15 +43,32 @@ export function openNavigator(t: Target) {
 
 // ---------- Yandex Go: taksi chaqirish (manzil avtomatik qo'yiladi) ----------
 const YA_TRACK = '1178268795219780156'; // Yandex Go ochiq deeplink kampaniyasi
-const taxiDeep = (t: Target) => `yandextaxi://route?end-lat=${t.lat}&end-lon=${t.lng}&appmetrica_tracking_id=${YA_TRACK}&ref=joyla`;
-/** Universal havola: ilova bor bo'lsa ochadi, bo'lmasa App Store / Google Play'ga yo'naltiradi */
-export const taxiWeb = (t: Target) => `https://3.redirect.appmetrica.yandex.com/route?end-lat=${t.lat}&end-lon=${t.lng}&ref=joyla&appmetrica_tracking_id=${YA_TRACK}`;
+type From = { lat: number; lng: number };
+const q = (t: Target, f?: From) => `${f ? `start-lat=${f.lat}&start-lon=${f.lng}&` : ''}end-lat=${t.lat}&end-lon=${t.lng}&level=Wtaxi&ref=joyla&appmetrica_tracking_id=${YA_TRACK}`;
+const taxiDeep = (t: Target, f?: From) => `yandextaxi://route?${q(t, f)}`;
+/** Universal havola: telefonda Yandex Go ilovasini ochadi, o'rnatilmagan bo'lsa do'konga yo'naltiradi */
+export const taxiWeb = (t: Target, f?: From) => `https://3.redirect.appmetrica.yandex.com/route?${q(t, f)}`;
 
-export async function openTaxi(t: Target) {
-  if (Platform.OS === 'web') return void Linking.openURL(taxiWeb(t));
+const isPhoneBrowser = () => typeof navigator !== 'undefined' && /iphone|ipad|ipod|android/i.test(navigator.userAgent);
+
+export async function openTaxi(t: Target, from?: From) {
+  if (Platform.OS === 'web') {
+    if (isPhoneBrowser()) {
+      // Telefondagi brauzer: avval to'g'ridan-to'g'ri Yandex Go ilovasi, ochilmasa — universal havola
+      const started = Date.now();
+      window.location.href = taxiDeep(t, from);
+      setTimeout(() => {
+        if (document.visibilityState === 'visible' && Date.now() - started < 2500) window.location.href = taxiWeb(t, from);
+      }, 1400);
+    } else {
+      window.open(taxiWeb(t, from), '_blank');
+    }
+    return;
+  }
+  // Ilova: Yandex Go to'g'ridan-to'g'ri (canOpenURL emas — u iOS'da sxema ro'yxatini talab qiladi)
   try {
-    await Linking.openURL(taxiDeep(t));
+    await Linking.openURL(taxiDeep(t, from));
   } catch {
-    Linking.openURL(taxiWeb(t)).catch(() => Alert.alert('Yandex Go', 'Yandex Go ilovasini o\'rnating'));
+    Linking.openURL(taxiWeb(t, from)).catch(() => Alert.alert('Yandex Go', 'Yandex Go ilovasini o\'rnating'));
   }
 }

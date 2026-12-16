@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+<title>Joyla qo'ng'iroq</title>
+<style>
+  :root { --plum: #7C2086; --bg: #0E0A12; --card: #1C1622; --text: #fff; --muted: rgba(255,255,255,.62); --bad: #E5484D; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text); font: 15px/1.35 -apple-system, BlinkMacSystemFont, "Inter Tight", "Segoe UI", Roboto, sans-serif; overflow: hidden; }
+  #stage { position: absolute; inset: 0; display: grid; gap: 6px; padding: 6px; padding-top: calc(env(safe-area-inset-top) + 66px); padding-bottom: calc(env(safe-area-inset-bottom) + 112px); }
+  .tile { position: relative; border-radius: 18px; overflow: hidden; background: radial-gradient(120% 120% at 50% 0%, #2a1f33 0%, #151018 70%); min-height: 0; }
+  .tile video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
+  .tile.novideo video { display: none; }
+  .tile .ph { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; }
+  .tile.novideo .ph { display: flex; }
+  .av { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; font-weight: 700; background: linear-gradient(135deg, #9b3aa8, #4a1173); color: #fff; background-size: cover; background-position: center; box-shadow: 0 0 0 6px rgba(155,58,168,.18); }
+  .tile.speaking .av { box-shadow: 0 0 0 6px rgba(52,199,89,.45); }
+  .label { position: absolute; left: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 10px; background: rgba(0,0,0,.45); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); font-size: 13px; font-weight: 600; max-width: calc(100% - 20px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .label svg { width: 14px; height: 14px; flex: none; }
+  .conn { position: absolute; right: 10px; top: 10px; font-size: 12px; padding: 4px 8px; border-radius: 8px; background: rgba(0,0,0,.5); display: none; }
+  .tile.connecting .conn { display: block; }
+  #self { position: absolute; right: 12px; top: calc(env(safe-area-inset-top) + 72px); width: 104px; height: 148px; z-index: 5; box-shadow: 0 12px 30px rgba(0,0,0,.45); border: 2px solid rgba(255,255,255,.14); cursor: grab; }
+  #self video { transform: scaleX(-1); }
+  #self.back video { transform: none; }
+  #self .label { left: 6px; bottom: 6px; padding: 3px 7px; font-size: 11px; }
+  #self .av { width: 52px; height: 52px; font-size: 22px; }
+  body.alone #self { inset: 0; width: auto; height: auto; top: 0; right: 0; border: 0; border-radius: 0; box-shadow: none; }
+  body.alone #self .label { display: none; }
+  body.alone #self .av { width: 112px; height: 112px; font-size: 44px; }
+  #top { position: absolute; left: 0; right: 0; top: 0; z-index: 6; padding: calc(env(safe-area-inset-top) + 14px) 18px 14px; text-align: center; background: linear-gradient(rgba(0,0,0,.55), rgba(0,0,0,0)); pointer-events: none; }
+  #title { font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+  #sub { font-size: 13px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+  #waiting { position: absolute; left: 0; right: 0; top: 42%; z-index: 6; text-align: center; display: none; }
+  body.alone #waiting { display: block; }
+  #waiting .ring { width: 120px; height: 120px; margin: 0 auto 18px; border-radius: 50%; display: grid; place-items: center; position: relative; }
+  #waiting .ring::before, #waiting .ring::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid rgba(214,112,209,.5); animation: pulse 2s infinite; }
+  #waiting .ring::after { animation-delay: 1s; }
+  @keyframes pulse { from { transform: scale(.8); opacity: 1; } to { transform: scale(1.5); opacity: 0; } }
+  #waiting .msg { font-size: 15px; color: var(--muted); }
+  #bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 7; display: flex; justify-content: center; gap: 18px; padding: 18px 18px calc(env(safe-area-inset-bottom) + 22px); background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.65)); }
+  .btn { width: 60px; height: 60px; border-radius: 50%; border: 0; display: grid; place-items: center; background: rgba(255,255,255,.16); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; cursor: pointer; transition: transform .12s, background .15s; }
+  .btn:active { transform: scale(.92); }
+  .btn svg { width: 26px; height: 26px; }
+  .btn.off { background: #fff; color: #111; }
+  .btn.end { background: var(--bad); }
+  .btn.end svg { transform: rotate(135deg); }
+  .cap { font-size: 11px; color: var(--muted); text-align: center; margin-top: 6px; }
+  .bw { display: flex; flex-direction: column; align-items: center; }
+  #toast { position: absolute; left: 50%; top: calc(env(safe-area-inset-top) + 74px); transform: translateX(-50%); z-index: 9; background: rgba(28,22,34,.92); padding: 10px 14px; border-radius: 12px; font-size: 13.5px; display: none; max-width: 86%; text-align: center; }
+  #ended { position: absolute; inset: 0; z-index: 10; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 10px; background: var(--bg); }
+  #ended b { font-size: 20px; }
+  #ended span { color: var(--muted); }
+</style>
+</head>
+<body class="alone">
+<div id="top"><div id="title">Qo'ng'iroq</div><div id="sub">Ulanmoqda…</div></div>
+<div id="stage"></div>
+<div class="tile" id="self"><video playsinline autoplay muted></video><div class="ph"><div class="av"></div></div><div class="label">Siz</div></div>
+<div id="waiting"><div class="ring"></div><div class="msg">Boshqalar qo'shilishini kutyapmiz…</div></div>
+<div id="bar">
+  <div class="bw"><button class="btn" id="mic" aria-label="Mikrofon"></button><div class="cap">Mikrofon</div></div>
+  <div class="bw"><button class="btn" id="cam" aria-label="Kamera"></button><div class="cap">Kamera</div></div>
+  <div class="bw"><button class="btn" id="flip" aria-label="Kamerani almashtirish"></button><div class="cap">Aylantirish</div></div>
+  <div class="bw"><button class="btn end" id="end" aria-label="Tugatish"></button><div class="cap">Tugatish</div></div>
+</div>
+<div id="toast"></div>
+<div id="ended"><b>Qo'ng'iroq tugadi</b><span id="endedSub"></span></div>
+<script>
+(() => {
+  const I = {
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg>',
+    micOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5.1 2.1M5 11a7 7 0 0 0 11.5 5.4M19 11a7 7 0 0 1-.6 2.8M12 18v4M3 3l18 18"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="2" y="6" width="14" height="12" rx="3"/><path d="m16 10 6-3v10l-6-3z"/></svg>',
+    camOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 16v1a1 1 0 0 1-1 1H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h2m4 0h5a1 1 0 0 1 1 1v3.5l6-3.5v10M2 2l20 20"/></svg>',
+    flip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="M9 13a3 3 0 0 1 5.2-2M15 13a3 3 0 0 1-5.2 2M14 9v2h-2M10 17v-2h2"/></svg>',
+    end: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>',
+    mutedSmall: '<svg viewBox="0 0 24 24" fill="none" stroke="#ff6b6b" stroke-width="2.4" stroke-linecap="round"><path d="M15 9.3V5a3 3 0 0 0-5.7-1.3M9 9v2a3 3 0 0 0 5.1 2.1M5 11a7 7 0 0 0 11.5 5.4M12 18v4M3 3l18 18"/></svg>',
+  };
+  const $ = (id) => document.getElementById(id);
+  $('mic').innerHTML = I.mic; $('cam').innerHTML = I.cam; $('flip').innerHTML = I.flip; $('end').innerHTML = I.end;
+
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const token = hash.get('t');
+  const wantVideo = hash.get('video') !== '0';
+  const myName = hash.get('name') || 'Siz';
+  const myAvatar = hash.get('avatar') || '';
+  const chatId = decodeURIComponent(location.pathname.split('/call/')[1] || '').replace(/\/$/, '');
+  const base = location.pathname.slice(0, location.pathname.indexOf('/social/call/'));
+  const api = async (p, opts = {}) => {
+    const r = await fetch(base + '/social' + p, { method: opts.method || 'GET', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: opts.body ? JSON.stringify(opts.body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw Object.assign(new Error(j.error || 'Xato ' + r.status), { code: j.code });
+    return j;
+  };
+  const post = (msg) => { try { window.parent && window.parent !== window && window.parent.postMessage(msg, '*'); } catch (e) {} try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch (e) {} };
+  const toast = (t, ms = 3200) => { const el = $('toast'); el.textContent = t; el.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.display = 'none'), ms); };
+  const initial = (n) => (n || '?').trim().charAt(0).toUpperCase();
+  const setAv = (el, name, avatar) => { if (avatar) { el.style.backgroundImage = `url("${avatar.startsWith('/') ? base + avatar : avatar}")`; el.textContent = ''; } else el.textContent = initial(name); };
+
+  let local = null, me = null, seq = 0, ended = false, facing = 'user', audioOn = true, videoOn = wantVideo, startedAt = Date.now();
+  const peers = new Map(); // peerId -> { pc, tile, info, pending: [], polite }
+  setAv(document.querySelector('#self .av'), myName, myAvatar);
+
+  function layout() {
+    const n = peers.size;
+    document.body.classList.toggle('alone', n === 0);
+    const st = $('stage');
+    st.style.gridTemplateColumns = n <= 1 ? '1fr' : n <= 4 ? '1fr 1fr' : '1fr 1fr 1fr';
+    st.style.gridAutoRows = '1fr';
+    $('sub').textContent = n === 0 ? (me ? 'Kutilmoqda…' : 'Ulanmoqda…') : `${timer()} · ${n + 1} ishtirokchi`;
+  }
+  const timer = () => { const s = Math.floor((Date.now() - startedAt) / 1000); return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+  setInterval(() => peers.size && layout(), 1000);
+
+  function tileFor(info) {
+    const t = document.createElement('div');
+    t.className = 'tile connecting novideo';
+    t.innerHTML = '<video playsinline autoplay></video><div class="ph"><div class="av"></div></div><div class="label"><span class="m"></span><span class="n"></span></div><div class="conn">Ulanmoqda…</div>';
+    $('stage').appendChild(t);
+    updateTile(t, info);
+    return t;
+  }
+  function updateTile(t, info) {
+    t.querySelector('.n').textContent = info.name;
+    t.querySelector('.m').innerHTML = info.audio === false ? I.mutedSmall : '';
+    setAv(t.querySelector('.av'), info.name, info.avatar);
+    const v = t.querySelector('video');
+    const hasVideo = info.video !== false && v.srcObject && v.srcObject.getVideoTracks().some((x) => x.readyState === 'live');
+    t.classList.toggle('novideo', !hasVideo);
+  }
+
+  function makePc(info, polite) {
+    const pc = new RTCPeerConnection({ iceServers: window.__ICE || [] });
+    const p = { pc, info, tile: tileFor(info), pending: [], polite, makingOffer: false };
+    peers.set(info.peerId, p);
+    if (local) for (const tr of local.getTracks()) pc.addTrack(tr, local);
+    else { pc.addTransceiver('audio', { direction: 'recvonly' }); pc.addTransceiver('video', { direction: 'recvonly' }); }
+    pc.onicecandidate = (e) => e.candidate && signal(info.peerId, 'ice', e.candidate.toJSON());
+    pc.ontrack = (e) => {
+      const v = p.tile.querySelector('video');
+      if (v.srcObject !== e.streams[0]) v.srcObject = e.streams[0];
+      e.track.onunmute = () => updateTile(p.tile, p.info);
+      e.track.onended = () => updateTile(p.tile, p.info);
+      v.play().catch(() => {});
+      updateTile(p.tile, p.info);
+    };
+    pc.onconnectionstatechange = () => {
+      const s = pc.connectionState;
+      p.tile.classList.toggle('connecting', s !== 'connected');
+      p.tile.querySelector('.conn').textContent = s === 'failed' ? 'Ulanib bo\'lmadi' : 'Ulanmoqda…';
+      if (s === 'failed' && !p.polite) { try { pc.restartIce(); offer(p); } catch (e) {} }
+      if (s === 'connected') updateTile(p.tile, p.info);
+    };
+    layout();
+    return p;
+  }
+  async function offer(p) {
+    try {
+      p.makingOffer = true;
+      await p.pc.setLocalDescription(await p.pc.createOffer());
+      await signal(p.info.peerId, 'offer', p.pc.localDescription.toJSON());
+    } catch (e) { console.warn(e); } finally { p.makingOffer = false; }
+  }
+  function closePeer(id) {
+    const p = peers.get(id);
+    if (!p) return;
+    try { p.pc.close(); } catch (e) {}
+    p.tile.remove();
+    peers.delete(id);
+    layout();
+  }
+  const signal = (to, type, data) => api(`/calls/${chatId}/signal`, { method: 'POST', body: { peer: me, to, type, data } }).catch(() => {});
+
+  async function handle(s) {
+    if (s.type === 'end') return finish('Suhbatdosh qo\'ng\'iroqni tugatdi');
+    if (s.type === 'leave') return closePeer(s.from);
+    if (s.type === 'state') { const p = peers.get(s.from); if (p) { Object.assign(p.info, s.data); updateTile(p.tile, p.info); } return; }
+    let p = peers.get(s.from);
+    if (!p && s.type === 'offer') p = makePc(lastPeers.get(s.from) || { peerId: s.from, name: '…' }, true);
+    if (!p) return;
+    const pc = p.pc;
+    try {
+      if (s.type === 'offer') {
+        const collision = p.makingOffer || pc.signalingState !== 'stable';
+        if (collision && !p.polite) return;
+        await pc.setRemoteDescription(s.data);
+        for (const c of p.pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+        await pc.setLocalDescription(await pc.createAnswer());
+        await signal(s.from, 'answer', pc.localDescription.toJSON());
+      } else if (s.type === 'answer') {
+        if (pc.signalingState === 'have-local-offer') await pc.setRemoteDescription(s.data);
+        for (const c of p.pending.splice(0)) await pc.addIceCandidate(c).catch(() => {});
+      } else if (s.type === 'ice') {
+        if (pc.remoteDescription) await pc.addIceCandidate(s.data).catch(() => {});
+        else p.pending.push(s.data);
+      }
+    } catch (e) { console.warn('signal', s.type, e); }
+  }
+
+  let lastPeers = new Map();
+  async function poll() {
+    while (!ended) {
+      try {
+        const r = await api(`/calls/${chatId}/poll?peer=${me}&since=${seq}`);
+        if (r.ended) return finish('Qo\'ng\'iroq tugadi');
+        if (r.gone) return finish('Ulanish uzildi');
+        if (r.call && r.call.startedAt) startedAt = +new Date(r.call.startedAt);
+        lastPeers = new Map(r.peers.map((x) => [x.peerId, x]));
+        for (const s of r.signals) { await handle(s); seq = Math.max(seq, s.seq); }
+        seq = Math.max(seq, r.seq || 0);
+        for (const [id, p] of peers) { const x = lastPeers.get(id); if (x) { p.info = { ...p.info, ...x }; updateTile(p.tile, p.info); } else if (!p.pc.remoteDescription) {} else closePeer(id); }
+        layout();
+      } catch (e) {
+        if (e.code === 'call_ended') return finish('Qo\'ng\'iroq tugadi');
+      }
+      await new Promise((r) => setTimeout(r, 700));
+    }
+  }
+
+  async function getMedia() {
+    const tries = [
+      { audio: { echoCancellation: true, noiseSuppression: true }, video: wantVideo ? { facingMode: facing, width: { ideal: 640 }, height: { ideal: 480 } } : false },
+      { audio: true, video: false },
+    ];
+    for (const c of tries) {
+      try { return await navigator.mediaDevices.getUserMedia(c); } catch (e) { console.warn('gum', e); }
+    }
+    return null;
+  }
+
+  async function start() {
+    if (!token || !chatId) return finish('Havola noto\'g\'ri');
+    if (!window.RTCPeerConnection || !navigator.mediaDevices) { toast('Bu brauzer qo\'ng\'iroqni qo\'llab-quvvatlamaydi', 6000); }
+    local = navigator.mediaDevices ? await getMedia() : null;
+    if (!local) toast('Kamera/mikrofonga ruxsat berilmadi — faqat ko\'rib-eshitasiz', 6000);
+    videoOn = !!local && local.getVideoTracks().length > 0;
+    const sv = document.querySelector('#self video');
+    if (local) { sv.srcObject = local; sv.play().catch(() => {}); }
+    $('self').classList.toggle('novideo', !videoOn);
+    renderBtns();
+    try {
+      const j = await api(`/calls/${chatId}/join`, { method: 'POST', body: {} });
+      me = j.peerId; seq = j.seq; window.__ICE = j.ice;
+      $('title').textContent = hash.get('title') || 'Qo\'ng\'iroq';
+      if (j.call && j.call.startedAt) startedAt = +new Date(j.call.startedAt);
+      // Yangi qo'shilgan tomon mavjud ishtirokchilarga taklif yuboradi
+      for (const info of j.peers) { const p = makePc(info, false); offer(p); }
+      sendState();
+      layout();
+      poll();
+    } catch (e) {
+      finish(e.message || 'Qo\'shilib bo\'lmadi');
+    }
+  }
+  const sendState = () => me && signal('*', 'state', { audio: audioOn, video: videoOn });
+
+  function renderBtns() {
+    $('mic').innerHTML = audioOn ? I.mic : I.micOff; $('mic').classList.toggle('off', !audioOn);
+    $('cam').innerHTML = videoOn ? I.cam : I.camOff; $('cam').classList.toggle('off', !videoOn);
+    $('flip').parentElement.style.display = local && local.getVideoTracks().length && videoOn ? '' : 'none';
+  }
+  $('mic').onclick = () => { audioOn = !audioOn; local && local.getAudioTracks().forEach((t) => (t.enabled = audioOn)); renderBtns(); sendState(); };
+  $('cam').onclick = async () => {
+    if (!local) return toast('Kameraga ruxsat yo\'q');
+    if (!local.getVideoTracks().length) {
+      try {
+        const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+        const t = s.getVideoTracks()[0]; local.addTrack(t);
+        for (const p of peers.values()) { p.pc.addTrack(t, local); offer(p); }
+        document.querySelector('#self video').srcObject = local;
+      } catch (e) { return toast('Kamera yoqilmadi'); }
+      videoOn = true;
+    } else { videoOn = !videoOn; local.getVideoTracks().forEach((t) => (t.enabled = videoOn)); }
+    $('self').classList.toggle('novideo', !videoOn);
+    renderBtns(); sendState();
+  };
+  $('flip').onclick = async () => {
+    facing = facing === 'user' ? 'environment' : 'user';
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing } });
+      const nt = s.getVideoTracks()[0];
+      const old = local.getVideoTracks()[0];
+      for (const p of peers.values()) { const snd = p.pc.getSenders().find((x) => x.track && x.track.kind === 'video'); snd && snd.replaceTrack(nt); }
+      if (old) { local.removeTrack(old); old.stop(); }
+      local.addTrack(nt);
+      document.querySelector('#self video').srcObject = local;
+      $('self').classList.toggle('back', facing === 'environment');
+    } catch (e) { facing = facing === 'user' ? 'environment' : 'user'; toast('Ikkinchi kamera topilmadi'); }
+  };
+  $('end').onclick = async () => {
+    if (me) await api(`/calls/${chatId}/leave`, { method: 'POST', body: { peer: me } }).catch(() => {});
+    if (peers.size === 0) await api(`/chats/${chatId}/call`, { method: 'DELETE' }).catch(() => {});
+    finish('Siz qo\'ng\'iroqdan chiqdingiz');
+  };
+  window.addEventListener('pagehide', () => { if (me && !ended) navigator.sendBeacon && fetch(base + `/social/calls/${chatId}/leave`, { method: 'POST', keepalive: true, headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token }, body: JSON.stringify({ peer: me }) }).catch(() => {}); });
+
+  function finish(text) {
+    if (ended) return;
+    ended = true;
+    for (const id of [...peers.keys()]) closePeer(id);
+    local && local.getTracks().forEach((t) => t.stop());
+    $('endedSub').textContent = `${text}${peers.size || me ? ' · ' + timer() : ''}`;
+    $('ended').style.display = 'flex';
+    post({ type: 'joyla-call-ended', text });
+  }
+
+  // Kichik oynani surish
+  (() => {
+    const el = $('self'); let sx, sy, ox, oy, drag = false;
+    el.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('alone')) return; drag = true; sx = e.clientX; sy = e.clientY; const r = el.getBoundingClientRect(); ox = r.left; oy = r.top; el.setPointerCapture(e.pointerId); });
+    el.addEventListener('pointermove', (e) => { if (!drag) return; el.style.left = Math.max(6, Math.min(innerWidth - el.offsetWidth - 6, ox + e.clientX - sx)) + 'px'; el.style.top = Math.max(6, Math.min(innerHeight - el.offsetHeight - 6, oy + e.clientY - sy)) + 'px'; el.style.right = 'auto'; });
+    el.addEventListener('pointerup', () => (drag = false));
+  })();
+
+  start();
+})();
+</script>
+</body>
+</html>

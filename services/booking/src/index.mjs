@@ -12,6 +12,9 @@ fs.mkdirSync(FACES, { recursive: true });
 // Face-control: "Keldim" bosilganda jonli selfi olinadi. FACE_API_URL berilsa — avtomatik biometrik solishtirish
 // (masalan, o'z ML servisingiz yoki AWS Rekognition proksi). Bo'lmasa — hamkor skanerda ikkala rasmni ko'rib tasdiqlaydi.
 const FACE_REQUIRED = process.env.FACE_REQUIRED !== '0';
+// Demo rejim (MVP ko'rsatuvi): "Keldim" va kirish vaqt cheklovisiz
+const DEMO = process.env.DEMO_MODE === '1';
+const ARRIVE_BEFORE_MIN = 60;
 const COIN_VALUE = 500;
 
 const H = 3600e3, MIN = 60e3;
@@ -51,7 +54,7 @@ function baseQuote(room, start, hours) {
   }
   return { credits, amount };
 }
-/** Admin belgilagan zona chegirmasi (0–50%) kredit va so'mga qo'llanadi */
+/** Admin belgilagan zona chegirmasi (0–50%) kirish va so'mga qo'llanadi */
 function quote(room, start, hours, discount = 0) {
   const q = baseQuote(room, start, hours);
   const d = Math.max(0, Math.min(50, Number(discount) || 0));
@@ -134,7 +137,7 @@ async function sweep() {
         set(b, { status: 'no_show' });
         addScore(b.userId, SCORE.noShow);
         await accrue(b);
-        notifyClient(b, `Bron #${b.number}: kelmadingiz`, 'Kredit qaytarilmaydi. Davomat bali pasaydi.');
+        notifyClient(b, `Bron #${b.number}: kelmadingiz`, 'Kirish qaytarilmaydi. Davomat bali pasaydi.');
         dirty = true;
       }
     } catch (e) {
@@ -224,7 +227,7 @@ async function createBooking(u, body, idemKey) {
   db.data.bookings.push(b);
   if (idemKey) db.data.idem[idemKey] = b.id;
   db.save();
-  emit('booking', { type: 'booking.created', venueId: b.venueId, bookingId: b.id, title: b.status === 'pending' ? `Yangi so'rov #${b.number}` : `Yangi bron #${b.number}`, body: `${b.roomName} · ${b.payment === 'credit' ? b.credits + ' kredit' : b.payment === 'coins' ? b.coins + ' coin' : b.amount + ' so\'m'}`, audience: 'partner' });
+  emit('booking', { type: 'booking.created', venueId: b.venueId, bookingId: b.id, title: b.status === 'pending' ? `Yangi so'rov #${b.number}` : `Yangi bron #${b.number}`, body: `${b.roomName} · ${b.payment === 'credit' ? b.credits + ' kirish' : b.payment === 'coins' ? b.coins + ' coin' : b.amount + ' so\'m'}`, audience: 'partner' });
   if (b.status === 'confirmed') notifyClient(b, `Bron #${b.number} tasdiqlandi`, `${venue.name} · ${room.name}`);
   return b;
 }
@@ -233,6 +236,7 @@ serve({
   name: 'booking',
   port: Number(process.env.PORT || 4003),
   routes: [
+    ['GET', '/config', () => ({ demo: DEMO, arriveBeforeMin: ARRIVE_BEFORE_MIN, minLeadMin: RULES.minLeadMin })],
     // --- Ommaviy: haqiqiy bandlik (shaxsiy ma'lumotsiz) ---
     ['GET', '/availability', ({ query }) => {
       const f = +new Date(query.from || Date.now()), t = +new Date(query.to || Date.now() + 864e5);
@@ -286,7 +290,7 @@ serve({
       if (b.userId !== u.sub) throw forbidden();
       if (b.status !== 'confirmed') throw bad('Faqat tasdiqlangan bron uchun');
       const t = Date.now();
-      if (t < +new Date(b.start) - 60 * MIN) throw bad('"Keldim" bron boshlanishidan 1 soat oldin ochiladi', 'too_early');
+      if (!DEMO && t < +new Date(b.start) - ARRIVE_BEFORE_MIN * MIN) throw bad('"Keldim" bron boshlanishidan 1 soat oldin ochiladi', 'too_early');
       if (t > +new Date(b.end)) throw bad('Bron muddati o\'tgan');
       const m = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(String(ctx.body.selfie || ''));
       if (!m) throw bad('Selfi kerak: kamerani yoqib yuzingizni ramkaga to\'g\'rilang', 'selfie_required');
@@ -382,7 +386,7 @@ serve({
       addScore(b.userId, SCORE.noShow);
       await accrue(b);
       db.save();
-      notifyClient(b, `Bron #${b.number}: kelmadingiz`, 'Kredit qaytarilmaydi.');
+      notifyClient(b, `Bron #${b.number}: kelmadingiz`, 'Kirish qaytarilmaydi.');
       return b;
     }],
     ['POST', '/partner/scan', async (ctx) => {
@@ -491,7 +495,7 @@ async function checkIn(b, u) {
   if (b.status === 'checked_in') throw bad('Mijoz allaqachon kirgan');
   if (b.status === 'pending') throw bad('Bron hali tasdiqlanmagan');
   if (b.status !== 'confirmed') throw bad(`Bron holati: ${b.status}`);
-  if (t < +new Date(b.start) - RULES.earlyMin * MIN) throw bad('Juda erta. Kirish bron boshlanishidan 30 daqiqa oldin ochiladi');
+  if (!DEMO && t < +new Date(b.start) - RULES.earlyMin * MIN) throw bad('Juda erta. Kirish bron boshlanishidan 30 daqiqa oldin ochiladi');
   if (t > +new Date(b.end)) throw bad('Bron muddati o\'tgan');
   set(b, { status: 'checked_in', checkedInAt: nowIso(), checkedInBy: u.sub });
   addScore(b.userId, SCORE.visit);

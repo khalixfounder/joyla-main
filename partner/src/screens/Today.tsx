@@ -136,7 +136,7 @@ export function TodayScreen() {
                   <Row style={{ marginTop: 12 }}>
                     {canCheckIn && <Button title="Kirdi" icon="log-in-outline" small style={{ flex: 1 }} loading={busy === b.id + 'checkin'} onPress={() => act(b, 'checkin')} />}
                     {canNoShow && (
-                      <Button title="Kelmadi" kind="danger" small style={{ flex: 1 }} onPress={() => Alert.alert('Kelmadi', 'Kredit qaytarilmaydi, mijoz davomat bali pasayadi. Sizga to\'lanadi.', [{ text: 'Bekor', style: 'cancel' }, { text: 'Belgilash', style: 'destructive', onPress: () => act(b, 'noshow') }])} />
+                      <Button title="Kelmadi" kind="danger" small style={{ flex: 1 }} onPress={() => Alert.alert('Kelmadi', 'Kirish qaytarilmaydi, mijoz davomat bali pasayadi. Sizga to\'lanadi.', [{ text: 'Bekor', style: 'cancel' }, { text: 'Belgilash', style: 'destructive', onPress: () => act(b, 'noshow') }])} />
                     )}
                   </Row>
                 )}

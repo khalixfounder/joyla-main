@@ -128,8 +128,11 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
 
 export function Input({ label, icon, style, ...p }: TextInputProps & { label?: string; icon?: IconName }) {
   const [focused, setFocused] = useState(false);
+  // Tashqi bo'shliq (margin) konteynerga, qolgani matn maydoniga — aks holda matn belgi (@) bilan bir chiziqda turmaydi
+  const { margin, marginTop, marginBottom, marginVertical, ...textStyle } = (StyleSheet.flatten(style) || {}) as Record<string, any>;
+  const plain = p.autoCapitalize === 'none' || p.keyboardType === 'phone-pad' || p.keyboardType === 'number-pad';
   return (
-    <View style={{ marginTop: space(1.5) }}>
+    <View style={{ marginTop: marginTop ?? marginVertical ?? margin ?? space(1.5), marginBottom: marginBottom ?? marginVertical ?? margin }}>
       {label && (
         <T v="caption" style={{ marginBottom: 6 }}>
           {label}
@@ -139,10 +142,11 @@ export function Input({ label, icon, style, ...p }: TextInputProps & { label?: s
         {icon && <Ionicons name={icon} size={18} color={focused ? colors.primary : colors.textMuted} style={{ marginRight: 8 }} />}
         <TextInput
           placeholderTextColor={colors.busy}
+          {...(plain ? { autoCorrect: false, spellCheck: false } : null)}
           {...p}
           onFocus={(e) => { setFocused(true); p.onFocus?.(e); }}
           onBlur={(e) => { setFocused(false); p.onBlur?.(e); }}
-          style={[s.inputText, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), style]}
+          style={[s.inputText, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object), textStyle]}
         />
       </View>
     </View>

@@ -279,7 +279,7 @@ function EditVenue({ v, onClose, onSave, onChanged }: { v: Venue | null; onClose
                   </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginTop: 18 }}>
-                  <Field label="Komissiya: kredit, %"><input className="input" value={credit} onChange={(e) => setCredit(e.target.value)} /></Field>
+                  <Field label="Komissiya: kirish, %"><input className="input" value={credit} onChange={(e) => setCredit(e.target.value)} /></Field>
                   <Field label="Komissiya: karta, %"><input className="input" value={card} onChange={(e) => setCard(e.target.value)} /></Field>
                   <Field label="30 kunlik tashrif limiti"><input className="input" value={limit} onChange={(e) => setLimit(e.target.value)} /></Field>
                 </div>
@@ -305,7 +305,7 @@ function DiscountSlider({ value, onChange, sample }: { value: number; onChange: 
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontWeight: 600 }}><Percent size={16} color="var(--gold)" /> Zona chegirmasi</div>
-          <div className="dim" style={{ fontSize: 12.5, marginTop: 4 }}>Mijoz uchun kredit va so'm narxiga qo'llanadi · 0–50%</div>
+          <div className="dim" style={{ fontSize: 12.5, marginTop: 4 }}>Mijoz uchun kirish va so'm narxiga qo'llanadi · 0–50%</div>
         </div>
         <motion.b key={value} initial={{ scale: 1.25, opacity: 0.6 }} animate={{ scale: 1, opacity: 1 }} className="serif grad-text" style={{ fontSize: 44, lineHeight: 1 }}>
           {value}%

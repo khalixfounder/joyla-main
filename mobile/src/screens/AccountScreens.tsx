@@ -55,7 +55,7 @@ export function ProfileScreen() {
           <Ionicons name="card" size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <T v="bodyStrong">{abonement && isActive(abonement) ? `Joyla ${tierById(abonement.tier).name}` : 'Abonement yo\'q'}</T>
-            <T v="caption">{abonement && isActive(abonement) ? `${balance} kredit · ${dateLabel(new Date(abonement.end))} gacha` : 'Oyiga 225 000 so\'mdan'}</T>
+            <T v="caption">{abonement && isActive(abonement) ? `${balance} kirish · ${dateLabel(new Date(abonement.end))} gacha` : 'Oyiga 225 000 so\'mdan'}</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.busy} />
         </Row>
@@ -75,7 +75,7 @@ export function ProfileScreen() {
       <Card style={{ marginTop: space(2), padding: 0, paddingVertical: 4 }}>
         <ListItem icon="notifications-outline" label="Bildirishnomalar" badge={unread} onPress={() => nav.push({ name: 'notifications' })} />
         <ListItem icon="heart-outline" label="Sevimlilar va kutish ro'yxati" onPress={() => nav.push({ name: 'saved' })} />
-        <ListItem icon="wallet-outline" label="Kreditlar tarixi" onPress={() => nav.push({ name: 'credits' })} />
+        <ListItem icon="wallet-outline" label="Kirishlar tarixi" onPress={() => nav.push({ name: 'credits' })} />
         <ListItem icon="receipt-outline" label="To'lovlar va kartalar" onPress={() => nav.push({ name: 'payments' })} />
       </Card>
 
@@ -244,7 +244,7 @@ export function NotificationsScreen() {
 }
 
 // ================================================================ Chat (TZ 14, ekran 19)
-const quickReplies = ['Bronni bekor qilmoqchiman', 'Joyga keldim, joy yo\'q', 'To\'lov o\'tmadi', 'Kredit qachon yonadi?'];
+const quickReplies = ['Bronni bekor qilmoqchiman', 'Joyga keldim, joy yo\'q', 'To\'lov o\'tmadi', 'Kirish qachon yonadi?'];
 
 export function ChatScreen() {
   const { chat, sendChat, ticket } = useApp();
@@ -313,10 +313,10 @@ export function ChatScreen() {
 
 // ================================================================ FAQ (TZ 14.5)
 const faq: [string, string][] = [
-  ['Abonement qanday ishlaydi?', 'Tarif (Start, Pro, Business) va muddat (1–12 oy) tanlaysiz. Har 30 kunda kreditlar qo\'shiladi, ular bilan istalgan hamkor joyini bron qilasiz.'],
+  ['Abonement qanday ishlaydi?', 'Tarif (Start, Pro, Business) va muddat (1–12 oy) tanlaysiz. Har 30 kunda kirishlar qo\'shiladi, ular bilan istalgan hamkor joyini bron qilasiz.'],
   ['Bronni qanday bekor qilaman?', '"Bronlar" → bronni oching → "Bronni bekor qilish". 24 soatdan oldin — to\'liq qaytadi, 2 soatdan kam qolganda — qaytmaydi.'],
-  ['Kredit qachon yonadi?', 'Har davr kreditlari davr tugagach yana 30 kun amal qiladi. Muzlatish paytida muddat ham uzayadi.'],
-  ['Muzlatish qanday ishlaydi?', '3 oylikdan boshlab muzlatish kunlari bor. Kamida 7 kunga. Shu kunlar abonement va kreditlar muddatiga qo\'shiladi.'],
+  ['Kirish qachon yonadi?', 'Har davr kirishlari davr tugagach yana 30 kun amal qiladi. Muzlatish paytida muddat ham uzayadi.'],
+  ['Muzlatish qanday ishlaydi?', '3 oylikdan boshlab muzlatish kunlari bor. Kamida 7 kunga. Shu kunlar abonement va kirishlar muddatiga qo\'shiladi.'],
   ['Joyga qanday kiraman?', 'Bron sahifasidagi QR kodni qabulxonada ko\'rsating. QR har 30 soniyada yangilanadi — skrinshot ishlamaydi.'],
   ['To\'lov o\'tmadi, nima qilay?', 'Joy 15 daqiqa saqlanadi. Boshqa karta yoki Click/Payme bilan urinib ko\'ring.'],
   ['Kelsam, joy bo\'lmasa-chi?', 'Chatda "Joyga keldim, joy yo\'q" deb yozing. 1 soat ichida yaqin muqobil joy beramiz yoki to\'liq qaytaramiz.'],

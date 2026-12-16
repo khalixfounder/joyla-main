@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { api } from '../api';
 import { Input, Progress, Segment, Sheet, Toast, useToast } from '../components/more';
 import { Avatar, GroupAvatar, LevelBadge, NameLine, PostCard, StatPill } from '../components/social';
+import { StoriesBar } from '../components/Stories';
 import { Button, Card, Empty, Header, Row, Screen, T } from '../components/ui';
 import { photoUri } from '../components/VenueMedia';
 import { pickImage } from '../logic/images';
@@ -22,7 +23,13 @@ const timeShort = (iso?: string) => {
   const d = new Date(iso);
   return Date.now() - +d < 864e5 ? hhmm(d) : `${d.getDate()}.${String(d.getMonth() + 1).padStart(2, '0')}`;
 };
-const openCall = (url: string) => Linking.openURL(url).catch(() => Alert.alert('Video chat', url));
+const dayTitle = (iso: string) => {
+  const d = new Date(iso), t = new Date();
+  const y = new Date(t.getTime() - 864e5);
+  if (d.toDateString() === t.toDateString()) return 'Bugun';
+  if (d.toDateString() === y.toDateString()) return 'Kecha';
+  return `${d.getDate()} ${['yanvar', 'fevral', 'mart', 'aprel', 'may', 'iyun', 'iyul', 'avgust', 'sentabr', 'oktabr', 'noyabr', 'dekabr'][d.getMonth()]}`;
+};
 
 // =====================================================================================  Asosiy
 export function CommunityScreen() {
@@ -56,6 +63,9 @@ export function CommunityScreen() {
             <Pressable onPress={() => me && nav.push({ name: 'user', id: me.userId })}>{me ? <Avatar user={me} size={42} ring /> : <View style={s.round} />}</Pressable>
           </Row>
         </Row>
+      </View>
+      {me?.usernameSet && <StoriesBar />}
+      <View style={{ paddingHorizontal: space(2) }}>
         {me && <MeCard me={me} onClaim={claim} />}
         <View style={{ marginTop: space(1.5) }}>
           <Segment<Tab> items={[['chats', 'Chatlar'], ['feed', 'Lenta'], ['groups', 'Guruhlar'], ['top', 'Reyting']]} value={tab} onChange={setTab} />
@@ -116,7 +126,7 @@ function ChatList({ chats, onRefresh, onGroups }: { chats: Chat[]; onRefresh: ()
         <Pressable key={c.id} onPress={() => nav.push({ name: 'chat-room', chatId: c.id })} style={({ pressed }) => [s.chatRow, pressed && { backgroundColor: colors.primarySoft }]}>
           <View>
             {c.type === 'direct' ? <Avatar user={c.peer} size={52} /> : <GroupAvatar emoji={c.emoji} color={c.color} size={52} />}
-            {c.call && <View style={s.liveDot}><Ionicons name="videocam" size={10} color={colors.white} /></View>}
+            {c.call && <View style={s.liveDot}><Ionicons name={c.call.video ? 'videocam' : 'call'} size={10} color={colors.white} /></View>}
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Row style={{ justifyContent: 'space-between' }}>
@@ -128,8 +138,8 @@ function ChatList({ chats, onRefresh, onGroups }: { chats: Chat[]; onRefresh: ()
               <T v="caption">{timeShort(c.lastAt)}</T>
             </Row>
             <Row style={{ justifyContent: 'space-between', marginTop: 2 }}>
-              <T v="small" numberOfLines={1} style={{ flex: 1 }}>{c.call ? '📹 Video chat davom etmoqda' : c.lastText || (c.type === 'group' ? `${c.members} a'zo` : 'Yozishni boshlang')}</T>
-              {c.unread > 0 && <View style={s.unread}><Text style={{ color: colors.white, fontFamily: font.bold, fontSize: 11 }}>{c.unread > 99 ? '99+' : c.unread}</Text></View>}
+              <T v="small" numberOfLines={1} style={{ flex: 1 }}>{c.call ? `${c.call.video ? '📹 Video' : '📞 Audio'} qo'ng'iroq — qo'shiling` : c.lastText || (c.type === 'group' ? `${c.members} a'zo` : 'Yozishni boshlang')}</T>
+              {c.unread > 0 && <LinearGradient colors={['#9B3AA8', '#6A1A75']} style={s.unread}><Text style={{ color: colors.white, fontFamily: font.bold, fontSize: 11.5 }}>{c.unread > 99 ? '99+' : c.unread}</Text></LinearGradient>}
             </Row>
           </View>
         </Pressable>
@@ -213,16 +223,17 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
     const img = await pickImage({ width: 1080 });
     if (img) send(img);
   };
-  const startCall = async () => {
+  const startCall = async (video: boolean) => {
     try {
-      const c = await api<NonNullable<Chat['call']>>(`/social/chats/${chatId}/call`, { method: 'POST', body: { video: true } });
+      const c = await api<NonNullable<Chat['call']>>(`/social/chats/${chatId}/call`, { method: 'POST', body: { video } });
       setCall(c);
+      nav.push({ name: 'call', chatId, video: c.video, title: info?.name });
       load();
-      openCall(c.url);
     } catch (e) {
       showToast((e as Error).message);
     }
   };
+  const joinCall = () => call && nav.push({ name: 'call', chatId, video: call.video, title: info?.name });
   const react = async (m: Msg, emoji: string) => {
     setAction(null);
     try {
@@ -251,42 +262,80 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
   const joined = info ? info.joined : true;
   const isGroup = info?.type === 'group';
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: '#F4F1F6' }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}>
       <View style={s.roomHead}>
-        <Pressable onPress={nav.pop} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={24} color={colors.text} /></Pressable>
+        <Pressable onPress={nav.pop} hitSlop={10} style={s.backBtn}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
         <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }} onPress={() => (info?.type === 'direct' && info.peer ? nav.push({ name: 'user', id: info.peer.userId }) : setMembers(true))}>
-          {info?.type === 'direct' ? <Avatar user={info.peer} size={38} /> : <GroupAvatar emoji={info?.emoji} color={info?.color} size={38} />}
+          {info?.type === 'direct' ? <Avatar user={info.peer} size={40} /> : <GroupAvatar emoji={info?.emoji} color={info?.color} size={40} />}
           <View style={{ flex: 1 }}>
-            <T v="bodyStrong" numberOfLines={1}>{info?.name ?? '…'}</T>
-            <T v="caption" numberOfLines={1}>{info?.type === 'direct' ? `@${info.peer?.username}` : `${info?.members ?? 0} a'zo`}</T>
+            <Row gap={4}>
+              <T v="bodyStrong" numberOfLines={1} style={{ flexShrink: 1 }}>{info?.name ?? '…'}</T>
+              {info?.official && <Ionicons name="checkmark-circle" size={15} color={colors.primary} />}
+            </Row>
+            <T v="caption" numberOfLines={1} style={call ? { color: colors.free } : undefined}>
+              {call ? `${call.video ? 'Video' : 'Audio'} qo'ng'iroq · ${call.participants} kishi` : info?.type === 'direct' ? `@${info.peer?.username}` : `${info?.members ?? 0} a'zo`}
+            </T>
           </View>
         </Pressable>
-        {joined && <Pressable onPress={startCall} hitSlop={8} style={s.headBtn}><Ionicons name="videocam-outline" size={22} color={colors.primary} /></Pressable>}
-        {joined && isGroup && <Pressable onPress={() => setNewGame(true)} hitSlop={8} style={s.headBtn}><Ionicons name="game-controller-outline" size={22} color={colors.primary} /></Pressable>}
+        {joined && <Pressable accessibilityLabel="Audio qo'ng'iroq" onPress={() => (call ? joinCall() : startCall(false))} hitSlop={6} style={s.headBtn}><Ionicons name="call-outline" size={21} color={colors.primary} /></Pressable>}
+        {joined && <Pressable accessibilityLabel="Video qo'ng'iroq" onPress={() => (call ? joinCall() : startCall(true))} hitSlop={6} style={s.headBtn}><Ionicons name="videocam-outline" size={23} color={colors.primary} /></Pressable>}
+        {joined && isGroup && <Pressable onPress={() => setNewGame(true)} hitSlop={6} style={s.headBtn}><Ionicons name="game-controller-outline" size={22} color={colors.primary} /></Pressable>}
       </View>
       {call && (
-        <Pressable onPress={() => openCall(call.url)} style={s.callBar}>
-          <View style={s.livePulse} />
-          <T v="smallStrong" style={{ color: colors.white, flex: 1 }}>📹 Video chat: @{call.startedBy.username} boshladi</T>
-          <Text style={{ color: colors.white, fontFamily: font.bold }}>Qo'shilish</Text>
+        <Pressable onPress={joinCall}>
+          <LinearGradient colors={['#1FA463', '#15834D']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.callBar}>
+            <View style={s.livePulse} />
+            <View style={{ flex: 1 }}>
+              <Text style={{ color: colors.white, fontFamily: font.semibold, fontSize: 14 }}>{call.video ? 'Video' : 'Audio'} qo'ng'iroq davom etmoqda</Text>
+              <Text style={{ color: 'rgba(255,255,255,0.8)', fontFamily: font.regular, fontSize: 12 }} numberOfLines={1}>{call.people?.length ? call.people.map((p) => p.name.split(' ')[0]).join(', ') : `@${call.startedBy.username} boshladi`}</Text>
+            </View>
+            <View style={s.joinPill}><Text style={{ color: '#15834D', fontFamily: font.bold, fontSize: 13 }}>Qo'shilish</Text></View>
+          </LinearGradient>
         </Pressable>
       )}
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-        <ScrollView ref={scroll} contentContainerStyle={{ padding: space(1.5), gap: 6 }} keyboardShouldPersistTaps="handled">
-          {msgs.length === 0 && <T v="small" style={{ textAlign: 'center', marginTop: 40 }}>Birinchi bo'lib yozing 👋</T>}
+        <LinearGradient colors={['#F3ECF6', '#ECE4F1', '#F6F1F8']} style={{ flex: 1 }}>
+        <ScrollView ref={scroll} contentContainerStyle={{ padding: space(1.5), paddingBottom: space(2), gap: 4 }} keyboardShouldPersistTaps="handled">
+          {msgs.length === 0 && (
+            <View style={s.emptyChat}>
+              <Text style={{ fontSize: 44 }}>👋</Text>
+              <T v="bodyStrong" style={{ marginTop: 8 }}>Hali xabar yo'q</T>
+              <T v="small" style={{ textAlign: 'center', marginTop: 4 }}>Birinchi bo'lib salom yozing</T>
+            </View>
+          )}
           {msgs.map((m, i) => {
             const prev = msgs[i - 1];
-            if (m.kind === 'game' && m.gameId && games[m.gameId]) return <GameCard key={m.id} game={games[m.gameId]} mine={false} onAnswer={answer} />;
+            const sep = !prev || new Date(prev.at).toDateString() !== new Date(m.at).toDateString();
+            const head = sep ? <View key={m.id + '-d'} style={s.dateSep}><Text style={s.dateSepText}>{dayTitle(m.at)}</Text></View> : null;
+            if (m.kind === 'game' && m.gameId && games[m.gameId]) return <React.Fragment key={m.id}>{head}<GameCard game={games[m.gameId]} mine={false} onAnswer={answer} /></React.Fragment>;
+            if (m.kind === 'call')
+              return (
+                <React.Fragment key={m.id}>
+                  {head}
+                  <View style={s.callCard}>
+                    <View style={[s.callIcon, { backgroundColor: call && call.id === m.call?.id ? '#E3F5EB' : colors.primarySoft }]}>
+                      <Ionicons name={m.call?.video === false ? 'call' : 'videocam'} size={20} color={call && call.id === m.call?.id ? colors.free : colors.primary} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <T v="smallStrong">{m.call?.video === false ? 'Audio qo\'ng\'iroq' : 'Video qo\'ng\'iroq'}</T>
+                      <T v="caption">{m.user ? `@${m.user.username}` : m.text.replace(/^.*?@/, '@').split(' ')[0]} · {hhmm(new Date(m.at))}</T>
+                    </View>
+                    {call && call.id === m.call?.id && <Pressable onPress={joinCall} style={s.callJoin}><Text style={{ color: colors.white, fontFamily: font.semibold, fontSize: 13 }}>Qo'shilish</Text></Pressable>}
+                  </View>
+                </React.Fragment>
+              );
             if (m.userId === 'system' || m.kind !== 'text')
               return (
-                <View key={m.id} style={s.sys}>
-                  <T v="caption" style={{ color: colors.text, textAlign: 'center' }}>{m.text}</T>
-                  {m.kind === 'call' && m.call && <Pressable onPress={() => openCall(m.call!.url)}><T v="smallStrong" style={{ color: colors.primary, marginTop: 4 }}>Qo'shilish →</T></Pressable>}
-                </View>
+                <React.Fragment key={m.id}>
+                  {head}
+                  <View style={s.sys}><T v="caption" style={{ color: colors.text, textAlign: 'center' }}>{m.text}</T></View>
+                </React.Fragment>
               );
-            return <Bubble key={m.id} m={m} mine={m.userId === me?.userId} group={isGroup} showHead={!prev || prev.userId !== m.userId || +new Date(m.at) - +new Date(prev.at) > 5 * 60e3} onLong={() => setAction(m)} onReact={(e) => react(m, e)} onUser={() => m.user && nav.push({ name: 'user', id: m.user.userId })} />;
+            const showHead = sep || !prev || prev.userId !== m.userId || +new Date(m.at) - +new Date(prev.at) > 5 * 60e3;
+            return <React.Fragment key={m.id}>{head}<Bubble m={m} mine={m.userId === me?.userId} group={isGroup} showHead={showHead} onLong={() => setAction(m)} onReact={(e) => react(m, e)} onUser={() => m.user && nav.push({ name: 'user', id: m.user.userId })} /></React.Fragment>;
           })}
         </ScrollView>
+        </LinearGradient>
         {joined ? (
           <View>
             {reply && (
@@ -300,10 +349,17 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
               </Row>
             )}
             <Row style={s.composer} gap={8}>
-              <Pressable onPress={attach} hitSlop={8}><Ionicons name="image-outline" size={24} color={colors.textMuted} /></Pressable>
-              <TextInput value={text} onChangeText={setText} placeholder="Xabar yozing…" placeholderTextColor={colors.busy} multiline style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} onSubmitEditing={() => send()} />
-              <Pressable onPress={() => send()} disabled={sending || !text.trim()} style={[s.send, (!text.trim() || sending) && { opacity: 0.4 }]}>
-                {sending ? <ActivityIndicator color={colors.white} size="small" /> : <Ionicons name="send" size={18} color={colors.white} />}
+              <View style={s.inputPill}>
+                <Pressable onPress={attach} hitSlop={8} style={{ paddingLeft: 12, paddingBottom: 10 }}><Ionicons name="attach" size={24} color={colors.textMuted} style={{ transform: [{ rotate: '45deg' }] }} /></Pressable>
+                <TextInput value={text} onChangeText={setText} placeholder="Xabar" placeholderTextColor={colors.busy} multiline
+                  onKeyPress={(e: any) => { if (Platform.OS === 'web' && e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) { e.preventDefault?.(); send(); } }}
+                  style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
+                <Pressable onPress={attach} hitSlop={8} style={{ paddingRight: 12, paddingBottom: 10 }}><Ionicons name="camera-outline" size={23} color={colors.textMuted} /></Pressable>
+              </View>
+              <Pressable onPress={() => send()} disabled={sending || !text.trim()}>
+                <LinearGradient colors={text.trim() ? ['#9B3AA8', '#6A1A75'] : ['#CFC6D6', '#BDB3C6']} style={s.send}>
+                  {sending ? <ActivityIndicator color={colors.white} size="small" /> : <Ionicons name="arrow-up" size={22} color={colors.white} />}
+                </LinearGradient>
               </Pressable>
             </Row>
           </View>
@@ -349,34 +405,61 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
 
 function Bubble({ m, mine, group, showHead, onLong, onReact, onUser }: { m: Msg; mine: boolean; group: boolean; showHead: boolean; onLong: () => void; onReact: (e: string) => void; onUser: () => void }) {
   const reacts = Object.entries(m.reactions || {});
-  return (
-    <View style={{ flexDirection: 'row', justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 6, marginTop: showHead ? 6 : 0 }}>
-      {!mine && group && (showHead ? <Pressable onPress={onUser}><Avatar user={m.user} size={30} /></Pressable> : <View style={{ width: 30 }} />)}
-      <Pressable onLongPress={onLong} delayLongPress={300} style={[s.bubble, mine ? s.mine : s.theirs]}>
-        {!mine && group && showHead && m.user && <Text style={{ fontFamily: font.semibold, fontSize: 12.5, color: colors.primary, marginBottom: 2 }}>{m.user.name}</Text>}
-        {m.replyTo && (
-          <View style={[s.quote, mine && { backgroundColor: 'rgba(255,255,255,0.15)', borderLeftColor: colors.white }]}>
-            <Text style={{ fontFamily: font.semibold, fontSize: 11.5, color: mine ? colors.white : colors.primary }}>{m.replyTo.name}</Text>
-            <Text numberOfLines={1} style={{ fontSize: 12.5, color: mine ? 'rgba(255,255,255,0.85)' : colors.textMuted, fontFamily: font.regular }}>{m.replyTo.text}</Text>
+  const onlyImage = !!m.image && !m.text && !m.replyTo && !m.story;
+  const body = (
+    <>
+      {!mine && group && showHead && m.user && <Text style={{ fontFamily: font.semibold, fontSize: 13, color: colorForName(m.user.userId), marginBottom: 2 }}>{m.user.name}</Text>}
+      {m.story && (
+        <View style={[s.quote, mine && s.quoteMine, { flexDirection: 'row', gap: 8, alignItems: 'center' }]}>
+          {m.story.image ? <Image source={{ uri: photoUri(m.story.image) }} style={{ width: 30, height: 44, borderRadius: 6 }} /> : <View style={{ width: 30, height: 44, borderRadius: 6, backgroundColor: m.story.bg }} />}
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontFamily: font.semibold, fontSize: 11.5, color: mine ? colors.white : colors.primary }}>Storisga javob</Text>
+            {!!m.story.text && <Text numberOfLines={1} style={{ fontSize: 12.5, color: mine ? 'rgba(255,255,255,0.85)' : colors.textMuted, fontFamily: font.regular }}>{m.story.text}</Text>}
           </View>
-        )}
-        {m.image && <Image source={{ uri: photoUri(m.image) }} style={{ width: 220, height: 220, borderRadius: 12, marginBottom: m.text ? 6 : 0 }} />}
-        {!!m.text && <Text style={{ fontFamily: m.deleted ? font.regular : font.regular, fontStyle: m.deleted ? 'italic' : 'normal', fontSize: 15, lineHeight: 20, color: mine ? colors.white : colors.text }}>{m.text}</Text>}
-        <Text style={{ fontSize: 10.5, alignSelf: 'flex-end', marginTop: 2, color: mine ? 'rgba(255,255,255,0.7)' : colors.busy, fontFamily: font.regular }}>{hhmm(new Date(m.at))}</Text>
-        {reacts.length > 0 && (
-          <Row gap={4} style={{ marginTop: 4, flexWrap: 'wrap' }}>
-            {reacts.map(([e, users]) => (
-              <Pressable key={e} onPress={() => onReact(e)} style={[s.reactChip, mine && { backgroundColor: 'rgba(255,255,255,0.2)' }]}>
-                <Text style={{ fontSize: 12 }}>{e}</Text>
-                <Text style={{ fontSize: 11, fontFamily: font.semibold, color: mine ? colors.white : colors.text }}>{users.length}</Text>
-              </Pressable>
-            ))}
-          </Row>
+        </View>
+      )}
+      {m.replyTo && (
+        <View style={[s.quote, mine && s.quoteMine]}>
+          <Text style={{ fontFamily: font.semibold, fontSize: 11.5, color: mine ? colors.white : colors.primary }}>{m.replyTo.name}</Text>
+          <Text numberOfLines={1} style={{ fontSize: 12.5, color: mine ? 'rgba(255,255,255,0.85)' : colors.textMuted, fontFamily: font.regular }}>{m.replyTo.text}</Text>
+        </View>
+      )}
+      {m.image && <Image source={{ uri: photoUri(m.image) }} style={{ width: 230, height: 230, borderRadius: onlyImage ? 16 : 12, marginBottom: m.text ? 6 : 0 }} />}
+      {!!m.text && <Text style={{ fontFamily: font.regular, fontStyle: m.deleted ? 'italic' : 'normal', fontSize: 15.5, lineHeight: 21, color: mine ? colors.white : colors.text }}>{m.text}</Text>}
+      <View style={[{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-end', marginTop: 2 }, onlyImage && s.imgTime]}>
+        {!!m.editedAt && !reacts.length && <Text style={[s.time, mine && { color: 'rgba(255,255,255,0.7)' }]}>tahrirlangan</Text>}
+        <Text style={[s.time, (mine || onlyImage) && { color: 'rgba(255,255,255,0.8)' }]}>{hhmm(new Date(m.at))}</Text>
+        {mine && <Ionicons name="checkmark-done" size={14} color="rgba(255,255,255,0.85)" />}
+      </View>
+      {reacts.length > 0 && (
+        <Row gap={4} style={{ marginTop: 4, flexWrap: 'wrap' }}>
+          {reacts.map(([e, users]) => (
+            <Pressable key={e} onPress={() => onReact(e)} style={[s.reactChip, mine && { backgroundColor: 'rgba(255,255,255,0.22)' }]}>
+              <Text style={{ fontSize: 13 }}>{e}</Text>
+              <Text style={{ fontSize: 11.5, fontFamily: font.semibold, color: mine ? colors.white : colors.primary }}>{users.length}</Text>
+            </Pressable>
+          ))}
+        </Row>
+      )}
+    </>
+  );
+  const shape = [s.bubble, mine ? s.mine : s.theirs, !showHead && (mine ? { borderTopRightRadius: 8 } : { borderTopLeftRadius: 8 }), onlyImage && { padding: 3 }];
+  return (
+    <View style={{ flexDirection: 'row', justifyContent: mine ? 'flex-end' : 'flex-start', alignItems: 'flex-end', gap: 6, marginTop: showHead ? 8 : 1 }}>
+      {!mine && group && (showHead ? <Pressable onPress={onUser}><Avatar user={m.user} size={32} /></Pressable> : <View style={{ width: 32 }} />)}
+      <Pressable onLongPress={onLong} onPress={Platform.OS === 'web' ? undefined : undefined} delayLongPress={280} style={{ maxWidth: '80%' }}>
+        {mine ? (
+          <LinearGradient colors={['#93309F', '#6E1B7A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={shape}>{body}</LinearGradient>
+        ) : (
+          <View style={shape}>{body}</View>
         )}
       </Pressable>
+      {Platform.OS === 'web' && <Pressable onPress={onLong} hitSlop={6} style={s.moreBtn}><Ionicons name="happy-outline" size={16} color={colors.busy} /></Pressable>}
     </View>
   );
 }
+const NAME_COLORS = ['#C2410C', '#1F5FBF', '#0E7C66', '#B4236B', '#7C2086', '#8A6A1F'];
+const colorForName = (id: string) => NAME_COLORS[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % NAME_COLORS.length];
 
 function GameCard({ game, onAnswer }: { game: Game; mine: boolean; onAnswer: (g: Game, i: number) => void }) {
   const [, tick] = useState(0);
@@ -954,24 +1037,37 @@ const s = StyleSheet.create({
   round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   meCard: { marginTop: space(1.5), borderRadius: 20, padding: 14 },
   daily: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F2C94C', paddingHorizontal: 10, height: 32, borderRadius: 999 },
-  chatRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space(2), paddingVertical: 10 },
+  chatRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space(2), paddingVertical: 11 },
   unread: { minWidth: 22, height: 22, borderRadius: 11, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6, marginLeft: 8 },
   liveDot: { position: 'absolute', right: -2, bottom: -2, width: 20, height: 20, borderRadius: 10, backgroundColor: '#E0245E', borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  roomHead: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: space(1), paddingVertical: 8, backgroundColor: colors.white, borderBottomWidth: 1, borderBottomColor: colors.border },
-  headBtn: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  callBar: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#1E9E5A', paddingHorizontal: space(2), paddingVertical: 10 },
-  livePulse: { width: 8, height: 8, borderRadius: 4, backgroundColor: colors.white },
-  sys: { alignSelf: 'center', backgroundColor: 'rgba(124,32,134,0.08)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, marginVertical: 4, maxWidth: '85%', alignItems: 'center' },
-  bubble: { maxWidth: '78%', paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18 },
-  mine: { backgroundColor: colors.primary, borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: colors.white, borderBottomLeftRadius: 6, borderWidth: 1, borderColor: colors.border },
-  quote: { borderLeftWidth: 3, borderLeftColor: colors.primary, backgroundColor: colors.primarySoft, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 6 },
-  reactChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.primarySoft, paddingHorizontal: 7, height: 22, borderRadius: 11 },
+  roomHead: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: space(0.5), paddingRight: space(1), paddingVertical: 8, backgroundColor: colors.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: '#DCD5E2' },
+  backBtn: { width: 36, height: 40, alignItems: 'center', justifyContent: 'center' },
+  headBtn: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primarySoft, marginLeft: 4 },
+  callBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space(2), paddingVertical: 9 },
+  joinPill: { backgroundColor: colors.white, paddingHorizontal: 12, height: 30, borderRadius: 15, justifyContent: 'center' },
+  livePulse: { width: 9, height: 9, borderRadius: 5, backgroundColor: colors.white },
+  sys: { alignSelf: 'center', backgroundColor: 'rgba(43,0,89,0.08)', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12, marginVertical: 6, maxWidth: '85%', alignItems: 'center' },
+  dateSep: { alignSelf: 'center', backgroundColor: 'rgba(43,0,89,0.28)', paddingHorizontal: 12, paddingVertical: 4, borderRadius: 12, marginVertical: 10 },
+  dateSepText: { color: colors.white, fontFamily: font.semibold, fontSize: 12.5 },
+  emptyChat: { alignSelf: 'center', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.85)', padding: 22, borderRadius: 22, marginTop: 60, width: 240 },
+  bubble: { paddingHorizontal: 12, paddingTop: 7, paddingBottom: 6, borderRadius: 20 },
+  mine: { borderBottomRightRadius: 6 },
+  theirs: { backgroundColor: colors.white, borderBottomLeftRadius: 6, shadowColor: '#2B0059', shadowOpacity: 0.07, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  time: { fontSize: 11, color: colors.busy, fontFamily: font.regular },
+  imgTime: { position: 'absolute', right: 10, bottom: 8, backgroundColor: 'rgba(0,0,0,0.45)', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 8 },
+  moreBtn: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', opacity: 0.7 },
+  quote: { borderLeftWidth: 3, borderLeftColor: colors.primary, backgroundColor: colors.primarySoft, borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4, marginBottom: 6 },
+  quoteMine: { backgroundColor: 'rgba(255,255,255,0.16)', borderLeftColor: colors.white },
+  reactChip: { flexDirection: 'row', alignItems: 'center', gap: 3, backgroundColor: colors.primarySoft, paddingHorizontal: 8, height: 24, borderRadius: 12 },
+  callCard: { alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderRadius: 18, padding: 10, paddingRight: 12, marginVertical: 6, width: '82%', shadowColor: '#2B0059', shadowOpacity: 0.08, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  callIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  callJoin: { backgroundColor: colors.free, paddingHorizontal: 12, height: 32, borderRadius: 16, justifyContent: 'center' },
   reactBtn: { width: 48, height: 48, borderRadius: 24, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
   replyBar: { backgroundColor: colors.white, paddingHorizontal: space(2), paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, gap: 10 },
-  composer: { backgroundColor: colors.white, paddingHorizontal: space(1.5), paddingVertical: 8, borderTopWidth: 1, borderTopColor: colors.border, alignItems: 'flex-end' },
-  input: { flex: 1, minHeight: 40, maxHeight: 120, backgroundColor: '#F4F1F6', borderRadius: 20, paddingHorizontal: 14, paddingTop: 10, paddingBottom: 10, fontFamily: font.regular, fontSize: 15, color: colors.text },
-  send: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  composer: { backgroundColor: colors.white, paddingHorizontal: space(1), paddingVertical: 8, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#DCD5E2', alignItems: 'flex-end' },
+  inputPill: { flex: 1, flexDirection: 'row', alignItems: 'flex-end', backgroundColor: '#F4F1F6', borderRadius: 22, borderWidth: 1, borderColor: '#ECE6F0' },
+  input: { flex: 1, minHeight: 44, maxHeight: 120, paddingHorizontal: 10, paddingTop: 12, paddingBottom: 11, fontFamily: font.regular, fontSize: 16, color: colors.text },
+  send: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   game: { borderRadius: 18, padding: 14, marginVertical: 6, alignSelf: 'stretch' },
   option: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 14, height: 44, borderRadius: 12 },
   composeCard: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.white, borderRadius: radius.card + 4, borderWidth: 1, borderColor: colors.border, padding: 14 },

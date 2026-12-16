@@ -94,7 +94,7 @@ export function Analytics({ go }: { go: (p: string) => void }) {
       statusSlices: foldSlices(Object.entries(status).map(([k, v]) => ({ label: bookingTone[k]?.[0] ?? k, value: v }))),
       kindSlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? vmap.get(b.venueId)?.kind ?? 'coworking' : undefined))).map(([k, v]) => ({ label: kindName[k] ?? cap(k), value: v }))),
       districtSlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? vmap.get(b.venueId)?.district ?? 'Boshqa' : undefined))).map(([k, v]) => ({ label: k, value: v }))),
-      paySlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? b.payment : undefined))).map(([k, v]) => ({ label: k === 'credit' ? 'Kredit bilan' : 'Karta bilan', value: v }))),
+      paySlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? b.payment : undefined))).map(([k, v]) => ({ label: k === 'credit' ? 'Kirish bilan' : 'Karta bilan', value: v }))),
     };
   }, [bk.data, vs.data, us.data, money.data, range]);
 
@@ -112,8 +112,8 @@ export function Analytics({ go }: { go: (p: string) => void }) {
         <KpiStrip items={[
           { icon: Wallet, label: 'Bir mijozdan o\'rtacha tushum', value: compact(a.paying ? f.revenue / a.paying : 0), foot: `${a.paying} ta to'lovchi mijoz`, onClick: () => go('clients') },
           { icon: CalendarCheck2, label: 'Bronlar', value: a.total, foot: rangeName, onClick: () => go('bookings') },
-          { icon: Coins, label: 'Bronga o\'rtacha kredit', value: a.avgCredits.toFixed(1), foot: 'kredit bilan qilingan bronlar' },
-          { icon: Gem, label: 'Ishlatilmagan kredit', value: f.creditsOutstanding, foot: `${f.activeAbonements} faol abonement` },
+          { icon: Coins, label: 'Bronga o\'rtacha kirish', value: a.avgCredits.toFixed(1), foot: 'kirish bilan qilingan bronlar' },
+          { icon: Gem, label: 'Ishlatilmagan kirish', value: f.creditsOutstanding, foot: `${f.activeAbonements} faol abonement` },
         ]} />
       ) : <Skeleton h={104} />}
 

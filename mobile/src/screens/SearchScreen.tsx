@@ -281,7 +281,7 @@ export function SearchScreen() {
                             <T v="smallStrong" numberOfLines={1}>{f.room.name}</T>
                           </Row>
                           <T v="caption" style={{ marginTop: 2 }}>
-                            {qq.credits} kredit{qq.discount ? ` (−${qq.discount}%)` : ''} · bron →
+                            {qq.credits} kirish{qq.discount ? ` (−${qq.discount}%)` : ''} · bron →
                           </T>
                         </Pressable>
                       );

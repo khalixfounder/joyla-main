@@ -115,7 +115,7 @@ export function AuthScreen() {
               <T v="h1">Qanday ishlaydi</T>
               <View style={{ gap: space(2), marginTop: space(2) }}>
                 {[
-                  ['card-outline', 'Abonement oling', '1, 3, 6 yoki 12 oyga. Har 30 kunda yangi kreditlar. Bo\'lib to\'lash mumkin.'],
+                  ['card-outline', 'Abonement oling', '1, 3, 6 yoki 12 oyga. Har 30 kunda yangi kirishlar. Bo\'lib to\'lash mumkin.'],
                   ['map-outline', 'Joy tanlang', 'Coworking, kutubxona, kafe: o\'zingizga mos vaqtni tanlang — bo\'sh joy real vaqtda.'],
                   ['qr-code-outline', 'QR bilan kiring', 'Qabulxonada QR kodni ko\'rsating. Shartnoma, depozit yo\'q.'],
                 ].map(([icon, title, text], i) => (

@@ -10,14 +10,15 @@ export interface Profile extends Brief {
   bio: string; interests: string[]; followers: number; following: number; isFollowing: boolean; followsYou: boolean; posts: number; usernameSet: boolean; rank: number; createdAt: string;
 }
 export interface Me extends Profile { coins: number; dailyClaimed: boolean }
-export interface CallInfo { room: string; url: string; startedBy: Brief; startedAt: string }
+export interface CallInfo { id: string; startedBy: Brief; startedAt: string; video: boolean; participants: number; people?: { userId: string; name: string; avatar?: string }[] }
 export interface Chat {
   id: string; type: 'group' | 'direct'; name: string; emoji?: string; color?: string; description?: string; interest?: string; official: boolean; peer: Brief | null;
   members: number; joined: boolean; isAdmin: boolean; lastAt?: string; lastText?: string; unread: number; call: CallInfo | null; activeGame: boolean;
 }
 export interface Msg {
   id: string; chatId: string; userId: string; text: string; image?: string; kind: 'text' | 'system' | 'call' | 'game'; reactions: Record<string, string[]>;
-  replyTo?: { id: string; text: string; name: string }; at: string; deleted?: boolean; user: Brief | null; gameId?: string; call?: CallInfo; editedAt?: string;
+  replyTo?: { id: string; text: string; name: string }; at: string; deleted?: boolean; user: Brief | null; gameId?: string; call?: { id: string; video: boolean }; editedAt?: string;
+  story?: { id: string; image?: string; text: string; bg: string };
 }
 export interface Game { id: string; chatId: string; question: string; options: string[]; reward: number; endsAt: string; answered: number | null; correct: number | null; players: number; winners: Brief[]; over: boolean }
 export interface Post { id: string; text: string; image?: string; at: string; user: Brief; likes: number; liked: boolean; comments: { id: string; userId: string; text: string; at: string; user: Brief }[]; mine: boolean }
@@ -67,7 +68,7 @@ export function SocialProvider({ children }: { children: React.ReactNode }) {
     api<string[]>('/social/interests').then(setInterests).catch(() => {});
     const iv = setInterval(() => {
       if (AppState.currentState === 'active') refreshChats();
-    }, 6000);
+    }, 4000);
     const iv2 = setInterval(refreshMe, 30000);
     return () => {
       alive.current = false;

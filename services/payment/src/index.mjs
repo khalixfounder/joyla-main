@@ -1,4 +1,4 @@
-// PAYMENT SERVICE — tariflar, abonementlar, kredit hamyoni, tranzaksiyalar (Click/Payme/Uzcard),
+// PAYMENT SERVICE — tariflar, abonementlar, kirish hamyoni, tranzaksiyalar (Click/Payme/Uzcard),
 // webhook'lar (idempotent), hamkor daromadlari va to'lovlari. O'z bazasi: payment/data/db.json
 import crypto from 'node:crypto';
 import path from 'node:path';
@@ -172,7 +172,7 @@ async function fulfil(tx) {
       a.nextTier = undefined;
       D().lots.push({ id: uid('lot_'), userId: a.userId, abonementId: a.id, amount: tx.meta.credits, left: tx.meta.credits, grantedAt: nowIso(), expiresAt: new Date(+new Date(a.periodEnd) + CARRY).toISOString() });
       ledger(a.userId, 'grant', tx.meta.credits, `Tarif oshirildi: ${tx.meta.from} → ${tx.meta.tier}`);
-      emit('payment', { type: 'abonement.purchased', userId: tx.userId, title: 'Tarif oshirildi', body: `+${tx.meta.credits} kredit`, amount: tx.amount });
+      emit('payment', { type: 'abonement.purchased', userId: tx.userId, title: 'Tarif oshirildi', body: `+${tx.meta.credits} kirish`, amount: tx.amount });
     }
   } else if (tx.kind === 'booking') {
     try {
@@ -215,7 +215,7 @@ async function sweep() {
       a.periodStart = a.periodEnd;
       a.periodEnd = new Date(Math.min(+new Date(a.periodEnd) + PERIOD, +new Date(a.end))).toISOString();
       grant(a, 'Yangi davr');
-      emit('payment', { type: 'credits.granted', userId: a.userId, title: 'Kreditlar yangilandi', body: 'Yangi 30 kunlik davr boshlandi' });
+      emit('payment', { type: 'credits.granted', userId: a.userId, title: 'Kirishlar yangilandi', body: 'Yangi 30 kunlik davr boshlandi' });
       dirty = true;
     }
     if (t >= +new Date(a.end)) {
@@ -240,7 +240,7 @@ async function sweep() {
   }
   for (const l of D().lots) {
     if (l.left > 0 && +new Date(l.expiresAt) <= t && !l.expiredLogged) {
-      ledger(l.userId, 'expire', -l.left, 'Kreditlar muddati tugadi');
+      ledger(l.userId, 'expire', -l.left, 'Kirishlar muddati tugadi');
       l.expiredLogged = true;
       l.left = 0;
       dirty = true;
@@ -366,7 +366,7 @@ serve({
       if (!a) throw bad('Faol abonement yo\'q');
       const from = D().tiers.find((t) => t.id === a.tier), to = D().tiers.find((t) => t.id === ctx.body.tier);
       if (!to || to.credits <= from.credits) throw bad('Bu yuqori tarif emas');
-      // Pro-rata: joriy davr qolgan qismi uchun kredit, abonement qolgan kunlari uchun narx
+      // Pro-rata: joriy davr qolgan qismi uchun kirish, abonement qolgan kunlari uchun narx
       const t = Date.now();
       const frac = Math.max(0, (+new Date(a.periodEnd) - t) / PERIOD);
       const credits = Math.max(1, Math.round((to.credits - from.credits) * frac));
@@ -390,7 +390,7 @@ serve({
       const a = activeAb(u.sub);
       if (!a) throw bad('Faol abonement yo\'q');
       if (Date.now() - +new Date(a.start) > 14 * DAY) throw bad('14 kunlik qaytarish muddati o\'tgan');
-      if (D().ledger.some((l) => l.userId === u.sub && l.type === 'spend' && +new Date(l.at) >= +new Date(a.start))) throw bad('Kredit ishlatilgan — qaytarish operator orqali ko\'rib chiqiladi');
+      if (D().ledger.some((l) => l.userId === u.sub && l.type === 'spend' && +new Date(l.at) >= +new Date(a.start))) throw bad('Kirish ishlatilgan — qaytarish operator orqali ko\'rib chiqiladi');
       const orig = D().transactions.find((t) => t.id === a.transactionId);
       if (orig) orig.status = 'refunded';
       D().transactions.push({ id: uid('tx_'), userId: u.sub, kind: 'refund', amount: a.total, provider: orig?.provider || 'click', providerFee: 0, status: 'success', meta: { abonementId: a.id, reason: '14 kun ichida qaytarish' }, idempotencyKey: `abref:${a.id}`, createdAt: nowIso(), paidAt: nowIso() });
@@ -579,12 +579,12 @@ serve({
       emit('payment', { type: 'payout.run', title: 'Hamkorlarga to\'lov boshlandi', body: `${made.length} ta filial · ${made.reduce((s, p) => s + p.amount, 0).toLocaleString('ru-RU')} so'm`, actor: a.sub });
       return { payouts: made };
     }],
-    // Operator qo'lda kredit beradi (kompensatsiya/bonus) yoki ayiradi — sababi majburiy, audit jurnaliga tushadi
+    // Operator qo'lda kirish beradi (kompensatsiya/bonus) yoki ayiradi — sababi majburiy, audit jurnaliga tushadi
     ['POST', '/admin/clients/:userId/credits', (ctx) => {
       const a = requireUser(ctx, 'admin');
       const amount = Number(ctx.body?.amount);
       const reason = String(ctx.body?.reason || '').trim().slice(0, 140);
-      if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100) throw bad('Kredit soni -100 dan 100 gacha butun son bo\'lishi kerak');
+      if (!Number.isInteger(amount) || amount === 0 || Math.abs(amount) > 100) throw bad('Kirish soni -100 dan 100 gacha butun son bo\'lishi kerak');
       if (reason.length < 3) throw bad('Sababini yozing');
       const userId = ctx.params.userId;
       if (amount > 0) {
@@ -592,7 +592,7 @@ serve({
         ledger(userId, 'grant', amount, `Joyla: ${reason}`);
       } else {
         let need = -amount;
-        if (balance(userId) < need) throw bad(`Mijozda faqat ${balance(userId)} kredit bor`);
+        if (balance(userId) < need) throw bad(`Mijozda faqat ${balance(userId)} kirish bor`);
         for (const l of lotsOf(userId).sort((x, y) => +new Date(x.expiresAt) - +new Date(y.expiresAt))) {
           const take = Math.min(l.left, need);
           l.left -= take;
@@ -602,7 +602,7 @@ serve({
         ledger(userId, 'spend', amount, `Joyla: ${reason}`);
       }
       db.save();
-      emit('payment', { type: 'credits.granted', userId, title: amount > 0 ? `Joyla sizga +${amount} kredit berdi` : `${-amount} kredit ayirildi`, body: reason, actor: a.sub });
+      emit('payment', { type: 'credits.granted', userId, title: amount > 0 ? `Joyla sizga +${amount} kirish berdi` : `${-amount} kirish ayirildi`, body: reason, actor: a.sub });
       return { balance: balance(userId) };
     }],
     ['GET', '/admin/promos', (ctx) => {
@@ -644,7 +644,7 @@ serve({
       if (Number.isFinite(ctx.body.monthPrice) && ctx.body.monthPrice >= 50000) t.monthPrice = Math.round(ctx.body.monthPrice / 1000) * 1000;
       if (Number.isInteger(ctx.body.credits) && ctx.body.credits > 0) t.credits = ctx.body.credits;
       db.save();
-      emit('payment', { type: 'plan.updated', title: 'Tarif o\'zgardi', body: `${t.name}: ${t.monthPrice} so'm / ${t.credits} kredit`, actor: a.sub });
+      emit('payment', { type: 'plan.updated', title: 'Tarif o\'zgardi', body: `${t.name}: ${t.monthPrice} so'm / ${t.credits} kirish`, actor: a.sub });
       return t;
     }],
 
@@ -708,7 +708,7 @@ serve({
       if (!a) throw new HttpError(402, 'Faol abonement yo\'q', 'no_abonement');
       if (isFrozen(a)) throw new HttpError(402, 'Abonement muzlatilgan', 'frozen');
       const lots = lotsOf(userId).sort((x, y) => +new Date(x.expiresAt) - +new Date(y.expiresAt));
-      if (lots.reduce((s, l) => s + l.left, 0) < credits) throw new HttpError(402, 'Kredit yetarli emas', 'no_credits');
+      if (lots.reduce((s, l) => s + l.left, 0) < credits) throw new HttpError(402, 'Kirish yetarli emas', 'no_credits');
       let need = credits;
       const used = [];
       for (const l of lots) {
@@ -729,7 +729,7 @@ serve({
       if (D().ledger.some((l) => l.bookingId === bookingId && l.type === 'refund')) return { ok: true, duplicate: true };
       const spend = D().ledger.find((l) => l.bookingId === bookingId && l.type === 'spend');
       let left = credits;
-      // Kreditlar o'z lotiga qaytadi (muddati saqlanadi); lot tugagan bo'lsa — 7 kunlik yangi lot
+      // Kirishlar o'z lotiga qaytadi (muddati saqlanadi); lot tugagan bo'lsa — 7 kunlik yangi lot
       for (const u of spend?.lots || []) {
         if (!left) break;
         const lot = D().lots.find((l) => l.id === u.lotId);

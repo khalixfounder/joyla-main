@@ -24,11 +24,13 @@ import {
 } from '../logic/rules';
 import { isActive, isFrozen } from '../logic/abonement';
 import { nowMs } from '../logic/clock';
+import { useServerConfig } from '../logic/config';
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
 import { colors, font, radius, space } from '../theme';
 
 export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: string; presetStart?: string; presetHours?: number }) {
+  useServerConfig(); // demo rejimda bugungi yaqin vaqtlar ham ochiq bo'ladi
   const room = roomById(roomId);
   const venue = venueById(room.venueId);
   const daily = isDaily(room.type);
@@ -81,7 +83,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
   const seats = room.type === 'hotdesk' && start ? seatsLeft(room, start, occ) : null;
   const q = start ? quote(room, start, effHours) : null;
   const blocker = start ? bookingBlockers(start, venue.id, bookings, level.maxActive) : null;
-  const notEnough = payment === 'coins' && q ? (coins < Math.ceil(q.amount / 500) ? `Coin yetarli emas (${coins}). Hamjamiyatda faol bo'ling!` : null) : payment === 'credit' && q ? (!active ? 'Abonement yo\'q' : isFrozen(abonement) ? 'Abonement muzlatilgan' : balance < q.credits ? `Kredit yetarli emas (${balance})` : null) : null;
+  const notEnough = payment === 'coins' && q ? (coins < Math.ceil(q.amount / 500) ? `Coin yetarli emas (${coins}). Hamjamiyatda faol bo'ling!` : null) : payment === 'credit' && q ? (!active ? 'Abonement yo\'q' : isFrozen(abonement) ? 'Abonement muzlatilgan' : balance < q.credits ? `Kirish yetarli emas (${balance})` : null) : null;
   const canBook = !!start && !!q && !blocker && !notEnough && (daily ? dailyFree : true);
 
   const submit = async () => {
@@ -108,13 +110,13 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
               <View style={{ alignItems: 'flex-end' }}>
                 {q.discount > 0 && (
                   <T v="caption" style={{ textDecorationLine: 'line-through' }}>
-                    {payment === 'credit' ? `${q.fullCredits} kredit` : som(q.fullAmount)}
+                    {payment === 'credit' ? `${q.fullCredits} kirish` : som(q.fullAmount)}
                   </T>
                 )}
                 <Row gap={6}>
                   {q.discount > 0 && <Badge label={`−${q.discount}%`} color={colors.primaryDark} bg="#F6E9C8" />}
                   <T v="h2" style={{ color: colors.primary }}>
-                    {payment === 'credit' ? `${q.credits} kredit` : som(q.amount)}
+                    {payment === 'credit' ? `${q.credits} kirish` : som(q.amount)}
                   </T>
                 </Row>
               </View>
@@ -129,7 +131,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
             <Button title={!active ? 'Abonement olish' : isFrozen(abonement) ? 'Abonementni boshqarish' : 'Tarifni oshirish'} onPress={() => (active ? nav.goTab('abonement') : nav.push({ name: 'buy' }))} />
           ) : (
             <Button
-              title={payment === 'card' ? 'To\'lovga o\'tish' : payment === 'coins' ? 'Coin bilan bron qilish' : 'Kredit bilan bron qilish'}
+              title={payment === 'card' ? 'To\'lovga o\'tish' : payment === 'coins' ? 'Coin bilan bron qilish' : 'Kirish bilan bron qilish'}
               onPress={submit}
               disabled={!canBook}
               loading={loading}
@@ -188,7 +190,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
               )}
             </Row>
             <T v="small" style={{ marginTop: 4 }}>
-              Ish kunlari {room.type === 'office' ? '5' : '3'} kredit, dam olish kunlari {room.type === 'office' ? '4' : '2'} kredit.
+              Ish kunlari {room.type === 'office' ? '5' : '3'} kirish, dam olish kunlari {room.type === 'office' ? '4' : '2'} kirish.
             </T>
           </Card>
         </>
@@ -257,9 +259,9 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
           active={payment === 'credit'}
           onPress={() => setPayment('credit')}
           icon="wallet-outline"
-          title="Kredit bilan"
-          sub={active ? `Balans: ${balance} kredit${isFrozen(abonement) ? ' · muzlatilgan' : ''}` : 'Abonement oling — oyiga 225 000 so\'mdan'}
-          right={q ? `${q.credits} kr` : undefined}
+          title="Kirish bilan"
+          sub={active ? `Balans: ${balance} kirish${isFrozen(abonement) ? ' · muzlatilgan' : ''}` : 'Abonement oling — oyiga 225 000 so\'mdan'}
+          right={q ? `${q.credits} kirish` : undefined}
         />
         <PayOption
           active={payment === 'card'}
@@ -297,7 +299,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
               {c.label} oldin
             </T>
             <T v="caption" style={{ color: colors.text }}>
-              kredit {c.creditPct}% · pul {c.moneyPct}%
+              kirish {c.creditPct}% · pul {c.moneyPct}%
             </T>
           </Row>
         ))}

@@ -37,7 +37,7 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
           items={[
             { icon: Wallet, label: 'Tushum, 14 kun', value: compact(revenue14), foot: `jami ${compact(f.revenue)}`, spark: f.days.map((d) => d.amount), onClick: () => go('finance') },
             { icon: UserRound, label: 'Mijozlar', value: us.data.clients, delta: { text: `+${us.data.newWeek} shu hafta`, good: us.data.newWeek > 0 }, onClick: () => go('clients') },
-            { icon: Gem, label: 'Faol abonementlar', value: f.activeAbonements, foot: `${f.creditsOutstanding} kredit ishlatilmagan`, onClick: () => go('clients') },
+            { icon: Gem, label: 'Faol abonementlar', value: f.activeAbonements, foot: `${f.creditsOutstanding} kirish ishlatilmagan`, onClick: () => go('clients') },
             { icon: CalendarCheck2, label: 'Bronlar', value: bs.data.total, foot: `${bs.data.active} faol · ${bs.data.noShow} kelmagan`, spark: bs.data.days.map((d) => d.count), onClick: () => go('bookings') },
             { icon: CreditCard, label: 'Hamkorlarga qarz', value: compact(f.partnerUnpaid), foot: `${compact(f.paidOut)} o'tkazilgan`, onClick: () => go('payouts') },
           ]}
@@ -58,7 +58,7 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
                 <tr><td className="muted">To'lov tizimlari komissiyasi</td><td className="r num muted">−{som(f.providerFees)}</td></tr>
                 <tr><td className="muted">Hamkorlar ulushi</td><td className="r num muted">−{som(f.partnerGross - f.commission)}</td></tr>
                 <tr style={{ background: 'var(--subtle)' }}><td style={{ fontWeight: 600 }}>Joyla daromadi</td><td className="r num" style={{ fontWeight: 600 }}>{som(f.commission)}</td></tr>
-                <tr><td className="muted">Ishlatilmagan kreditlar</td><td className="r num muted">{f.creditsOutstanding} kr</td></tr>
+                <tr><td className="muted">Ishlatilmagan kirishlar</td><td className="r num muted">{f.creditsOutstanding} kirish</td></tr>
                 <tr><td className="muted">Qaytarilgan to'lovlar</td><td className="r num muted">{f.refundedCount} ta</td></tr>
               </tbody>
             </table>

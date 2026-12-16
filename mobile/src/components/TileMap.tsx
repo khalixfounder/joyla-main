@@ -1,29 +1,34 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Image, Linking, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Image, PanResponder, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Venue } from '../data/types';
 import { distanceKm, userLocation } from '../data/venues';
-import { openNavigator, openTaxi } from '../logic/navigate';
+import { openTaxi } from '../logic/navigate';
+import { useNav } from '../store/Nav';
 import { Availability } from '../logic/rules';
 import { colors, font, radius, shadow } from '../theme';
 import { kindInfo, photoUri } from './VenueMedia';
 import { Row, Stars, T } from './ui';
 
 /**
- * Haqiqiy xarita: OpenStreetMap ma'lumotlari (CARTO Voyager tayllari). Native modul talab qilmaydi —
+ * Haqiqiy xarita: Google xarita tayllari (o'zbekcha yozuvlar, do'kon/POI belgilari yashirilgan — toza fon). Native modul talab qilmaydi —
  * Expo Go, iOS, Android va webda bir xil ishlaydi. Har bir filial — rasmli marker; bosilsa karta ochiladi.
  */
-const TILE = 256;
-const MIN_Z = 10, MAX_Z = 18;
-const tileUrl = (z: number, x: number, y: number) => `https://basemaps.cartocdn.com/rastertiles/voyager/${z}/${x}/${y}@2x.png`;
+export const TILE = 256;
+export const MIN_Z = 10, MAX_Z = 18;
+// POI (do'kon, kafe) belgilari o'chirilgan — xaritada faqat bizning filiallar ko'rinadi
+const STYLE = encodeURIComponent('s.t:2|p.v:off');
+export const tileUrl = (z: number, x: number, y: number) =>
+  `https://mt${(x + y) % 4}.google.com/vt/lyrs=m&x=${x}&y=${y}&z=${z}&hl=uz&scale=2&apistyle=${STYLE}`;
+export const MAP_ATTR = 'Xarita © Google';
 
-const project = (lat: number, lng: number, z: number) => {
+export const project = (lat: number, lng: number, z: number) => {
   const n = TILE * 2 ** z;
   const s = Math.sin((lat * Math.PI) / 180);
   return { x: ((lng + 180) / 360) * n, y: (0.5 - Math.log((1 + s) / (1 - s)) / (4 * Math.PI)) * n };
 };
-const unproject = (x: number, y: number, z: number) => {
+export const unproject = (x: number, y: number, z: number) => {
   const n = TILE * 2 ** z;
   const lng = (x / n) * 360 - 180;
   const lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) * 180) / Math.PI;
@@ -105,10 +110,35 @@ export function TileMap({ items, onOpen, style, initialId }: { items: MapItem[];
       }
   }
   const me = project(userLocation.lat, userLocation.lng, z);
+  // Yaqin filiallar klasterga birlashadi (1Fit kabi): bosilsa — yaqinlashadi
+  const clusters = useMemo(() => {
+    const out: { x: number; y: number; items: MapItem[] }[] = [];
+    const R = 44;
+    for (const it of items.slice().sort((a, b) => b.venue.lat - a.venue.lat)) {
+      const p = project(it.venue.lat, it.venue.lng, z);
+      const hit = it.venue.id !== sel && z < MAX_Z ? out.find((c) => c.items[0].venue.id !== sel && Math.hypot(c.x - p.x, c.y - p.y) < R) : undefined;
+      if (hit) {
+        hit.items.push(it);
+        hit.x = (hit.x * (hit.items.length - 1) + p.x) / hit.items.length;
+        hit.y = (hit.y * (hit.items.length - 1) + p.y) / hit.items.length;
+      } else out.push({ x: p.x, y: p.y, items: [it] });
+    }
+    return out;
+  }, [items, z, sel]);
+  const zoomTo = (cl: { items: MapItem[] }) => {
+    Haptics.selectionAsync().catch(() => {});
+    const lats = cl.items.map((i) => i.venue.lat), lngs = cl.items.map((i) => i.venue.lng);
+    setCenter({ lat: (Math.min(...lats) + Math.max(...lats)) / 2, lng: (Math.min(...lngs) + Math.max(...lngs)) / 2 });
+    setZ((v) => Math.min(MAX_Z, v + 2));
+  };
   const selected = items.find((i) => i.venue.id === sel);
 
   return (
-    <View style={[s.wrap, style]} onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}>
+    <View
+      style={[s.wrap, style]}
+      onLayout={(e) => setSize({ w: e.nativeEvent.layout.width, h: e.nativeEvent.layout.height })}
+      {...(Platform.OS === 'web' ? ({ onWheel: (e: { deltaY: number }) => { if (Math.abs(e.deltaY) > 4) setZ((v) => Math.max(MIN_Z, Math.min(MAX_Z, v + (e.deltaY < 0 ? 1 : -1)))); } } as object) : {})}
+    >
       <View style={StyleSheet.absoluteFill} {...pan.panHandlers}>
         {tiles.map((t) => (
           <Image key={t.key} source={{ uri: t.url }} style={{ position: 'absolute', left: t.x, top: t.y, width: TILE, height: TILE }} />
@@ -116,15 +146,14 @@ export function TileMap({ items, onOpen, style, initialId }: { items: MapItem[];
         <View pointerEvents="none" style={[s.me, { left: me.x - left - 9, top: me.y - top - 9 }]}>
           <View style={s.meDot} />
         </View>
-        {items
-          .slice()
-          .sort((a, b) => b.venue.lat - a.venue.lat)
-          .map((it) => {
-            const p = project(it.venue.lat, it.venue.lng, z);
-            const x = p.x - left, y = p.y - top;
-            if (x < -60 || y < -80 || x > size.w + 60 || y > size.h + 30) return null;
-            return <Marker key={it.venue.id} item={it} x={x} y={y} active={sel === it.venue.id} label={z >= 14} onPress={() => focus(it.venue)} />;
-          })}
+        {clusters.map((cl) => {
+          const x = cl.x - left, y = cl.y - top;
+          if (x < -60 || y < -80 || x > size.w + 60 || y > size.h + 30) return null;
+          if (cl.items.length > 1)
+            return <Cluster key={cl.items[0].venue.id + cl.items.length} x={x} y={y} count={cl.items.length} onPress={() => zoomTo(cl)} />;
+          const it = cl.items[0];
+          return <Marker key={it.venue.id} item={it} x={x} y={y} active={sel === it.venue.id} label={z >= 14} onPress={() => focus(it.venue)} />;
+        })}
       </View>
 
       <View style={s.ctrls}>
@@ -133,12 +162,23 @@ export function TileMap({ items, onOpen, style, initialId }: { items: MapItem[];
         <Ctrl icon="scan-outline" onPress={fit} />
         <Ctrl icon="locate" onPress={() => { setCenter(userLocation); setZ(14); }} />
       </View>
-      <Pressable style={s.attr} onPress={() => Linking.openURL('https://www.openstreetmap.org/copyright')}>
-        <Text style={{ fontSize: 9, color: colors.textMuted }}>© OpenStreetMap · CARTO</Text>
-      </Pressable>
+      <View pointerEvents="none" style={s.attr}>
+        <Text style={{ fontSize: 9, color: colors.textMuted }}>{MAP_ATTR}</Text>
+      </View>
 
       {selected && <MapCard item={selected} onClose={() => setSel(null)} onOpen={() => onOpen(selected.venue.id)} />}
     </View>
+  );
+}
+
+function Cluster({ x, y, count, onPress }: { x: number; y: number; count: number; onPress: () => void }) {
+  const S = count > 9 ? 48 : 42;
+  return (
+    <Pressable onPress={onPress} hitSlop={6} style={{ position: 'absolute', left: x - S / 2, top: y - S / 2, zIndex: 5 }}>
+      <View style={[s.cluster, { width: S, height: S, borderRadius: S / 2 }]}>
+        <Text style={{ fontFamily: font.bold, fontSize: 15, color: colors.white }}>{count}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -150,7 +190,7 @@ function Marker({ item, x, y, active, label, onPress }: { item: MapItem; x: numb
   }, [active]);
   const photo = v.photos?.[0];
   const ring = item.state ? stateColor[item.state] : colors.primary;
-  const S = 46;
+  const S = 40;
   return (
     <Animated.View style={{ position: 'absolute', left: x - S / 2, top: y - S - 8, alignItems: 'center', zIndex: active ? 10 : 1, transform: [{ scale: sc.interpolate({ inputRange: [0, 1], outputRange: [1, 1.25] }) }] }}>
       <Pressable onPress={onPress} hitSlop={6} style={{ alignItems: 'center' }}>
@@ -186,6 +226,7 @@ function MapCard({ item, onClose, onOpen }: { item: MapItem; onClose: () => void
   }, [v.id]);
   const km = distanceKm(v.lat, v.lng);
   const photo = v.photos?.[0];
+  const nav = useNav();
   return (
     <Animated.View style={[s.card, { opacity: up, transform: [{ translateY: up.interpolate({ inputRange: [0, 1], outputRange: [40, 0] }) }] }]}>
       <Pressable onPress={onOpen}>
@@ -219,7 +260,7 @@ function MapCard({ item, onClose, onOpen }: { item: MapItem; onClose: () => void
           <Ionicons name="car-sport" size={16} color="#21201F" />
           <Text style={[s.ctaText, { color: '#21201F' }]}>Taksi</Text>
         </Pressable>
-        <Pressable onPress={() => openNavigator({ lat: v.lat, lng: v.lng, name: v.name })} style={[s.cta, { backgroundColor: colors.primarySoft }]}>
+        <Pressable onPress={() => nav.push({ name: 'route', venueId: v.id })} style={[s.cta, { backgroundColor: colors.primarySoft }]}>
           <Ionicons name="navigate" size={16} color={colors.primary} />
         </Pressable>
       </Row>
@@ -237,6 +278,7 @@ function Ctrl({ icon, onPress }: { icon: keyof typeof Ionicons.glyphMap; onPress
 
 const s = StyleSheet.create({
   wrap: { flex: 1, overflow: 'hidden', backgroundColor: '#F2EFE9', borderRadius: 18, ...(Platform.OS === 'web' ? ({ cursor: 'grab', userSelect: 'none' } as object) : {}) },
+  cluster: { backgroundColor: colors.primary, borderWidth: 3, borderColor: 'rgba(255,255,255,0.95)', alignItems: 'center', justifyContent: 'center', ...shadow, shadowOpacity: 0.28, elevation: 6 },
   pin: { backgroundColor: colors.white, borderWidth: 3, alignItems: 'center', justifyContent: 'center', ...shadow, shadowOpacity: 0.25, elevation: 5 },
   state: { position: 'absolute', right: -2, top: -2, width: 13, height: 13, borderRadius: 7, borderWidth: 2, borderColor: colors.white },
   tip: { width: 0, height: 0, borderLeftWidth: 7, borderRightWidth: 7, borderTopWidth: 9, borderLeftColor: 'transparent', borderRightColor: 'transparent', marginTop: -1 },
@@ -245,7 +287,7 @@ const s = StyleSheet.create({
   meDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: '#257DE0', borderWidth: 2, borderColor: colors.white },
   ctrls: { position: 'absolute', right: 10, top: 10, gap: 8 },
   ctrl: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', ...shadow, shadowOpacity: 0.15 },
-  attr: { position: 'absolute', left: 8, top: 8, backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 5, borderRadius: 4 },
+  attr: { position: 'absolute', left: 8, bottom: 4, backgroundColor: 'rgba(255,255,255,0.8)', paddingHorizontal: 5, borderRadius: 4 },
   card: { position: 'absolute', left: 10, right: 10, bottom: 10, backgroundColor: colors.white, borderRadius: radius.card + 4, padding: 12, ...shadow, shadowOpacity: 0.18, elevation: 8 },
   cardImg: { width: 76, height: 76, borderRadius: 12 },
   cta: { height: 44, borderRadius: 12, paddingHorizontal: 14, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },

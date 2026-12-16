@@ -366,7 +366,7 @@ export function BranchesScreen() {
           <Section title="Shartlar" />
           <Glass>
             <Row gap={8}>
-              <View style={s.term}><T v="caption">Komissiya (kredit)</T><T v="strong">{Math.round(venue.commission.credit * 100)}%</T></View>
+              <View style={s.term}><T v="caption">Komissiya (kirish)</T><T v="strong">{Math.round(venue.commission.credit * 100)}%</T></View>
               <View style={s.term}><T v="caption">Komissiya (karta)</T><T v="strong">{Math.round(venue.commission.card * 100)}%</T></View>
               <View style={s.term}><T v="caption">Tashrif limiti</T><T v="strong">{venue.monthlyLimit}/oy</T></View>
             </Row>

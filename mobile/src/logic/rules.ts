@@ -38,7 +38,7 @@ export function ago(iso: string) {
   return `${d.getDate()} ${MONTHS[d.getMonth()]}, ${hhmm(d)}`;
 }
 
-// ---------- TZ 9.1: Kredit birligi ----------
+// ---------- TZ 9.1: Kirish birligi ----------
 /** Cho'qqi vaqti: ish kunlari 10:00–13:00 va 17:00–20:00 (hamkor belgilaydi) */
 export function isPeak(d: Date) {
   const day = d.getDay();

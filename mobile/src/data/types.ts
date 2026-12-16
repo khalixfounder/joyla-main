@@ -136,7 +136,7 @@ export interface Duration {
   label: string;
 }
 
-/** 1Fit uslubidagi abonement: tarif × muddat. Kreditlar har 30 kunda yangilanadi. */
+/** 1Fit uslubidagi abonement: tarif × muddat. Kirishlar har 30 kunda yangilanadi. */
 export interface Abonement {
   id: string;
   tier: TierId;
@@ -156,7 +156,7 @@ export interface Abonement {
   nextTier?: TierId;
 }
 
-/** Kredit "lot"lari: har biri o'z muddati bilan. Sarf eng tez yonadigandan (TZ 9.3) */
+/** Kirish "lot"lari: har biri o'z muddati bilan. Sarf eng tez yonadigandan (TZ 9.3) */
 export interface CreditLot {
   id: string;
   amount: number;

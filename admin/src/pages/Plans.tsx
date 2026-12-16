@@ -54,10 +54,10 @@ export function Plans() {
       <PageHeader title="Tariflar va promo kodlar" />
 
       <Glass pad={0} style={{ overflow: 'hidden' }}>
-        <PanelHead title="Tariflar" sub="Oylik narx va har 30 kunda beriladigan kredit" />
+        <PanelHead title="Tariflar" sub="Oylik narx va har 30 kunda beriladigan kirish" />
         {p.data ? (
           <table className="t">
-            <thead><tr><th>Tarif</th><th>Oylik narx, so'm</th><th>Kredit / oy</th><th className="r">1 kredit narxi</th><th className="r">Sotilgan</th><th /></tr></thead>
+            <thead><tr><th>Tarif</th><th>Oylik narx, so'm</th><th>Kirish / oy</th><th className="r">1 kirish narxi</th><th className="r">Sotilgan</th><th /></tr></thead>
             <tbody>
               {p.data.tiers.map((t) => {
                 const d = draft[t.id];
@@ -67,7 +67,7 @@ export function Plans() {
                   <tr key={t.id}>
                     <td style={{ fontWeight: 600 }}>{t.name}</td>
                     <td><input className="input num" style={{ width: 150 }} inputMode="numeric" value={d?.monthPrice ?? t.monthPrice} onChange={(e) => setDraft({ ...draft, [t.id]: { monthPrice: e.target.value.replace(/\D/g, ''), credits: d?.credits ?? String(t.credits) } })} aria-label={`${t.name} narxi`} /></td>
-                    <td><input className="input num" style={{ width: 90 }} inputMode="numeric" value={d?.credits ?? t.credits} onChange={(e) => setDraft({ ...draft, [t.id]: { credits: e.target.value.replace(/\D/g, ''), monthPrice: d?.monthPrice ?? String(t.monthPrice) } })} aria-label={`${t.name} kreditlari`} /></td>
+                    <td><input className="input num" style={{ width: 90 }} inputMode="numeric" value={d?.credits ?? t.credits} onChange={(e) => setDraft({ ...draft, [t.id]: { credits: e.target.value.replace(/\D/g, ''), monthPrice: d?.monthPrice ?? String(t.monthPrice) } })} aria-label={`${t.name} kirishlari`} /></td>
                     <td className="r num">{cr ? som(price / cr) : '—'}</td>
                     <td className="r num">{fin.data?.byTier[t.id] ?? 0}</td>
                     <td className="r">{d && <Button small onClick={() => save(t)}>Saqlash</Button>}</td>

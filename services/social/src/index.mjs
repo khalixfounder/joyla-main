@@ -91,6 +91,24 @@ const db = store(dir, seed);
 const D = () => db.data;
 D().reports ||= [];
 D().reads ||= {};
+D().stories ||= [];
+// Demo storislar: hamjamiyat bo'sh ko'rinmasligi uchun (har ishga tushganda yangilanadi)
+{
+  const now = Date.now();
+  const demo = [
+    ['u_demo_dilnoza', 'Bugun Park filialida portfolio review 🎨 15:00 da kutaman!', '#B4236B'],
+    ['u_demo_jasur', 'Deep work rejimi: 4 soat, 0 notification 🔥', '#2B0059'],
+    ['u_demo_malika', 'IELTS speaking club — payshanba, 19:00. Joy bor! 🗣️', '#0E7C66'],
+  ];
+  D().stories = D().stories.filter((x) => !x.demo || +new Date(x.expiresAt) > now);
+  for (const [userId, text, bg] of demo) {
+    if (!D().profiles[userId] || D().stories.some((x) => x.demo && x.userId === userId)) continue;
+    const at = new Date(now - Math.floor(Math.random() * 5 + 1) * 3600e3);
+    D().stories.push({ id: uid('st_'), userId, text, bg, at: at.toISOString(), expiresAt: new Date(+at + 864e5).toISOString(), views: {}, likes: [], demo: true });
+  }
+  for (const c of D().chats) if (c.call) c.call = undefined;
+  db.save();
+}
 
 // ---------- Yordamchilar ----------
 const day = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent kuni
@@ -103,7 +121,8 @@ async function profileOf(userId, name) {
       const u = await call(env.AUTH_URL, `/internal/users/${userId}`, { timeout: 1500 }).catch(() => null);
       display = u?.name;
     }
-    let base = 'user' + userId.replace(/[^a-z0-9]/gi, '').slice(-5).toLowerCase();
+    const tr = String(display || '').toLowerCase().replace(/o'|oʻ/g, 'o').replace(/g'|gʻ/g, 'g').replace(/sh/g, 'sh').replace(/[^a-z0-9]/g, '').slice(0, 14);
+    let base = tr.length >= 3 && !/^(mijoz|joyla)/.test(tr) ? tr : 'user' + userId.replace(/[^a-z0-9]/gi, '').slice(-5).toLowerCase();
     while (Object.values(D().profiles).some((x) => x.username === base)) base += Math.floor(Math.random() * 10);
     p = D().profiles[userId] = { userId, username: base, name: display || 'Joyla foydalanuvchisi', bio: '', interests: [], stars: 0, followers: [], following: [], usernameSet: false, createdAt: nowIso() };
     db.save();
@@ -173,11 +192,61 @@ const chatView = (c, viewer) => {
     id: c.id, type: c.type, name: o ? o.name : c.name, emoji: c.emoji, color: c.color, description: c.description, interest: c.interest, official: !!c.official,
     peer: o, members: c.members.length, joined: c.members.includes(viewer), isAdmin: c.ownerId === viewer || c.admins?.includes(viewer),
     lastAt: c.lastAt, lastText: c.lastText, unread: c.members.includes(viewer) ? unread(c, viewer) : 0,
-    call: c.call && Date.now() - +new Date(c.call.startedAt) < 3 * 3600e3 ? c.call : null,
+    call: callView(c),
     activeGame: D().games.some((g) => g.chatId === c.id && +new Date(g.endsAt) > Date.now()),
   };
 };
 const msgView = (m) => ({ ...m, user: m.userId === 'system' ? null : brief(m.userId) });
+
+// ---------- Qo'ng'iroqlar (jonli holat xotirada; signal navbati) ----------
+const CALLS = new Map(); // chatId -> { peers: Map, queue: [], seq, emptySince }
+const ICE = [
+  { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302'] },
+  ...(process.env.TURN_URLS ? [{ urls: process.env.TURN_URLS.split(','), username: process.env.TURN_USER, credential: process.env.TURN_PASS }] : []),
+];
+const CALL_HTML = fs.readFileSync(path.join(dir, 'src', 'call.html'), 'utf8');
+const peerView = (x) => ({ peerId: x.peerId, userId: x.userId, name: x.name, username: x.username, avatar: x.avatar, audio: x.audio, video: x.video });
+const callView = (c) => {
+  if (!c.call) return null;
+  const live = CALLS.get(c.id);
+  return { ...c.call, participants: live ? live.peers.size : 0, people: live ? [...live.peers.values()].map((x) => ({ userId: x.userId, name: x.name, avatar: x.avatar })) : [] };
+};
+function dropPeer(c, live, peerId) {
+  live.peers.delete(peerId);
+  live.queue.push({ seq: ++live.seq, from: peerId, to: '*', type: 'leave', at: Date.now() });
+  if (!live.peers.size) live.emptySince = Date.now();
+}
+function endCall(c, how = 'ended') {
+  if (!c.call) return;
+  const min = Math.max(1, Math.round((Date.now() - +new Date(c.call.startedAt)) / 60000));
+  const live = CALLS.get(c.id);
+  if (live) live.queue.push({ seq: ++live.seq, from: 'system', to: '*', type: 'end', at: Date.now() });
+  CALLS.delete(c.id);
+  postSystem(c, how === 'missed' ? '📵 Javobsiz qo\'ng\'iroq' : `Qo'ng'iroq tugadi · ${min} daq`);
+  c.call = undefined;
+  db.save();
+}
+// Faol bo'lmagan ishtirokchilarni chiqarish va bo'sh qolgan qo'ng'iroqni yopish
+setInterval(() => {
+  for (const [chatId, live] of CALLS) {
+    const c = D().chats.find((x) => x.id === chatId);
+    if (!c) { CALLS.delete(chatId); continue; }
+    for (const [pid, x] of live.peers) if (Date.now() - x.lastSeen > 15000) dropPeer(c, live, pid);
+    if (!live.peers.size && live.emptySince && Date.now() - live.emptySince > (c.type === 'direct' ? 45000 : 90000)) endCall(c, c.type === 'direct' && live.seq === 0 ? 'missed' : 'ended');
+  }
+  for (const c of D().chats) if (c.call && !CALLS.has(c.id)) { c.call = undefined; db.save(); } // servis qayta ishga tushganda
+}, 5000).unref();
+
+const storyView = (x, viewer) => ({
+  id: x.id, userId: x.userId, image: x.image, text: x.text, bg: x.bg, at: x.at, expiresAt: x.expiresAt,
+  seen: x.userId === viewer || !!x.views[viewer], likes: x.likes.length, liked: x.likes.includes(viewer),
+  ...(x.userId === viewer ? { views: Object.keys(x.views).length } : {}),
+});
+const story = (id) => {
+  const x = D().stories.find((y) => y.id === id && !y.hidden);
+  if (!x) throw notFound('Storis topilmadi');
+  return x;
+};
 const postView = (p, viewer) => ({
   id: p.id, text: p.text, image: p.image, at: p.at, user: brief(p.userId), likes: p.likes.length, liked: p.likes.includes(viewer),
   comments: p.comments.map((c) => ({ ...c, user: brief(c.userId) })), mine: p.userId === viewer, chatId: p.chatId,
@@ -239,6 +308,11 @@ serve({
     ['GET', '/me', async (ctx) => {
       const u = requireUser(ctx, 'client');
       const p = await profileOf(u.sub, u.name);
+      // Ism ro'yxatdan o'tishdan keyin kiritiladi: hamjamiyatda o'zgartirilmagan bo'lsa, asosiy profildan olamiz
+      if (!p.nameCustom) {
+        const au = await call(env.AUTH_URL, `/internal/users/${u.sub}`, { timeout: 1500 }).catch(() => null);
+        if (au?.name && au.name !== p.name) { p.name = au.name; db.save(); }
+      }
       const coins = await call(env.PAYMENT_URL, `/internal/coins/${u.sub}`, { timeout: 1500 }).catch(() => ({ balance: 0 }));
       return { ...fullProfile(p, u.sub), coins: coins.balance, dailyClaimed: p.dailyClaim === day(), rules: RULES, levels: LEVELS };
     }],
@@ -253,7 +327,7 @@ serve({
         p.username = un;
         p.usernameSet = true;
       }
-      if (typeof b.name === 'string' && b.name.trim().length >= 2) p.name = b.name.trim().slice(0, 60);
+      if (typeof b.name === 'string' && b.name.trim().length >= 2 && b.name.trim() !== p.name) { p.name = b.name.trim().slice(0, 60); p.nameCustom = true; }
       if (typeof b.bio === 'string') p.bio = b.bio.trim().slice(0, 160);
       if (Array.isArray(b.interests)) p.interests = b.interests.filter((x) => INTERESTS.includes(x)).slice(0, 8);
       if (b.avatar === null) delete p.avatar;
@@ -466,27 +540,162 @@ serve({
       return msgView(m);
     }],
 
-    // --- Video chat (Jitsi xonasi; ishlab chiqishda o'z Jitsi serveri: VIDEO_BASE_URL) ---
+    // --- Video/audio qo'ng'iroq: ilova ichida (WebRTC). Signal shu servis orqali, media — to'g'ridan-to'g'ri ---
     ['POST', '/chats/:id/call', async (ctx) => {
       const u = requireUser(ctx, 'client');
       const p = await profileOf(u.sub, u.name);
+      if (p.blocked) throw forbidden('Hisobingiz hamjamiyatda cheklangan');
       const c = chat(ctx.params.id);
       member(c, u.sub);
-      const live = chatView(c, u.sub).call;
-      if (live) return live;
-      const room = `Joyla-${c.id.replace(/[^a-z0-9]/gi, '')}-${uid('').slice(0, 6)}`;
-      c.call = { room, url: `${VIDEO_BASE}/${room}`, startedBy: brief(u.sub), startedAt: nowIso(), video: ctx.body.video !== false };
-      postSystem(c, `📹 @${p.username} video chat boshladi — qo'shiling!`, 'call', { call: c.call });
+      if (c.call && CALLS.has(c.id)) return callView(c);
+      c.call = { id: uid('call_'), startedBy: brief(u.sub), startedAt: nowIso(), video: ctx.body.video !== false };
+      CALLS.set(c.id, { peers: new Map(), queue: [], seq: 0, emptySince: Date.now() });
+      postSystem(c, `${c.call.video ? '📹 Video' : '📞 Audio'} qo'ng'iroq: @${p.username} boshladi — qo'shiling!`, 'call', { call: { id: c.call.id, video: c.call.video } });
       award(u.sub, 3, 1, 'Video chat');
-      if (c.type === 'direct') for (const o of c.members) if (o !== u.sub) notifyUser(o, 'Video qo\'ng\'iroq', `@${p.username} sizni video chatga chaqiryapti`, { chatId: c.id });
+      if (c.type === 'direct') for (const o of c.members) if (o !== u.sub) notifyUser(o, c.call.video ? '📹 Video qo\'ng\'iroq' : '📞 Qo\'ng\'iroq', `@${p.username} sizga qo'ng'iroq qilyapti`, { chatId: c.id, call: true });
       db.save();
-      return c.call;
+      return callView(c);
     }],
     ['DELETE', '/chats/:id/call', (ctx) => {
       const u = requireUser(ctx, 'client');
       const c = chat(ctx.params.id);
       member(c, u.sub);
-      if (c.call) { c.call = undefined; postSystem(c, 'Video chat yakunlandi'); db.save(); }
+      endCall(c, c.type === 'direct' && CALLS.get(c.id)?.peers.size === 0 ? 'missed' : 'ended');
+      return { ok: true };
+    }],
+    ['GET', '/call/:chatId', ({ res }) => {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' });
+      res.end(CALL_HTML);
+      return undefined;
+    }],
+    ['POST', '/calls/:chatId/join', async (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const p = await profileOf(u.sub, u.name);
+      const c = chat(ctx.params.chatId);
+      member(c, u.sub);
+      const live = CALLS.get(c.id);
+      if (!c.call || !live) throw bad('Qo\'ng\'iroq tugagan', 'call_ended');
+      // Bir foydalanuvchi bitta qurilmadan: eski ulanishni yopamiz
+      for (const [pid, x] of live.peers) if (x.userId === u.sub) dropPeer(c, live, pid);
+      const peerId = uid('pe_');
+      live.peers.set(peerId, { peerId, userId: u.sub, name: p.name, username: p.username, avatar: p.avatar, lastSeen: Date.now(), audio: true, video: c.call.video, joinedAt: nowIso() });
+      live.emptySince = 0;
+      return { peerId, call: callView(c), seq: live.seq, ice: ICE, peers: [...live.peers.values()].filter((x) => x.peerId !== peerId).map(peerView) };
+    }],
+    ['GET', '/calls/:chatId/poll', (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const c = chat(ctx.params.chatId);
+      const live = CALLS.get(c.id);
+      if (!live || !c.call) return { ended: true, peers: [], signals: [] };
+      const me = live.peers.get(ctx.query.peer);
+      if (!me || me.userId !== u.sub) return { ended: false, gone: true, peers: [], signals: [] };
+      me.lastSeen = Date.now();
+      const since = Number(ctx.query.since) || 0;
+      const signals = live.queue.filter((x) => x.seq > since && (x.to === me.peerId || (x.to === '*' && x.from !== me.peerId)));
+      return { ended: false, seq: live.seq, peers: [...live.peers.values()].filter((x) => x.peerId !== me.peerId).map(peerView), signals, call: callView(c) };
+    }],
+    ['POST', '/calls/:chatId/signal', (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const c = chat(ctx.params.chatId);
+      const live = CALLS.get(c.id);
+      const me = live?.peers.get(ctx.body.peer);
+      if (!live || !me || me.userId !== u.sub) throw bad('Qo\'ng\'iroqda emassiz', 'not_in_call');
+      const { to, type, data } = ctx.body;
+      if (!['offer', 'answer', 'ice', 'state'].includes(type)) throw bad('Signal turi noto\'g\'ri');
+      if (type === 'state') { me.audio = !!data?.audio; me.video = !!data?.video; }
+      live.queue.push({ seq: ++live.seq, from: me.peerId, to: to || '*', type, data, at: Date.now() });
+      if (live.queue.length > 600) live.queue.splice(0, live.queue.length - 600);
+      return { ok: true, seq: live.seq };
+    }],
+    ['POST', '/calls/:chatId/leave', (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const c = chat(ctx.params.chatId);
+      const live = CALLS.get(c.id);
+      const me = live?.peers.get(ctx.body.peer);
+      if (live && me && me.userId === u.sub) dropPeer(c, live, me.peerId);
+      return { ok: true };
+    }],
+
+    // --- Storislar (24 soat, Telegram uslubi) ---
+    ['GET', '/stories', (ctx) => {
+      const u = requireUser(ctx);
+      const me = P(u.sub);
+      const now = Date.now();
+      const live = D().stories.filter((x) => +new Date(x.expiresAt) > now && !x.hidden && !P(x.userId)?.blocked);
+      const byUser = new Map();
+      for (const x of live) (byUser.get(x.userId) || byUser.set(x.userId, []).get(x.userId)).push(x);
+      const rank = (id) => (id === u.sub ? 0 : me?.following.includes(id) ? 1 : 2);
+      return [...byUser.entries()].map(([userId, items]) => {
+        items.sort((a, b) => a.at.localeCompare(b.at));
+        const views = items.map((x) => storyView(x, u.sub));
+        return { user: brief(userId), items: views, allSeen: views.every((x) => x.seen), lastAt: items.at(-1).at, mine: userId === u.sub };
+      }).sort((a, b) => rank(a.user.userId) - rank(b.user.userId) || Number(a.allSeen) - Number(b.allSeen) || b.lastAt.localeCompare(a.lastAt));
+    }],
+    ['POST', '/stories', async (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const me = await profileOf(u.sub, u.name);
+      if (me.blocked) throw forbidden('Hisobingiz hamjamiyatda cheklangan');
+      const text = String(ctx.body.text || '').trim().slice(0, 300);
+      if (!ctx.body.image && text.length < 1) throw bad('Rasm yoki matn qo\'shing');
+      const mineToday = D().stories.filter((x) => x.userId === u.sub && Date.now() - +new Date(x.at) < 864e5).length;
+      if (mineToday >= 30) throw bad('Kuniga ko\'pi bilan 30 ta storis');
+      const bg = /^#[0-9a-f]{6}$/i.test(ctx.body.bg) ? ctx.body.bg : '#7C2086';
+      const x = { id: uid('st_'), userId: u.sub, image: ctx.body.image ? saveImage(ctx.body.image, 'story') : undefined, text, bg, at: nowIso(), expiresAt: new Date(Date.now() + 864e5).toISOString(), views: {}, likes: [] };
+      D().stories.push(x);
+      const r = award(u.sub, 3, 2, 'Storis');
+      db.save();
+      return created({ ...storyView(x, u.sub), award: r });
+    }],
+    ['POST', '/stories/:id/view', (ctx) => {
+      const u = requireUser(ctx);
+      const x = story(ctx.params.id);
+      if (x.userId !== u.sub && !x.views[u.sub]) { x.views[u.sub] = nowIso(); db.save(); }
+      return { ok: true };
+    }],
+    ['POST', '/stories/:id/like', async (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const me = await profileOf(u.sub, u.name);
+      const x = story(ctx.params.id);
+      const i = x.likes.indexOf(u.sub);
+      if (i >= 0) x.likes.splice(i, 1);
+      else {
+        x.likes.push(u.sub);
+        if (x.userId !== u.sub) { notifyUser(x.userId, '❤️ Storis', `@${me.username} storisingizni yoqtirdi`); award(x.userId, 1, 0, 'Storis like'); }
+      }
+      db.save();
+      return storyView(x, u.sub);
+    }],
+    ['POST', '/stories/:id/reply', async (ctx) => {
+      const u = requireUser(ctx, 'client');
+      const me = await profileOf(u.sub, u.name);
+      if (me.blocked) throw forbidden('Hisobingiz hamjamiyatda cheklangan');
+      const x = story(ctx.params.id);
+      const text = String(ctx.body.text || '').trim().slice(0, 1000);
+      if (!text) throw bad('Javob bo\'sh');
+      if (x.userId === u.sub) throw bad('O\'z storisingizga javob yozib bo\'lmaydi');
+      let c = D().chats.find((y) => y.type === 'direct' && y.members.includes(u.sub) && y.members.includes(x.userId));
+      if (!c) { c = { id: uid('dm_'), type: 'direct', members: [u.sub, x.userId], ownerId: u.sub, admins: [], createdAt: nowIso(), lastAt: nowIso() }; D().chats.push(c); }
+      const m = { id: uid('m_'), chatId: c.id, userId: u.sub, text, kind: 'text', reactions: {}, story: { id: x.id, image: x.image, text: x.text.slice(0, 80), bg: x.bg }, at: nowIso() };
+      D().messages.push(m);
+      c.lastAt = m.at;
+      c.lastText = `↪︎ Storisga javob: ${text}`.slice(0, 90);
+      (D().reads[c.id] ||= {})[u.sub] = m.at;
+      notifyUser(x.userId, `@${me.username}`, `Storisingizga javob: ${text.slice(0, 60)}`, { chatId: c.id });
+      db.save();
+      return created({ chatId: c.id });
+    }],
+    ['GET', '/stories/:id/viewers', (ctx) => {
+      const u = requireUser(ctx);
+      const x = story(ctx.params.id);
+      if (x.userId !== u.sub && u.role !== 'admin') throw forbidden();
+      return Object.entries(x.views).sort((a, b) => b[1].localeCompare(a[1])).map(([id, at]) => ({ ...brief(id), at, liked: x.likes.includes(id) }));
+    }],
+    ['DELETE', '/stories/:id', (ctx) => {
+      const u = requireUser(ctx);
+      const x = story(ctx.params.id);
+      if (x.userId !== u.sub && u.role !== 'admin') throw forbidden();
+      x.hidden = true;
+      db.save();
       return { ok: true };
     }],
 

@@ -32,6 +32,9 @@ import { ReviewsScreen, VenueScreen } from './src/screens/VenueScreen';
 import { AppProvider, useApp } from './src/store/AppStore';
 import { SocialProvider, useSocial } from './src/store/Social';
 import { ChatRoomScreen, CoinsScreen, CommunityScreen, UserScreen } from './src/screens/CommunityScreens';
+import { CallScreen } from './src/screens/CallScreen';
+import { RouteScreen } from './src/screens/RouteScreen';
+import { IncomingCall } from './src/components/IncomingCall';
 import { FaceScreen } from './src/screens/FaceScreen';
 import { NavProvider, Tab, useNav } from './src/store/Nav';
 import { colors, font } from './src/theme';
@@ -163,6 +166,10 @@ function Router() {
       return <UserScreen id={r.id} />;
     case 'coins':
       return <CoinsScreen />;
+    case 'call':
+      return <CallScreen chatId={r.chatId} video={r.video} title={r.title} />;
+    case 'route':
+      return <RouteScreen venueId={r.venueId} />;
     default: {
       const upcoming = bookings.filter((b) => !b.guest && ['hold', 'pending', 'confirmed', 'checked_in'].includes(b.status)).length;
       return (
@@ -211,6 +218,7 @@ export default function App() {
           <SocialProvider>
             <NavProvider>
               <Router />
+              <IncomingCall />
             </NavProvider>
           </SocialProvider>
         </AppProvider>

@@ -59,7 +59,7 @@ export interface Booking {
   status: 'hold' | 'pending' | 'confirmed' | 'checked_in' | 'completed' | 'no_show' | 'cancelled' | 'rejected' | 'expired';
   payment: 'credit' | 'card' | 'coins'; credits: number; amount: number; coins?: number; pendingUntil?: string; rejectReason?: string; arrivedAt?: string; face?: { status: string; method?: string };
 }
-export const payLabel = (b: Booking) => (b.payment === 'credit' ? `${b.credits} kredit` : b.payment === 'coins' ? `${b.coins} coin` : som(b.amount));
+export const payLabel = (b: Booking) => (b.payment === 'credit' ? `${b.credits} kirish` : b.payment === 'coins' ? `${b.coins} coin` : som(b.amount));
 export interface Block { id: string; roomId: string; start: string; end: string; reason: string; late?: boolean }
 export interface Application { company: string; venueName: string; kind: string; district: string; address: string; hours?: string; seats?: number; submittedAt: string }
 export interface User { id: string; name: string; phone: string; venueIds: string[]; status?: 'active' | 'draft' | 'pending' | 'rejected' | 'blocked'; application?: Application; reviewNote?: string }

@@ -65,16 +65,16 @@ const T = me.token;
 // 2. Tariflar
 title('Tarifni tanlash');
 const plans = await req('GET', '/payment/plans');
-for (const t of plans.tiers) say(`${t.id.padEnd(9)} ${String(t.credits).padStart(2)} kredit / oy   ${som(t.monthPrice)}`);
+for (const t of plans.tiers) say(`${t.id.padEnd(9)} ${String(t.credits).padStart(2)} kirish / oy   ${som(t.monthPrice)}`);
 const tier = plans.tiers.find((t) => t.id === 'pro');
-say(`Tanlandi: ${C.b(tier.id.toUpperCase())} — ${tier.credits} kredit, hamma joylarda amal qiladi`);
+say(`Tanlandi: ${C.b(tier.id.toUpperCase())} — ${tier.credits} kirish, hamma joylarda amal qiladi`);
 
 // 3. To'lov
 title("To'lov (Click → SMS tasdiq)");
 const { tx, done } = await buy(T, 'pro');
 say(`Tranzaksiya ${tx.id}: ${som(tx.amount)} → ${done.status === 'success' ? C.g('to\'landi') : C.r(done.status)}`);
 let w = await req('GET', '/payment/wallet/my', null, T);
-say(`Abonement faol: ${C.b(w.balance + ' kredit')}, ${w.abonement.periodEnd.slice(0, 10)} gacha`);
+say(`Abonement faol: ${C.b(w.balance + ' kirish')}, ${w.abonement.periodEnd.slice(0, 10)} gacha`);
 
 // 4. Joylar katalogi
 title("Barcha joylar (coworking, kutubxona, kafe) — narx va chegirmalar");
@@ -100,7 +100,7 @@ say(`${rows.length} ta xona tekshirildi → ${C.g(rows.length - busyRows.length 
 for (const x of busyRows) say(C.r(`✗ ${x.v.name} · ${x.r.name} — boshqa mijoz bron qilgan, ro'yxatdan chiqarildi`));
 const pick = rows.filter((x) => !x.taken).sort((a, b) => (b.v.discount || 0) - (a.v.discount || 0))[0]; // eng katta chegirmali bo'sh xona
 const quotes = await Promise.all(rows.filter((x) => !x.taken).slice(0, 5).map(async (x) => ({ x, q: await req('GET', `/booking/quote?roomId=${x.r.id}&start=${START.toISOString()}&hours=${HOURS}`) })));
-for (const { x, q } of quotes) say(C.g(`✓ ${x.v.name} · ${x.r.name}`) + `  ${q.discount ? C.d(q.fullCredits + '→') : ''}${q.credits} kredit${q.discount ? C.y(` (−${q.discount}%)`) : ''}`);
+for (const { x, q } of quotes) say(C.g(`✓ ${x.v.name} · ${x.r.name}`) + `  ${q.discount ? C.d(q.fullCredits + '→') : ''}${q.credits} kirish${q.discount ? C.y(` (−${q.discount}%)`) : ''}`);
 
 // 6. Bron
 title(`Bron: ${pick.v.name} · ${pick.r.name}`);
@@ -111,9 +111,9 @@ try {
 }
 const b = await req('POST', '/booking/bookings', { roomId: pick.r.id, start: START.toISOString(), hours: HOURS, payment: 'credit' }, T);
 say(`Bron #${b.number}: ${C.g(b.status === 'confirmed' ? 'DARHOL TASDIQLANDI' : b.status)} — hamkor aralashuvisiz`);
-say(`Narx: ${b.discount ? C.d(b.fullCredits + ' kredit → ') : ''}${C.b(b.credits + ' kredit')}${b.discount ? C.y(` (Joyla chegirmasi −${b.discount}%)`) : ''}`);
+say(`Narx: ${b.discount ? C.d(b.fullCredits + ' kirish → ') : ''}${C.b(b.credits + ' kirish')}${b.discount ? C.y(` (Joyla chegirmasi −${b.discount}%)`) : ''}`);
 w = await req('GET', '/payment/wallet/my', null, T);
-say(`Qolgan balans: ${C.b(w.balance + ' kredit')}`);
+say(`Qolgan balans: ${C.b(w.balance + ' kirish')}`);
 
 // 7. QR
 title('Kirish: dinamik QR (30 soniyada yangilanadi)');

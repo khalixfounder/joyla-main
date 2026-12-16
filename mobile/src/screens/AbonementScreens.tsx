@@ -70,7 +70,7 @@ export function AbonementScreen() {
         </T>
         <Row style={{ marginTop: space(2), justifyContent: 'space-between', alignItems: 'flex-end' }}>
           <View>
-            <T style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontFamily: font.medium }}>Kredit</T>
+            <T style={{ color: 'rgba(255,255,255,0.7)', fontSize: 12, fontFamily: font.medium }}>Kirish</T>
             <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 40, lineHeight: 44 }}>{balance}</T>
           </View>
           <View style={{ alignItems: 'flex-end' }}>
@@ -84,7 +84,7 @@ export function AbonementScreen() {
         <T style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 8, fontFamily: font.regular }}>
           {frozen
             ? `Muzlatilgan: ${dateLabel(new Date(a.frozenUntil!))} gacha. Bron qilib bo'lmaydi.`
-            : `Keyingi +${tierById(a.nextTier ?? a.tier).credits} kredit: ${dateLabel(new Date(a.periodEnd))}${exp ? ` · ${exp.amount} kr ${dateLabel(new Date(exp.at))} da yonadi` : ''}`}
+            : `Keyingi +${tierById(a.nextTier ?? a.tier).credits} kirish: ${dateLabel(new Date(a.periodEnd))}${exp ? ` · ${exp.amount} kirish ${dateLabel(new Date(exp.at))} da yonadi` : ''}`}
         </T>
       </View>
       </Rise>
@@ -177,9 +177,9 @@ export function AbonementScreen() {
       </Card>
 
       <Card style={{ marginTop: space(2), padding: 0 }}>
-        <ListItem icon="wallet-outline" label="Kredit tarixi va muddatlari" onPress={() => nav.push({ name: 'credits' })} />
+        <ListItem icon="wallet-outline" label="Kirish tarixi va muddatlari" onPress={() => nav.push({ name: 'credits' })} />
         <ListItem icon="receipt-outline" label="To'lovlar tarixi" onPress={() => nav.push({ name: 'payments' })} />
-        <ListItem icon="information-circle-outline" label="Kredit nimaga teng" onPress={() => nav.push({ name: 'how' })} />
+        <ListItem icon="information-circle-outline" label="Kirish nimaga teng" onPress={() => nav.push({ name: 'how' })} />
         <View style={{ paddingHorizontal: space(2) }}>
           <ToggleRow
             label="Avtomatik yangilash"
@@ -202,7 +202,7 @@ export function AbonementScreen() {
           kind="ghost"
           style={{ marginTop: space(2) }}
           onPress={() =>
-            Alert.alert('Abonementni qaytarish', 'Kredit ishlatilmagan bo\'lsa, pul to\'liq qaytariladi (5 ish kuni).', [
+            Alert.alert('Abonementni qaytarish', 'Kirish ishlatilmagan bo\'lsa, pul to\'liq qaytariladi (5 ish kuni).', [
               { text: 'Yo\'q', style: 'cancel' },
               {
                 text: 'Qaytarish',
@@ -241,7 +241,7 @@ export function AbonementScreen() {
             >
               <View style={{ flex: 1 }}>
                 <T v="bodyStrong">
-                  {t.name} · {t.credits} kredit/oy
+                  {t.name} · {t.credits} kirish/oy
                 </T>
                 <T v="caption">{cur ? 'Joriy tarif' : up ? 'Darhol, farq pro-rata' : 'Keyingi davrdan'}</T>
               </View>
@@ -250,7 +250,7 @@ export function AbonementScreen() {
           );
         })}
       </Sheet>
-      <PayOtpSheet tx={upTx} onClose={() => setUpTx(null)} onDone={() => { setUpTx(null); Alert.alert('Tarif oshirildi', 'Qo\'shimcha kreditlar hisobingizda.'); }} />
+      <PayOtpSheet tx={upTx} onClose={() => setUpTx(null)} onDone={() => { setUpTx(null); Alert.alert('Tarif oshirildi', 'Qo\'shimcha kirishlar hisobingizda.'); }} />
     </Screen>
   );
 }
@@ -279,11 +279,11 @@ function PlansIntro({ expired }: { expired: boolean }) {
       {expired && (
         <Card style={{ marginTop: space(2), backgroundColor: colors.fewSoft, shadowOpacity: 0 }}>
           <T v="smallStrong">Abonement muddati tugagan</T>
-          <T v="caption">Yangisini oling — qolgan kreditlar muddati bo'yicha amal qiladi.</T>
+          <T v="caption">Yangisini oling — qolgan kirishlar muddati bo'yicha amal qiladi.</T>
         </Card>
       )}
       <T v="small" style={{ marginTop: 4 }}>
-        Bitta abonement bilan barcha hamkor coworking'larga. Har 30 kunda yangi kreditlar.
+        Bitta abonement bilan barcha hamkor coworking'larga. Har 30 kunda yangi kirishlar.
       </T>
       <View style={{ gap: space(1.5), marginTop: space(2) }}>
         {tiers.map((t) => {
@@ -296,7 +296,7 @@ function PlansIntro({ expired }: { expired: boolean }) {
                   {t.id === 'pro' && <Badge label="Ommabop" color={colors.primaryDark} bg={colors.accent} />}
                 </Row>
                 <T v="bodyStrong" style={{ color: colors.primary }}>
-                  {t.credits} kredit/oy
+                  {t.credits} kirish/oy
                 </T>
               </Row>
               <T v="small" style={{ marginTop: 4 }}>
@@ -323,7 +323,7 @@ function PlansIntro({ expired }: { expired: boolean }) {
             ['snow-outline', 'Muzlatish', '3 oydan boshlab: kasal bo\'lsangiz yoki safarda — kunlar yonmaydi.'],
             ['gift-outline', 'Mehmon tashrifi', 'Do\'stingizga bepul 1 kunlik hot desk sovg\'a qiling.'],
             ['card-outline', 'Bo\'lib to\'lash', '3, 6, 12 oylik abonementni oyma-oy to\'lash.'],
-            ['return-down-back-outline', '14 kun kafolat', 'Kredit ishlatmagan bo\'lsangiz — pul to\'liq qaytadi.'],
+            ['return-down-back-outline', '14 kun kafolat', 'Kirish ishlatmagan bo\'lsangiz — pul to\'liq qaytadi.'],
           ] as [IconName, string, string][]
         ).map(([icon, title, text]) => (
           <Row key={title} style={{ alignItems: 'flex-start' }} gap={12}>
@@ -378,7 +378,7 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
   };
   const paid = () => {
     setTx(null);
-    Alert.alert('Abonement faollashdi 🎉', `${t.credits} kredit hisobingizda. Har 30 kunda yangilanadi.`, [{ text: 'Joy topish', onPress: () => nav.goTab('search', {}) }]);
+    Alert.alert('Abonement faollashdi 🎉', `${t.credits} kirish hisobingizda. Har 30 kunda yangilanadi.`, [{ text: 'Joy topish', onPress: () => nav.goTab('search', {}) }]);
     nav.goTab('abonement');
   };
 
@@ -408,7 +408,7 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
             <Ionicons name={tier === x.id ? 'radio-button-on' : 'radio-button-off'} size={20} color={tier === x.id ? colors.white : colors.busy} />
             <View style={{ flex: 1, marginLeft: 10 }}>
               <T v="bodyStrong" style={{ color: tier === x.id ? colors.white : colors.text }}>
-                {x.name} · {x.credits} kredit/oy
+                {x.name} · {x.credits} kirish/oy
               </T>
               <T v="caption" style={{ color: tier === x.id ? 'rgba(255,255,255,0.8)' : colors.textMuted }}>
                 {x.perks[0]}
@@ -445,11 +445,11 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
       </View>
 
       <Card style={{ marginTop: space(2), gap: 8 }}>
-        <Perk ok icon="wallet-outline" text={`${t.credits * months} kredit jami (${t.credits} har 30 kunda) · ${som(p.perCredit)}/kredit`} />
+        <Perk ok icon="wallet-outline" text={`${t.credits * months} kirish jami (${t.credits} har 30 kunda) · ${som(p.perCredit)}/kirish`} />
         <Perk ok={d.freezeDays > 0} icon="snow-outline" text={d.freezeDays ? `${d.freezeDays} kun muzlatish` : 'Muzlatish yo\'q (3 oydan)'} />
         <Perk ok={d.guestPasses > 0} icon="gift-outline" text={d.guestPasses ? `${d.guestPasses} ta mehmon tashrifi` : 'Mehmon tashrifi yo\'q (3 oydan)'} />
         <Perk ok={d.installment} icon="card-outline" text={d.installment ? 'Bo\'lib to\'lash mumkin' : 'Faqat to\'liq to\'lov'} />
-        <Perk ok icon="return-down-back-outline" text="14 kun ichida to'liq qaytarish (kredit ishlatilmagan bo'lsa)" />
+        <Perk ok icon="return-down-back-outline" text="14 kun ichida to'liq qaytarish (kirish ishlatilmagan bo'lsa)" />
         {p.full !== p.total && (
           <>
             <Divider />
@@ -544,7 +544,7 @@ export function BuyScreen({ tier: initialTier }: { tier?: string }) {
         </T>
       )}
       <T v="caption" style={{ marginTop: space(2) }}>
-        To'lov bilan siz ommaviy oferta va kredit qoidalariga rozilik bildirasiz. Obuna avtomatik yangilanadi, 3 kun oldin xabar beramiz.
+        To'lov bilan siz ommaviy oferta va kirish qoidalariga rozilik bildirasiz. Obuna avtomatik yangilanadi, 3 kun oldin xabar beramiz.
       </T>
       <PayOtpSheet tx={tx} onClose={() => setTx(null)} onDone={paid} />
     </Screen>
@@ -630,7 +630,7 @@ export function FreezeScreen() {
       )}
       <Card style={{ marginTop: space(2), gap: 8 }}>
         <Perk ok icon="calendar-outline" text={`Abonement tugashi: ${dateLabel(new Date(a.end))} → ${dateLabel(newEnd)}`} />
-        <Perk ok icon="wallet-outline" text="Kreditlar ham shuncha kunga uzayadi, yonmaydi" />
+        <Perk ok icon="wallet-outline" text="Kirishlar ham shuncha kunga uzayadi, yonmaydi" />
         <Perk ok icon="lock-closed-outline" text="Muzlatish davrida bron qilib bo'lmaydi" />
         <Perk ok icon="flash-outline" text={`Erta faollashtirish mumkin — kamida ${MIN_FREEZE_DAYS} kun hisoblanadi`} />
       </Card>
@@ -687,34 +687,34 @@ export function GuestScreen() {
   );
 }
 
-// ================================================================ Kredit balansi (ekran 18)
+// ================================================================ Kirish balansi (ekran 18)
 export function CreditsScreen() {
   const { balance, lots, ledger } = useApp();
   const t = nowMs();
   const live = lots.filter((l) => l.remaining > 0 && +new Date(l.expiresAt) > t).sort((a, b) => +new Date(a.expiresAt) - +new Date(b.expiresAt));
   return (
-    <Screen header={<Header title="Kreditlar" />}>
+    <Screen header={<Header title="Kirishlar" />}>
       <Card style={{ alignItems: 'center' }}>
         <T v="caption">Joriy balans</T>
         <T style={{ fontFamily: font.bold, fontSize: 44, color: colors.primary }}>{balance}</T>
-        <T v="small">kredit</T>
+        <T v="small">kirish</T>
       </Card>
       <SectionTitle title="Amal qilish muddati" />
       <Card>
         {live.length === 0 ? (
-          <T v="small">Faol kredit yo'q</T>
+          <T v="small">Faol kirish yo'q</T>
         ) : (
           live.map((l) => (
             <Row key={l.id} style={{ paddingVertical: 6, justifyContent: 'space-between' }}>
               <T v="small" style={{ color: colors.text }}>
-                {l.remaining} kredit · {l.source === 'period' ? 'davr' : l.source === 'upgrade' ? 'upgrade' : l.source === 'refund' ? 'qaytarilgan' : 'bonus'}
+                {l.remaining} kirish · {l.source === 'period' ? 'davr' : l.source === 'upgrade' ? 'upgrade' : l.source === 'refund' ? 'qaytarilgan' : 'bonus'}
               </T>
               <T v="smallStrong">{dateLabel(new Date(l.expiresAt))} gacha</T>
             </Row>
           ))
         )}
         <T v="caption" style={{ marginTop: 6 }}>
-          Sarf eng tez yonadigan kreditdan boshlanadi. Davr tugagach qoldiq yana 30 kun amal qiladi.
+          Sarf eng tez yonadigan kirishdan boshlanadi. Davr tugagach qoldiq yana 30 kun amal qiladi.
         </T>
       </Card>
       <SectionTitle title="Tarix" />
@@ -763,7 +763,7 @@ export function HowScreen() {
       <Card style={{ gap: 12 }}>
         {(
           [
-            ['card-outline', 'Abonement', 'Tarif (Start/Pro/Business) va muddat (1–12 oy). Har 30 kunda kreditlar yangilanadi.'],
+            ['card-outline', 'Abonement', 'Tarif (Start/Pro/Business) va muddat (1–12 oy). Har 30 kunda kirishlar yangilanadi.'],
             ['search-outline', 'Joy va vaqt', 'Bo\'sh joy hamkor tasdiqlagan ma\'lumot bo\'yicha ko\'rsatiladi. Bron 2 soat oldin, 90 kungacha.'],
             ['qr-code-outline', 'Kirish', 'Dinamik QR (30 soniyada yangilanadi). Kechikish 15 daqiqagacha.'],
             ['star-outline', 'Baho', 'Har bron so\'ng 3 savol: sifat, tozalik, internet.'],
@@ -783,7 +783,7 @@ export function HowScreen() {
         ))}
       </Card>
 
-      <SectionTitle title="Kredit nimaga teng" />
+      <SectionTitle title="Kirish nimaga teng" />
       <Card style={{ padding: 0 }}>
         <Row style={[s.tr, { backgroundColor: colors.primarySoft, borderTopWidth: 0 }]}>
           <T v="caption" style={{ flex: 1, color: colors.text }}>
@@ -822,7 +822,7 @@ export function HowScreen() {
               {c.label} oldin
             </T>
             <T v="smallStrong">
-              kredit {c.creditPct}% · pul {c.moneyPct}%
+              kirish {c.creditPct}% · pul {c.moneyPct}%
             </T>
           </Row>
         ))}

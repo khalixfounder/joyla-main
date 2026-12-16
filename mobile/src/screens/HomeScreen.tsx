@@ -155,7 +155,7 @@ export function HomeScreen() {
           <Ionicons name="information-circle-outline" size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <T v="bodyStrong">Joyla qanday ishlaydi</T>
-            <T v="caption">Kreditlar, cho'qqi vaqti, bekor qilish qoidalari</T>
+            <T v="caption">Kirishlar, cho'qqi vaqti, bekor qilish qoidalari</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.primary} />
         </Row>
@@ -198,13 +198,13 @@ function AbonementCard() {
       </Row>
       <Row gap={6} style={{ marginTop: 6, alignItems: 'flex-end' }}>
         <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 38, lineHeight: 42 }}>{balance}</T>
-        <T style={{ color: colors.white, fontFamily: font.medium, marginBottom: 6 }}>kredit</T>
+        <T style={{ color: colors.white, fontFamily: font.medium, marginBottom: 6 }}>kirish</T>
       </Row>
       <View style={{ marginTop: 10 }}>
         <Progress value={periodFrac} color={colors.accent} height={6} />
       </View>
       <T style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 8, fontFamily: font.regular }}>
-        {frozen ? `Muzlatilgan: ${dateLabel(new Date(a.frozenUntil!))} gacha` : `+${tier.credits} kredit ${dateLabel(new Date(a.periodEnd))} da`}
+        {frozen ? `Muzlatilgan: ${dateLabel(new Date(a.frozenUntil!))} gacha` : `+${tier.credits} kirish ${dateLabel(new Date(a.periodEnd))} da`}
       </T>
     </Pressable>
   );

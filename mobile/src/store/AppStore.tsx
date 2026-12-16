@@ -27,7 +27,7 @@ import { HOUR, now, nowMs } from '../logic/clock';
 import { dayLabel, hhmm, Occupancy } from '../logic/rules';
 import { syncBookingReminders } from '../logic/reminders';
 
-// Arxitektura: pul, kredit, bron va QR — faqat serverda (payment / booking servislari).
+// Arxitektura: pul, kirish, bron va QR — faqat serverda (payment / booking servislari).
 // Ilova ularning keshini saqlaydi va UI sozlamalarini (sevimlilar, chat, sharhlar) lokal tutadi.
 
 export interface State {
@@ -448,7 +448,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const reply = low.includes('bekor')
         ? 'Bronni "Bronlar" bo\'limidan bekor qilasiz. Qaytarish summasi vaqtga bog\'liq. Qaysi bron haqida gap ketyapti? Raqamini yozing.'
         : low.includes('joy') || low.includes('kel') || low.includes('band')
-          ? 'Uzr! Hamkor menejeri bilan bog\'lanyapman. 60 daqiqada yaqin muqobil joy topamiz yoki kredit to\'liq qaytariladi.'
+          ? 'Uzr! Hamkor menejeri bilan bog\'lanyapman. 60 daqiqada yaqin muqobil joy topamiz yoki kirish to\'liq qaytariladi.'
           : low.includes('to\'lov') || low.includes('pul') || low.includes('karta')
             ? 'To\'lov ma\'lumotini tekshiryapman. Pul qaytarilishi 5 ish kunigacha davom etadi.'
             : 'Salom! Men Joyla operatoriman. Qanday yordam bera olaman?';
@@ -504,7 +504,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 
-/** Lokal eslatmalar (24 soat va 2 soat oldin) va "kredit kam" xabari — server ma'lumotiga tegmaydi */
+/** Lokal eslatmalar (24 soat va 2 soat oldin) va "kirish kam" xabari — server ma'lumotiga tegmaydi */
 function reminders(s: State): State {
   const t = nowMs();
   const reminded = { ...(s.flags.reminded ?? {}) };
@@ -528,7 +528,7 @@ function reminders(s: State): State {
   const bal = lotBalance(s.lots, t);
   if (s.abonement && isActive(s.abonement, t) && bal <= 5 && bal > 0 && s.flags.lowNotice !== s.abonement.periodStart) {
     flags = { ...flags, lowNotice: s.abonement.periodStart };
-    add.push({ id: `l_low_${s.abonement.periodStart}`, kind: 'credit', title: `${bal} kredit qoldi`, body: 'Tarifni oshirish mumkin — farq qolgan kunlar bo\'yicha hisoblanadi.', at: new Date(t).toISOString(), read: false });
+    add.push({ id: `l_low_${s.abonement.periodStart}`, kind: 'credit', title: `${bal} kirish qoldi`, body: 'Tarifni oshirish mumkin — farq qolgan kunlar bo\'yicha hisoblanadi.', at: new Date(t).toISOString(), read: false });
   }
   return add.length ? { ...s, flags, notices: [...add, ...s.notices] } : { ...s, flags };
 }

@@ -14,7 +14,7 @@ const offSom = (n: number, d: number) => Math.round((n * (100 - d)) / 100 / 1000
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
 import { colors, space } from '../theme';
-import { openNavigator, openTaxi } from '../logic/navigate';
+import { openTaxi } from '../logic/navigate';
 
 const sourceLabel = { manual: 'Bandlik: hamkor qo\'lda yangilaydi', excel: 'Bandlik: Excel import', calendar: 'Bandlik: kalendar bilan sinxron' };
 
@@ -112,7 +112,7 @@ export function VenueScreen({ venueId }: { venueId: string }) {
         <Info icon="sparkles-outline" text={v.features.join(' · ')} />
         <Row style={{ marginTop: 4 }}>
           <Button title="Taksi" icon="car-sport" kind="secondary" style={{ flex: 1, height: 44, backgroundColor: '#FCE000', borderColor: '#FCE000' }} onPress={() => openTaxi({ lat: v.lat, lng: v.lng, name: v.name })} />
-          <Button title="Yo'l" icon="navigate" kind="secondary" style={{ flex: 1, height: 44 }} onPress={() => openNavigator({ lat: v.lat, lng: v.lng, name: v.name })} />
+          <Button title="Yo'l" icon="navigate" kind="secondary" style={{ flex: 1, height: 44 }} onPress={() => nav.push({ name: 'route', venueId: v.id })} />
           <Button title="Qo'ng'iroq" icon="call" kind="secondary" style={{ flex: 1, height: 44 }} onPress={() => Linking.openURL(`tel:${v.phone.replace(/\s/g, '')}`)} />
         </Row>
       </Card>
@@ -144,7 +144,7 @@ export function VenueScreen({ venueId }: { venueId: string }) {
               <Row style={{ justifyContent: 'space-between' }}>
                 <View>
                   <T v="bodyStrong" style={{ color: colors.primary }}>
-                    {lo === peak ? `${lo} kredit` : `${lo}–${peak} kredit`} / {unit}
+                    {lo === peak ? `${lo} kirish` : `${lo}–${peak} kirish`} / {unit}
                   </T>
                   <T v="caption">
                     yoki {d > 0 && <T v="caption" style={{ textDecorationLine: 'line-through' }}>{som(r.price)} </T>}
@@ -176,7 +176,7 @@ export function VenueScreen({ venueId }: { venueId: string }) {
               {c.label} oldin
             </T>
             <T v="smallStrong" style={{ width: 90, textAlign: 'right' }}>
-              kredit {c.creditPct}%
+              kirish {c.creditPct}%
             </T>
             <T v="smallStrong" style={{ width: 80, textAlign: 'right' }}>
               pul {c.moneyPct}%

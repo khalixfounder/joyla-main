@@ -42,7 +42,7 @@ export function FinanceScreen() {
           </Rise>
           <Rise delay={100}>
             <Row gap={12} style={{ marginTop: sp(2) }}>
-              {[['Tashrif', d.summary.visits], ['Kredit', d.summary.credits], ['Jami (net)', d.summary.net]].map(([l, v], i) => (
+              {[['Tashrif', d.summary.visits], ['Kirish', d.summary.credits], ['Jami (net)', d.summary.net]].map(([l, v], i) => (
                 <Glass key={l as string} style={{ flex: 1, padding: 14 }}>
                   <CountUp value={v as number} format={i === 2 ? compact : undefined} style={{ fontFamily: f.b, fontSize: 22, color: c.text }} />
                   <T v="caption">{l as string}</T>
@@ -55,7 +55,7 @@ export function FinanceScreen() {
           <Rise delay={160}>
             <Glass>
               {[
-                [`Kredit bronlar (${d.summary.credits} × ${som(d.creditValue)})`, som(d.earnings.filter((e) => e.payment === 'credit').reduce((s, e) => s + e.gross, 0))],
+                [`Kirish bronlar (${d.summary.credits} × ${som(d.creditValue)})`, som(d.earnings.filter((e) => e.payment === 'credit').reduce((s, e) => s + e.gross, 0))],
                 ["Karta bilan to'lovlar", som(d.earnings.filter((e) => e.payment === 'card').reduce((s, e) => s + e.gross, 0))],
                 [`Joyla komissiyasi (${venue ? Math.round(venue.commission.credit * 100) : 20}% / ${venue ? Math.round(venue.commission.card * 100) : 15}%)`, `−${som(d.summary.commission)}`],
               ].map(([k, v], i) => (
@@ -98,7 +98,7 @@ export function FinanceScreen() {
                 <Row key={e.id} style={{ paddingVertical: 10, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>
                   <View style={{ flex: 1 }}>
                     <T v="strong" style={{ fontSize: 14 }}>Bron #{e.number}</T>
-                    <T v="caption">{dateShort(e.at)} · {e.payment === 'credit' ? `${e.credits} kredit` : 'karta'}</T>
+                    <T v="caption">{dateShort(e.at)} · {e.payment === 'credit' ? `${e.credits} kirish` : 'karta'}</T>
                   </View>
                   <View style={{ alignItems: 'flex-end' }}>
                     <T v="strong" style={{ fontSize: 14 }}>+{som(e.net)}</T>

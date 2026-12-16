@@ -1,11 +1,11 @@
 import { Abonement, CreditLot, Duration, Tier, TierId } from '../data/types';
 import { DAY, nowMs } from './clock';
 
-// TZ 9.2 tariflari (oylik kreditlar) × 1Fit uslubidagi muddatlar
+// TZ 9.2 tariflari (oylik kirishlar) × 1Fit uslubidagi muddatlar
 export const tiers: Tier[] = [
   { id: 'start', name: 'Start', monthPrice: 300000, credits: 5, perks: ['Haftasiga 1 kun ish yoki 5 soat meeting room'] },
   { id: 'pro', name: 'Pro', monthPrice: 600000, credits: 12, perks: ['Haftasiga 1–2 kun hot desk', 'Ommabop tanlov'] },
-  { id: 'business', name: 'Business', monthPrice: 1200000, credits: 30, perks: ['Haftasiga 3 kun yoki kichik jamoa', 'Eng arzon kredit'] },
+  { id: 'business', name: 'Business', monthPrice: 1200000, credits: 30, perks: ['Haftasiga 3 kun yoki kichik jamoa', 'Eng arzon kirish'] },
 ];
 
 export const durations: Duration[] = [
@@ -16,7 +16,7 @@ export const durations: Duration[] = [
 ];
 
 export const PERIOD_DAYS = 30;
-export const CARRY_DAYS = 30; // TZ 9.3: qoldiq kreditlar 30 kunga uzaytiriladi
+export const CARRY_DAYS = 30; // TZ 9.3: qoldiq kirishlar 30 kunga uzaytiriladi
 export const MIN_FREEZE_DAYS = 7;
 export const REFUND_WINDOW_DAYS = 14; // TZ 9.3
 
@@ -94,7 +94,7 @@ export function takeFromLots(lots: CreditLot[], amount: number, at = nowMs()) {
 export const lotBalance = (lots: CreditLot[], at = nowMs()) =>
   lots.filter((l) => new Date(l.expiresAt).getTime() > at).reduce((a, l) => a + l.remaining, 0);
 
-/** Eng yaqin yonadigan kreditlar */
+/** Eng yaqin yonadigan kirishlar */
 export function nextExpiry(lots: CreditLot[], at = nowMs()) {
   const l = lots
     .filter((x) => x.remaining > 0 && new Date(x.expiresAt).getTime() > at)

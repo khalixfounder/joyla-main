@@ -41,7 +41,7 @@ export function Finance() {
           { label: 'Sof tushum', value: compact(f.revenue), foot: 'qaytarishlar ayirilgan' },
           { label: 'Joyla komissiyasi', value: compact(f.commission), foot: 'hamkor bronlaridan' },
           { label: 'Hamkorlarga qarz', value: compact(f.partnerUnpaid), foot: `${compact(f.paidOut)} o'tkazilgan` },
-          { label: 'Ishlatilmagan kreditlar', value: f.creditsOutstanding, foot: `≈ ${compact(f.creditsOutstanding * 50000)} majburiyat` },
+          { label: 'Ishlatilmagan kirishlar', value: f.creditsOutstanding, foot: `≈ ${compact(f.creditsOutstanding * 50000)} majburiyat` },
           { label: "To'lov tizimlari komissiyasi", value: compact(f.providerFees), foot: `${f.refundedCount} ta qaytarish` },
         ]} />
       ) : <Skeleton h={104} />}
@@ -98,7 +98,7 @@ export function Finance() {
         {refundTx && (
           <>
             <p className="muted" style={{ fontSize: 14.5, lineHeight: 1.6 }}>
-              <b style={{ color: 'var(--text)' }}>{som(refundTx.amount)}</b> {refundTx.providerName} orqali mijoz kartasiga qaytariladi. {refundTx.kind === 'abonement' && 'Abonement bekor bo\'ladi va qolgan kreditlar o\'chiriladi.'}
+              <b style={{ color: 'var(--text)' }}>{som(refundTx.amount)}</b> {refundTx.providerName} orqali mijoz kartasiga qaytariladi. {refundTx.kind === 'abonement' && 'Abonement bekor bo\'ladi va qolgan kirishlar o\'chiriladi.'}
             </p>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 24 }}>
               <Button kind="ghost" onClick={() => setRefundTx(null)}>Bekor</Button>

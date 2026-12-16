@@ -12,7 +12,7 @@ import { dayLabel, ddmm, hhmm, MONTHS, refundRule, RULES, som } from '../logic/r
 import { Tx, useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
 import { colors, font, radius, space } from '../theme';
-import { openNavigator } from '../logic/navigate';
+import { useServerConfig } from '../logic/config';
 
 export const statusMap: Record<BookingStatus, { label: string; color: string; bg: string; icon: IconName }> = {
   hold: { label: 'To\'lov kutilmoqda', color: colors.few, bg: colors.fewSoft, icon: 'card-outline' },
@@ -253,10 +253,10 @@ export function ConfirmedScreen({ bookingId }: { bookingId: string }) {
             Hamkor: {v.phone} · {v.hours}
           </T>
           <Row style={{ marginTop: 6 }}>
-            <Badge label={b.payment === 'credit' ? `${b.credits} kredit` : som(b.amount)} icon={b.payment === 'credit' ? 'wallet-outline' : 'card-outline'} />
+            <Badge label={b.payment === 'credit' ? `${b.credits} kirish` : som(b.amount)} icon={b.payment === 'credit' ? 'wallet-outline' : 'card-outline'} />
           </Row>
         </View>
-        <Button title="Yo'l ko'rsatish" icon="navigate" onPress={() => openNavigator({ lat: v.lat, lng: v.lng, name: v.name })} style={{ marginTop: space(2), backgroundColor: colors.accent }} />
+        <Button title="Yo'l ko'rsatish" icon="navigate" onPress={() => nav.push({ name: 'route', venueId: v.id })} style={{ marginTop: space(2), backgroundColor: colors.accent }} />
         <Button title="Mening bronlarim" kind="onDark" onPress={() => nav.goTab('bookings')} style={{ marginTop: space(1.5) }} />
         <T style={{ color: 'rgba(255,255,255,0.7)', textAlign: 'center', fontFamily: font.regular, fontSize: 12 }}>
           Eslatma 24 soat, 2 soat va 30 daqiqa oldin keladi
@@ -332,7 +332,7 @@ export function BookingRow({ b, onPress }: { b: Booking; onPress?: () => void })
           <Row style={{ marginTop: 6, flexWrap: 'wrap' }}>
             <Badge label={st.label} color={st.color} bg={st.bg} icon={st.icon} />
             <T v="caption">
-              #{b.number} · {b.payment === 'credit' ? `${b.credits} kr` : som(b.amount)}
+              #{b.number} · {b.payment === 'credit' ? `${b.credits} kirish` : som(b.amount)}
             </T>
           </Row>
         </View>
@@ -354,7 +354,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
   const canCancel = b.status === 'confirmed' || b.status === 'pending';
   const rule = b.status === 'pending' ? { creditPct: 100, moneyPct: 100, label: 'tasdiqlanmagan' } : refundRule(new Date(b.start));
   const refundText =
-    b.payment === 'credit' ? `${Math.floor((b.credits * rule.creditPct) / 100)} kredit qaytadi (${rule.creditPct}%)` : `${som((b.amount * rule.moneyPct) / 100)} qaytadi (${rule.moneyPct}%)`;
+    b.payment === 'credit' ? `${Math.floor((b.credits * rule.creditPct) / 100)} kirish qaytadi (${rule.creditPct}%)` : `${som((b.amount * rule.moneyPct) / 100)} qaytadi (${rule.moneyPct}%)`;
 
   const onCancel = () =>
     Alert.alert('Bronni bekor qilasizmi?', `Boshlanishigacha: ${rule.label}.\n${refundText}.\nKech bekor qilish davomat baliga ta'sir qiladi.`, [
@@ -365,14 +365,14 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         onPress: async () => {
           const res = await cancelBooking(b.id);
           if (!res.ok) Alert.alert('Xato', res.error);
-          else Alert.alert('Bekor qilindi', res.value.credits || res.value.amount ? `Qaytarildi: ${res.value.credits ? `${res.value.credits} kredit ` : ''}${res.value.amount ? som(res.value.amount) : ''}` : 'Qoidaga ko\'ra qaytarish yo\'q.');
+          else Alert.alert('Bekor qilindi', res.value.credits || res.value.amount ? `Qaytarildi: ${res.value.credits ? `${res.value.credits} kirish ` : ''}${res.value.amount ? som(res.value.amount) : ''}` : 'Qoidaga ko\'ra qaytarish yo\'q.');
         },
       },
     ]);
 
   const steps: { label: string; done: boolean }[] = [
     { label: 'Yaratildi', done: true },
-    { label: b.payment === 'card' ? 'To\'landi' : 'Kredit band qilindi', done: b.status !== 'hold' },
+    { label: b.payment === 'card' ? 'To\'landi' : 'Kirish band qilindi', done: b.status !== 'hold' },
     { label: 'Hamkor tasdiqladi', done: ['confirmed', 'checked_in', 'completed', 'no_show'].includes(b.status) },
     { label: 'Keldim + face-control', done: !!b.arrivedAt || ['checked_in', 'completed'].includes(b.status) },
     { label: 'QR skanerlandi — qabul qilindi', done: ['checked_in', 'completed'].includes(b.status) },
@@ -423,9 +423,9 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
         <Line icon="calendar-outline" text={when(b)} />
         <Line icon="location-outline" text={`${v.address} · ${v.landmark}`} />
         <Line icon="call-outline" text={`${v.phone} · ${v.hours}`} />
-        <Line icon={b.payment === 'credit' ? 'wallet-outline' : 'card-outline'} text={b.payment === 'credit' ? `${b.credits} kredit` : som(b.amount)} />
+        <Line icon={b.payment === 'credit' ? 'wallet-outline' : 'card-outline'} text={b.payment === 'credit' ? `${b.credits} kirish` : som(b.amount)} />
         {(b.status === 'cancelled' || b.status === 'rejected') && (
-          <Line icon="return-down-back-outline" text={`Qaytarildi: ${b.payment === 'credit' ? `${b.refundCredits ?? 0} kredit` : som(b.refundAmount ?? 0)}`} />
+          <Line icon="return-down-back-outline" text={`Qaytarildi: ${b.payment === 'credit' ? `${b.refundCredits ?? 0} kirish` : som(b.refundAmount ?? 0)}`} />
         )}
       </Card>
 
@@ -443,7 +443,7 @@ export function BookingDetailScreen({ bookingId }: { bookingId: string }) {
           <Button title="Baho berish" icon="star-outline" onPress={() => nav.push({ name: 'review', bookingId: b.id })} />
         )}
         {b.status === 'confirmed' && (
-          <Button title="Yo'l ko'rsatish" icon="navigate" kind="secondary" onPress={() => openNavigator({ lat: v.lat, lng: v.lng, name: v.name })} />
+          <Button title="Yo'l ko'rsatish" icon="navigate" kind="secondary" onPress={() => nav.push({ name: 'route', venueId: v.id })} />
         )}
         <Button title="Muammo bor — operator" icon="chatbubble-ellipses-outline" kind="secondary" onPress={() => nav.push({ name: 'chat' })} />
         {canCancel && <Button title="Bronni bekor qilish" kind="danger" onPress={onCancel} />}
@@ -578,8 +578,9 @@ function ArriveBlock({ id, start }: { id: string; start: string }) {
     const t = setInterval(() => tick((x) => x + 1), 15000);
     return () => clearInterval(t);
   }, []);
-  const opensAt = +new Date(start) - 60 * 60e3;
-  const open = Date.now() >= opensAt;
+  const cfg = useServerConfig();
+  const opensAt = +new Date(start) - cfg.arriveBeforeMin * 60e3;
+  const open = cfg.demo || Date.now() >= opensAt;
   const mins = Math.ceil((opensAt - Date.now()) / 60e3);
   return (
     <View style={{ marginTop: space(2), alignItems: 'center', alignSelf: 'stretch' }}>
@@ -588,6 +589,7 @@ function ArriveBlock({ id, start }: { id: string; start: string }) {
       </View>
       <T v="bodyStrong" style={{ marginTop: 10 }}>Yetib keldingizmi?</T>
       <T v="caption" style={{ textAlign: 'center', marginTop: 4 }}>"Keldim" → yuz tasdig'i (face-control) → QR kod. Hamkor QR ni skanerlab qabul qiladi.</T>
+      {cfg.demo && Date.now() < opensAt && <Badge label="Demo rejim: istalgan vaqtda sinab ko'rish mumkin" icon="flask-outline" color={colors.few} bg={colors.fewSoft} />}
       <Button title={open ? 'Keldim' : mins > 90 ? `"Keldim" ${Math.round(mins / 60)} soatdan keyin ochiladi` : `"Keldim" ${mins} daqiqadan keyin ochiladi`} icon="scan-outline" disabled={!open} onPress={() => nav.push({ name: 'arrive', bookingId: id })} style={{ marginTop: space(2), alignSelf: 'stretch' }} />
     </View>
   );

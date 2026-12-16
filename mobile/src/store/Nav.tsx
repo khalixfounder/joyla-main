@@ -28,7 +28,9 @@ export type Route =
   | { name: 'arrive'; bookingId: string }
   | { name: 'chat-room'; chatId: string }
   | { name: 'user'; id: string }
-  | { name: 'coins' };
+  | { name: 'coins' }
+  | { name: 'call'; chatId: string; video: boolean; title?: string }
+  | { name: 'route'; venueId: string };
 
 export interface SearchPreset {
   types?: RoomType[];

@@ -58,7 +58,7 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
   const revenue = rows.reduce((s, r) => s + (r.money?.paid ?? 0), 0);
 
   const exportCsv = () => {
-    const head = ['Ism', 'Telefon', 'Shahar', "Ro'yxatdan o'tgan", 'Oxirgi kirish', 'Abonement', 'Kredit', 'Bronlar', "To'langan (so'm)", 'Karta', 'Holat'];
+    const head = ['Ism', 'Telefon', 'Shahar', "Ro'yxatdan o'tgan", 'Oxirgi kirish', 'Abonement', 'Kirish', 'Bronlar', "To'langan (so'm)", 'Karta', 'Holat'];
     const body = list.map((r) => [r.name, r.phone, r.city ?? '', r.createdAt, r.lastLoginAt ?? '', r.hasAb ? tierName[r.money!.abonement!.tier] : '', r.money?.credits ?? 0, r.usage?.bookings ?? 0, r.money?.paid ?? 0, r.money?.cards.map((c) => `${c.brand} ${c.mask}`).join('; ') ?? '', r.status]);
     const csv = [head, ...body].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
@@ -98,7 +98,7 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
           <table className="t">
             <thead>
               <tr>
-                <th>Mijoz</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th>Abonement</th><th className="r">Kredit</th><th className="r">Bronlar</th><th className="r">To'lagan</th><th>Karta</th><th>Holat</th>
+                <th>Mijoz</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th>Abonement</th><th className="r">Kirish</th><th className="r">Bronlar</th><th className="r">To'lagan</th><th>Karta</th><th>Holat</th>
               </tr>
             </thead>
             <tbody>
@@ -162,7 +162,7 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
       const r = await api<{ balance: number }>(`/payment/admin/clients/${row.id}/credits`, { method: 'POST', body: { amount: sign * Number(amount), reason } });
       setCredits(r.balance);
       setReason('');
-      toast(sign > 0 ? `${row.name}ga +${amount} kredit berildi` : `${row.name}dan ${amount} kredit ayirildi`);
+      toast(sign > 0 ? `${row.name}ga +${amount} kirish berildi` : `${row.name}dan ${amount} kirish ayirildi`);
       onMoney();
     } catch (e) {
       toast((e as Error).message, 'bad');
@@ -195,7 +195,7 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
               ["Ro'yxatdan o'tgan", dt(row.createdAt)],
               ['Oxirgi kirish', row.lastLoginAt ? dt(row.lastLoginAt) : '—'],
               ['Abonement', row.hasAb && ab ? `${tierName[ab.tier] ?? ab.tier} · ${ab.months} oy · ${new Date(ab.end).toLocaleDateString('ru-RU')} gacha` : ab ? `Tugagan (${tierName[ab.tier] ?? ab.tier})` : 'Olinmagan'],
-              ['Kredit qoldig\'i', <span className="num">{credits ?? row.money?.credits ?? 0}</span>],
+              ['Kirish qoldig\'i', <span className="num">{credits ?? row.money?.credits ?? 0}</span>],
               ['Jami to\'lagan', <span className="num">{som(row.money?.paid ?? 0)} · {row.money?.payments ?? 0} ta to'lov{row.money?.failed ? `, ${row.money.failed} ta rad etilgan` : ''}</span>],
               ['Bronlar', <span className="num">{row.usage?.bookings ?? 0} jami · {row.usage?.completed ?? 0} yakunlangan · {row.usage?.noShow ?? 0} kelmagan · {row.usage?.cancelled ?? 0} bekor</span>],
               ['Ulangan kartalar', row.money?.cards.length ? (
@@ -216,7 +216,7 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
                       <td className="num muted">#{b.number}</td>
                       <td><div>{b.venueName}</div><div className="muted" style={{ fontSize: 12.5 }}>{b.roomName}</div></td>
                       <td className="num" style={{ whiteSpace: 'nowrap' }}>{new Date(b.start).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}</td>
-                      <td className="r num">{b.payment === 'credit' ? `${b.credits} kr` : som(b.amount ?? 0)}</td>
+                      <td className="r num">{b.payment === 'credit' ? `${b.credits} kirish` : som(b.amount ?? 0)}</td>
                       <td><Badge tone={bookingTone[b.status]?.[1]}>{bookingTone[b.status]?.[0] ?? b.status}</Badge></td>
                     </tr>
                   ))}
@@ -244,10 +244,10 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
           </section>
 
           <section style={{ display: 'grid', gap: 10 }}>
-            <PanelHead title="Kredit berish yoki ayirish" />
+            <PanelHead title="Kirish berish yoki ayirish" />
             <form onSubmit={(e) => { e.preventDefault(); adjust(); }} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 0 0 0' }}>
               <Segmented<'1' | '-1'> value={String(sign) as '1' | '-1'} onChange={(v) => setSign(Number(v) as 1 | -1)} items={[['1', 'Berish'], ['-1', 'Ayirish']]} />
-              <input className="input num" style={{ width: 70 }} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Kredit soni" />
+              <input className="input num" style={{ width: 70 }} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Kirish soni" />
               <input className="input" placeholder="Sababi, masalan: Wi-Fi ishlamadi" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Sababi" />
               <Button type="submit" loading={busy} disabled={!Number(amount) || reason.trim().length < 3}>Saqlash</Button>
             </form>

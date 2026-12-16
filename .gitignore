@@ -10,3 +10,6 @@ web-build/
 services/*/data/
 services/*/uploads/
 *.tsbuildinfo
+
+# MVP build (deploy/build.sh yaratadi)
+deploy/public/
