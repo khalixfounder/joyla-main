@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Switch, TextInput, TextInputProps, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
@@ -8,6 +9,42 @@ import { RULES, som } from '../logic/rules';
 import { Tx, useApp } from '../store/AppStore';
 import { colors, font, radius, size, space } from '../theme';
 import { Button, IconName, Row, T } from './ui';
+
+// ---------- Premium ikonka plitkasi: gradient fon + to'liq (filled) ikonka ----------
+export type Tone = 'plum' | 'violet' | 'blue' | 'teal' | 'green' | 'amber' | 'coral' | 'rose' | 'slate' | 'red';
+export const TONES: Record<Tone, [string, string]> = {
+  plum: ['#A23BB0', '#6A1A77'],
+  violet: ['#8B6CF0', '#5B3FC4'],
+  blue: ['#4A9BF5', '#2563D6'],
+  teal: ['#2CC2B5', '#118A82'],
+  green: ['#3CCB7F', '#15935A'],
+  amber: ['#FFC547', '#F08A1C'],
+  coral: ['#FF8A65', '#E8533A'],
+  rose: ['#F472B6', '#C2347F'],
+  slate: ['#8C95A6', '#5A6272'],
+  red: ['#FF6B6B', '#D93A3A'],
+};
+/** "-outline" ikonkani to'liq variantga aylantiradi (agar mavjud bo'lsa) */
+export const filled = (icon: IconName): IconName => {
+  const f = icon.replace(/-outline$/, '') as IconName;
+  return f in Ionicons.glyphMap ? f : icon;
+};
+const AUTO: [RegExp, Tone][] = [
+  [/card|wallet|cash|receipt/, 'green'], [/notif|alarm|time/, 'coral'], [/chat|help|call/, 'blue'], [/person|people/, 'violet'],
+  [/settings|cog|options/, 'slate'], [/heart|star|bookmark/, 'rose'], [/gift|diamond|ticket|trophy/, 'amber'], [/shield|lock|key/, 'teal'],
+  [/log-out|trash|close/, 'red'], [/location|map|navigate|business/, 'blue'], [/calendar|snow|pause/, 'teal'], [/document|language|globe|information/, 'slate'],
+];
+export const toneFor = (icon: string): Tone => AUTO.find(([r]) => r.test(icon))?.[1] ?? 'plum';
+
+export function GlyphTile({ icon, tone, size: px = 38, radius: r, iconSize }: { icon: IconName; tone?: Tone; size?: number; radius?: number; iconSize?: number }) {
+  const [a, b] = TONES[tone ?? toneFor(icon)];
+  return (
+    <LinearGradient colors={[a, b]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: px, height: px, borderRadius: r ?? Math.round(px * 0.3), alignItems: 'center', justifyContent: 'center', shadowColor: b, shadowOpacity: 0.28, shadowRadius: 6, shadowOffset: { width: 0, height: 3 }, elevation: 2 }}>
+      <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: '50%', borderTopLeftRadius: r ?? Math.round(px * 0.3), borderTopRightRadius: r ?? Math.round(px * 0.3), backgroundColor: 'rgba(255,255,255,0.12)' }} />
+      <Ionicons name={filled(icon)} size={iconSize ?? Math.round(px * 0.5)} color="#fff" />
+    </LinearGradient>
+  );
+}
 
 /** Dinamik QR: token serverda imzolanadi va har 30 soniyada yangilanadi — skrinshot bilan kirib bo'lmaydi */
 export function DynamicQR({ booking, size: px = 200 }: { booking: Booking; size?: number }) {
@@ -184,9 +221,7 @@ export function ListItem({
 }) {
   return (
     <Pressable onPress={onPress} style={({ pressed }) => [s.item, pressed && { backgroundColor: colors.bg }]}>
-      <View style={[s.itemIcon, danger && { backgroundColor: '#FBE7E7' }]}>
-        <Ionicons name={icon} size={19} color={danger ? colors.danger : colors.primary} />
-      </View>
+      <GlyphTile icon={icon} tone={danger ? 'red' : undefined} size={36} />
       <View style={{ flex: 1, marginLeft: 12 }}>
         <T v="body" style={danger ? { color: colors.danger } : undefined}>
           {label}

@@ -201,6 +201,8 @@ export interface ChatMsg {
   from: 'me' | 'bot' | 'operator';
   text: string;
   at: string;
+  /** AI yordamchi taklif qilgan tugmalar (ekranga o'tish) */
+  actions?: { label: string; icon: string; to?: { name: string; [k: string]: unknown }; tab?: 'search' | 'bookings' }[];
 }
 
 export interface Settings {

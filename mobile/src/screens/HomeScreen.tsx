@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import { IconBtn, Progress, SectionTitle } from '../components/more';
+import { GlyphTile, IconBtn, Progress, SectionTitle, Tone } from '../components/more';
 import { VenueCard } from '../components/VenueCard';
 import { kindInfo } from '../components/VenueMedia';
 import { Badge, Card, IconName, Row, Screen, T } from '../components/ui';
@@ -21,12 +21,13 @@ export const needTypes: Record<Need, RoomType[]> = {
   event: ['hall'],
 };
 
-const quick: { need: Need; label: string; icon: IconName }[] = [
-  { need: 'solo', label: 'Yakka ish', icon: 'laptop-outline' },
-  { need: 'meeting', label: 'Uchrashuv', icon: 'chatbubbles-outline' },
-  { need: 'team', label: 'Jamoa', icon: 'people-outline' },
-  { need: 'event', label: 'Tadbir', icon: 'mic-outline' },
+const quick: { need: Need; label: string; icon: IconName; tone: Tone }[] = [
+  { need: 'solo', label: 'Yakka ish', icon: 'laptop', tone: 'plum' },
+  { need: 'meeting', label: 'Uchrashuv', icon: 'chatbubbles', tone: 'blue' },
+  { need: 'team', label: 'Jamoa', icon: 'people', tone: 'green' },
+  { need: 'event', label: 'Tadbir', icon: 'mic', tone: 'amber' },
 ];
+const kindTone: Record<string, Tone> = { coworking: 'plum', library: 'teal', cafe: 'coral' };
 
 /** TZ 5.1 (4): 3 ta tavsiya — bo'sh joy, masofa va reyting bo'yicha */
 export function recommend(need: Need | undefined, occ: Occupancy, n = 3): Venue[] {
@@ -91,8 +92,8 @@ export function HomeScreen() {
       <Row style={{ marginTop: space(3), flexWrap: 'wrap' }} gap={8}>
         {quick.map((q) => (
           <Pressable key={q.need} onPress={() => nav.goTab('search', { types: needTypes[q.need] })} style={s.quick}>
-            <Ionicons name={q.icon} size={22} color={colors.primary} />
-            <T v="caption" style={{ color: colors.text, marginTop: 6 }}>
+            <GlyphTile icon={q.icon} tone={q.tone} size={42} />
+            <T v="caption" style={{ color: colors.text, marginTop: 8, fontFamily: font.semibold }}>
               {q.label}
             </T>
           </Pressable>
@@ -103,9 +104,7 @@ export function HomeScreen() {
       <Row gap={8}>
         {(['coworking', 'library', 'cafe'] as VenueKind[]).map((k) => (
           <Pressable key={k} onPress={() => nav.goTab('search', { kinds: [k] })} style={s.kindTile}>
-            <View style={s.kindIcon}>
-              <Ionicons name={kindInfo[k].icon} size={20} color={colors.white} />
-            </View>
+            <GlyphTile icon={kindInfo[k].icon} tone={kindTone[k]} size={40} />
             <T v="smallStrong" numberOfLines={1} style={{ marginTop: 8 }}>
               {kindInfo[k].label}
             </T>

@@ -1,20 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Animated, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { Input, ListItem, SectionTitle, Segment, ToggleRow } from '../components/more';
 import { VenueCard } from '../components/VenueCard';
 import { AddCardSheet } from '../components/AddCardSheet';
 import { Badge, Button, Card, Chip, Empty, Header, IconName, Row, Screen, T } from '../components/ui';
-import { Lang, Notice } from '../data/types';
+import { ChatMsg, Lang, Notice } from '../data/types';
 import { venues } from '../data/venues';
 import { isActive, tierById } from '../logic/abonement';
 import { DAY, HOUR, nowMs } from '../logic/clock';
 import { ago, dateLabel, hhmm, som } from '../logic/rules';
 import { useApp } from '../store/AppStore';
-import { useNav } from '../store/Nav';
+import { Route, useNav } from '../store/Nav';
 import { colors, font, radius, space } from '../theme';
 
 // ================================================================ Profil
@@ -80,7 +82,7 @@ export function ProfileScreen() {
       </Card>
 
       <Card style={{ marginTop: space(2), padding: 0, paddingVertical: 4 }}>
-        <ListItem icon="chatbubble-ellipses-outline" label="Operator bilan chat" sub="Har kuni 09:00–22:00" onPress={() => nav.push({ name: 'chat' })} />
+        <ListItem icon="chatbubble-ellipses-outline" label="Joyla AI yordamchi" sub="24/7 javob · kerak bo'lsa operator ulanadi" onPress={() => nav.push({ name: 'chat' })} />
         <ListItem icon="help-buoy-outline" label="Ko'p so'raladigan savollar" onPress={() => nav.push({ name: 'help' })} />
         <ListItem icon="information-circle-outline" label="Joyla qanday ishlaydi" onPress={() => nav.push({ name: 'how' })} />
         <ListItem icon="settings-outline" label="Sozlamalar" onPress={() => nav.push({ name: 'settings' })} />
@@ -243,8 +245,48 @@ export function NotificationsScreen() {
   );
 }
 
-// ================================================================ Chat (TZ 14, ekran 19)
-const quickReplies = ['Bronni bekor qilmoqchiman', 'Joyga keldim, joy yo\'q', 'To\'lov o\'tmadi', 'Kirish qachon yonadi?'];
+// ================================================================ Chat (TZ 14, ekran 19) — Joyla AI yordamchi
+const quickReplies: [string, IconName][] = [
+  ['Bronlarim qachon?', 'calendar-outline'],
+  ['Bronni bekor qilmoqchiman', 'close-circle-outline'],
+  ["Joyga qanday boraman?", 'navigate-outline'],
+  ['Kirishlarim qancha qoldi?', 'ticket-outline'],
+  ["To'lov o'tmadi", 'card-outline'],
+  ["Yaqin bo'sh joy top", 'location-outline'],
+];
+const skills: [string, string, IconName, string][] = [
+  ['Bronlar', 'vaqt, bekor qilish', 'calendar', 'Bronlarim qachon?'],
+  ['Yo\'l', 'navigator, taksi', 'navigate', 'Joyga qanday boraman?'],
+  ['Kirishlar', 'balans, abonement', 'ticket', 'Kirishlarim qancha qoldi?'],
+  ['Joy topish', 'eng yaqinlari', 'location', "Yaqin bo'sh joy top"],
+];
+
+function AiAvatar({ size = 30 }: { size?: number }) {
+  return (
+    <LinearGradient colors={['#A23BB0', '#5B1466']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={{ width: size, height: size, borderRadius: size / 2, alignItems: 'center', justifyContent: 'center' }}>
+      <Ionicons name="sparkles" size={size * 0.5} color="#fff" />
+    </LinearGradient>
+  );
+}
+
+function Typing() {
+  const a = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current;
+  useEffect(() => {
+    const loops = a.map((v, i) =>
+      Animated.loop(Animated.sequence([Animated.delay(i * 160), Animated.timing(v, { toValue: 1, duration: 320, useNativeDriver: true }), Animated.timing(v, { toValue: 0.3, duration: 320, useNativeDriver: true }), Animated.delay((2 - i) * 160)])),
+    );
+    loops.forEach((l) => l.start());
+    return () => loops.forEach((l) => l.stop());
+  }, []);
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8 }}>
+      <AiAvatar size={28} />
+      <View style={[s.bubble, s.op, { flexDirection: 'row', gap: 5, paddingVertical: 14 }]}>
+        {a.map((v, i) => <Animated.View key={i} style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.primary, opacity: v }} />)}
+      </View>
+    </View>
+  );
+}
 
 export function ChatScreen() {
   const { chat, sendChat, ticket } = useApp();
@@ -253,60 +295,136 @@ export function ChatScreen() {
   const listRef = useRef<FlatList>(null);
   const send = (t: string) => {
     if (!t.trim()) return;
+    Haptics.selectionAsync().catch(() => {});
     sendChat(t.trim());
     setText('');
   };
+  const last = chat[chat.length - 1];
+  const typing = !!last && last.from === 'me' && nowMs() - +new Date(last.at) < 8000;
   useEffect(() => {
-    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 50);
-  }, [chat.length]);
+    setTimeout(() => listRef.current?.scrollToEnd({ animated: true }), 60);
+  }, [chat.length, typing]);
+  const act = (a: NonNullable<ChatMsg['actions']>[number]) => {
+    Haptics.selectionAsync().catch(() => {});
+    if (a.tab) nav.goTab(a.tab);
+    else if (a.to) nav.push(a.to as Route);
+  };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom']}>
-      <Header title={ticket ? `Yordam · #T-${ticket}` : 'Yordam'} />
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={0}>
-        <FlatList
-          ref={listRef}
-          data={chat}
-          keyExtractor={(m) => m.id}
-          contentContainerStyle={{ padding: space(2), gap: 8, flexGrow: 1 }}
-          ListHeaderComponent={
-            <Card style={{ marginBottom: space(1), backgroundColor: colors.primarySoft, shadowOpacity: 0 }}>
-              <T v="smallStrong">Operator 10 daqiqa ichida javob beradi</T>
-              <T v="caption">Har kuni 09:00–22:00. Bron 2 soatdan kam qolgan favqulodda holatda — navbatchi operator.</T>
-            </Card>
-          }
-          renderItem={({ item }) => {
-            const me = item.from === 'me';
-            return (
-              <View style={[s.bubble, me ? s.me : s.op]}>
-                {!me && (
-                  <T v="caption" style={{ marginBottom: 2, color: colors.primary }}>
-                    {item.from === 'bot' ? 'Joyla bot' : 'Operator Madina'}
-                  </T>
-                )}
-                <T v="body" style={{ color: me ? colors.white : colors.text }}>
-                  {item.text}
-                </T>
-                <T v="caption" style={{ color: me ? 'rgba(255,255,255,0.7)' : colors.textMuted, alignSelf: 'flex-end', marginTop: 2 }}>
-                  {hhmm(new Date(item.at))}
-                </T>
-              </View>
-            );
-          }}
-        />
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space(2), gap: 8, paddingBottom: 8 }} style={{ flexGrow: 0 }}>
-          {quickReplies.map((q) => (
-            <Chip key={q} label={q} onPress={() => send(q)} />
-          ))}
-          <Chip label="FAQ" icon="help-circle-outline" onPress={() => nav.push({ name: 'help' })} />
-        </ScrollView>
-        <View style={s.composer}>
-          <TextInput value={text} onChangeText={setText} placeholder="Xabar yozing..." placeholderTextColor={colors.busy} style={s.composerInput} multiline />
-          <Pressable onPress={() => send(text)} style={[s.send, !text.trim() && { opacity: 0.4 }]}>
-            <Ionicons name="send" size={18} color={colors.white} />
-          </Pressable>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}>
+      <View style={s.aiHead}>
+        <Pressable onPress={nav.pop} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
+        <AiAvatar size={42} />
+        <View style={{ flex: 1 }}>
+          <Row gap={6}>
+            <T v="bodyStrong">Joyla AI</T>
+            <View style={s.aiTag}><T style={{ fontFamily: font.bold, fontSize: 10, color: colors.primary }}>24/7</T></View>
+          </Row>
+          <Row gap={5}>
+            <View style={{ width: 7, height: 7, borderRadius: 4, backgroundColor: colors.free }} />
+            <T v="caption" style={{ color: typing ? colors.primary : colors.textMuted }}>{typing ? 'yozmoqda…' : 'onlayn'}</T>
+          </Row>
         </View>
-      </KeyboardAvoidingView>
+        {ticket ? <View style={s.ticketPill}><T style={{ fontFamily: font.semibold, fontSize: 11.5, color: colors.textMuted }}>#T-{ticket}</T></View> : null}
+        <Pressable onPress={() => nav.push({ name: 'help' })} hitSlop={8} style={s.headIcon}><Ionicons name="help-circle-outline" size={22} color={colors.primary} /></Pressable>
+      </View>
+      <LinearGradient colors={['#F7F2F9', '#F1EAF5', '#F8F4FA']} style={{ flex: 1 }}>
+        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }} keyboardVerticalOffset={0}>
+          <FlatList
+            ref={listRef}
+            data={chat}
+            keyExtractor={(m) => m.id}
+            contentContainerStyle={{ padding: space(2), gap: 10, flexGrow: 1 }}
+            ListHeaderComponent={
+              <View style={{ marginBottom: space(1) }}>
+                <LinearGradient colors={['#5B1466', '#7C2086', '#9B3AA8']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.aiHero}>
+                  <Row gap={10}>
+                    <View style={s.heroIcon}><Ionicons name="sparkles" size={20} color="#fff" /></View>
+                    <View style={{ flex: 1 }}>
+                      <T style={{ fontFamily: font.bold, fontSize: 17, color: '#fff' }}>Salom! Men Joyla AI</T>
+                      <T style={{ fontFamily: font.regular, fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Bronlaringiz va kirishlaringizni bilaman — darhol javob beraman. Murakkab masalada operator ulanadi.</T>
+                    </View>
+                  </Row>
+                  <View style={s.skillGrid}>
+                    {skills.map(([t1, t2, ic, q]) => (
+                      <Pressable key={t1} onPress={() => send(q)} style={s.skill}>
+                        <View style={s.skillIcon}><Ionicons name={ic} size={16} color="#fff" /></View>
+                        <View style={{ flex: 1 }}>
+                          <T style={{ fontFamily: font.semibold, fontSize: 13.5, color: '#fff' }}>{t1}</T>
+                          <T style={{ fontFamily: font.regular, fontSize: 11.5, color: 'rgba(255,255,255,0.72)' }} numberOfLines={1}>{t2}</T>
+                        </View>
+                      </Pressable>
+                    ))}
+                  </View>
+                </LinearGradient>
+              </View>
+            }
+            ListFooterComponent={typing ? <Typing /> : undefined}
+            renderItem={({ item }) => {
+              const me = item.from === 'me';
+              if (me)
+                return (
+                  <LinearGradient colors={['#93309F', '#6E1B7A']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[s.bubble, s.me]}>
+                    <T v="body" style={{ color: colors.white }}>{item.text}</T>
+                    <Row gap={3} style={{ alignSelf: 'flex-end', marginTop: 2 }}>
+                      <T v="caption" style={{ color: 'rgba(255,255,255,0.75)' }}>{hhmm(new Date(item.at))}</T>
+                      <Ionicons name="checkmark-done" size={13} color="rgba(255,255,255,0.85)" />
+                    </Row>
+                  </LinearGradient>
+                );
+              const bot = item.from === 'bot';
+              return (
+                <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 8 }}>
+                  {bot ? <AiAvatar size={28} /> : <View style={s.opAvatar}><T style={{ fontFamily: font.bold, fontSize: 12, color: '#fff' }}>M</T></View>}
+                  <View style={{ maxWidth: '84%', flexShrink: 1 }}>
+                    <View style={[s.bubble, s.op, { maxWidth: '100%' }]}>
+                      <T v="caption" style={{ marginBottom: 2, color: bot ? colors.primary : '#15834D', fontFamily: font.semibold }}>{bot ? 'Joyla AI' : 'Operator Madina'}</T>
+                      <T v="body" style={{ color: colors.text }}>{item.text}</T>
+                      <T v="caption" style={{ color: colors.textMuted, alignSelf: 'flex-end', marginTop: 2 }}>{hhmm(new Date(item.at))}</T>
+                    </View>
+                    {!!item.actions?.length && (
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 }}>
+                        {item.actions.map((a: NonNullable<ChatMsg["actions"]>[number]) => (
+                          <Pressable key={a.label} onPress={() => act(a)} style={s.actBtn}>
+                            <Ionicons name={(a.icon + '-outline') as IconName} size={15} color={colors.primary} />
+                            <T style={{ fontFamily: font.semibold, fontSize: 13, color: colors.primary }}>{a.label}</T>
+                            <Ionicons name="chevron-forward" size={13} color={colors.primary} />
+                          </Pressable>
+                        ))}
+                      </View>
+                    )}
+                  </View>
+                </View>
+              );
+            }}
+          />
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ paddingHorizontal: space(2), gap: 8, paddingBottom: 10 }} style={{ flexGrow: 0 }}>
+            {quickReplies.map(([q, ic]) => (
+              <Pressable key={q} onPress={() => send(q)} style={s.qr}>
+                <Ionicons name={ic} size={15} color={colors.primary} />
+                <T style={{ fontFamily: font.medium, fontSize: 13, color: colors.text }}>{q}</T>
+              </Pressable>
+            ))}
+          </ScrollView>
+          <View style={s.composer}>
+            <View style={s.composerPill}>
+              <Ionicons name="sparkles-outline" size={18} color={colors.primary} />
+              <TextInput
+                value={text}
+                onChangeText={setText}
+                placeholder="Joyla AI'dan so'rang…"
+                placeholderTextColor={colors.textMuted}
+                style={s.composerInput}
+                multiline
+                {...(Platform.OS === 'web' ? ({ onKeyPress: (e: { nativeEvent: { key: string; shiftKey?: boolean }; preventDefault: () => void }) => { if (e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) { e.preventDefault(); send(text); } } } as object) : {})}
+              />
+            </View>
+            <Pressable accessibilityLabel="Yuborish" onPress={() => send(text)} disabled={!text.trim()} style={{ opacity: text.trim() ? 1 : 0.45 }}>
+              <LinearGradient colors={['#A23BB0', '#6E1B7A']} style={s.send}><Ionicons name="arrow-up" size={20} color={colors.white} /></LinearGradient>
+            </Pressable>
+          </View>
+        </KeyboardAvoidingView>
+      </LinearGradient>
     </SafeAreaView>
   );
 }
@@ -555,11 +673,24 @@ const s = StyleSheet.create({
   avatar: { width: 56, height: 56, borderRadius: 28, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   stat: { flex: 1, backgroundColor: colors.white, borderRadius: radius.card, paddingVertical: 12, alignItems: 'center', borderWidth: 1, borderColor: colors.border },
   nIcon: { width: 36, height: 36, borderRadius: 10, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
-  bubble: { maxWidth: '82%', padding: 12, borderRadius: 16 },
-  me: { alignSelf: 'flex-end', backgroundColor: colors.primary, borderBottomRightRadius: 4 },
-  op: { alignSelf: 'flex-start', backgroundColor: colors.white, borderBottomLeftRadius: 4 },
-  composer: { flexDirection: 'row', alignItems: 'flex-end', padding: space(1.5), backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border, gap: 8 },
-  composerInput: { flex: 1, minHeight: 44, maxHeight: 120, borderRadius: 22, backgroundColor: colors.bg, paddingHorizontal: 16, paddingTop: 12, paddingBottom: 12, fontFamily: font.regular, fontSize: 15, color: colors.text },
-  send: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  bubble: { maxWidth: '82%', paddingHorizontal: 13, paddingVertical: 9, borderRadius: 18 },
+  me: { alignSelf: 'flex-end', borderBottomRightRadius: 6 },
+  op: { alignSelf: 'flex-start', backgroundColor: colors.white, borderBottomLeftRadius: 6, shadowColor: '#3B1046', shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 1 },
+  aiHead: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: space(1.5), paddingVertical: 10, backgroundColor: colors.white, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  aiTag: { backgroundColor: colors.primarySoft, borderRadius: 6, paddingHorizontal: 5, paddingVertical: 1 },
+  ticketPill: { backgroundColor: colors.bg, borderRadius: 10, paddingHorizontal: 8, paddingVertical: 4 },
+  headIcon: { width: 38, height: 38, borderRadius: 19, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  aiHero: { borderRadius: 22, padding: 16 },
+  heroIcon: { width: 40, height: 40, borderRadius: 13, backgroundColor: 'rgba(255,255,255,0.16)', alignItems: 'center', justifyContent: 'center' },
+  skillGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 14 },
+  skill: { flexGrow: 1, flexBasis: '46%', flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 14, padding: 10, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  skillIcon: { width: 30, height: 30, borderRadius: 10, backgroundColor: 'rgba(255,255,255,0.18)', alignItems: 'center', justifyContent: 'center' },
+  opAvatar: { width: 28, height: 28, borderRadius: 14, backgroundColor: '#15834D', alignItems: 'center', justifyContent: 'center' },
+  actBtn: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: colors.white, borderRadius: 14, paddingHorizontal: 11, paddingVertical: 8, borderWidth: 1, borderColor: '#E7D6EC' },
+  qr: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: colors.white, borderRadius: 18, paddingHorizontal: 12, paddingVertical: 8, borderWidth: 1, borderColor: '#EADDEF' },
+  composer: { flexDirection: 'row', alignItems: 'flex-end', paddingHorizontal: space(1.5), paddingTop: 8, paddingBottom: 10, gap: 8, backgroundColor: 'rgba(255,255,255,0.92)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
+  composerPill: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 46, borderRadius: 23, backgroundColor: colors.white, borderWidth: 1, borderColor: '#E6D9EB', paddingLeft: 14, paddingRight: 8 },
+  composerInput: { flex: 1, maxHeight: 120, paddingTop: 12, paddingBottom: 12, fontFamily: font.regular, fontSize: 15, color: colors.text, ...(Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : {}) },
+  send: { width: 46, height: 46, borderRadius: 23, alignItems: 'center', justifyContent: 'center' },
   tr: { flexDirection: 'row', alignItems: 'center', paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border, gap: 10 },
 });

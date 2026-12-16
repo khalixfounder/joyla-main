@@ -26,6 +26,7 @@ import { attendanceLevel, isActive, lotBalance, SCORE } from '../logic/abonement
 import { HOUR, now, nowMs } from '../logic/clock';
 import { dayLabel, hhmm, Occupancy } from '../logic/rules';
 import { syncBookingReminders } from '../logic/reminders';
+import { assistantReply } from '../logic/assistant';
 
 // Arxitektura: pul, kirish, bron va QR — faqat serverda (payment / booking servislari).
 // Ilova ularning keshini saqlaydi va UI sozlamalarini (sevimlilar, chat, sharhlar) lokal tutadi.
@@ -439,25 +440,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const s0 = ref.current;
     const ticket = s0.ticket ?? 2000 + Math.floor(Math.random() * 7000);
     commit({ ...s0, ticket, chat: [...s0.chat, { id: uid(), from: 'me', text, at: now().toISOString() }] });
-    const first = s0.ticket === null;
+    // Joyla AI: foydalanuvchi holatini bilib, darhol javob beradi
+    const st = ref.current;
+    const r = assistantReply(text, { name: st.user?.name?.split(' ')[0], abonement: st.abonement, balance: lotBalance(st.lots), bookings: st.bookings });
     setTimeout(() => {
-      if (first) update((s) => ({ ...s, chat: [...s.chat, { id: uid(), from: 'bot', text: `Murojaat #T-${ticket} qabul qilindi. Operator 10 daqiqa ichida javob beradi. Ish vaqti 09:00–22:00.`, at: now().toISOString() }] }));
-    }, 900);
+      update((s) => ({ ...s, chat: [...s.chat, { id: uid(), from: 'bot', text: r.text, at: now().toISOString(), actions: r.actions as ChatMsg['actions'] }] }));
+    }, 1100 + Math.min(1400, r.text.length * 8));
+    if (!r.escalate) return;
     setTimeout(() => {
-      const low = text.toLowerCase();
-      const reply = low.includes('bekor')
-        ? 'Bronni "Bronlar" bo\'limidan bekor qilasiz. Qaytarish summasi vaqtga bog\'liq. Qaysi bron haqida gap ketyapti? Raqamini yozing.'
-        : low.includes('joy') || low.includes('kel') || low.includes('band')
-          ? 'Uzr! Hamkor menejeri bilan bog\'lanyapman. 60 daqiqada yaqin muqobil joy topamiz yoki kirish to\'liq qaytariladi.'
-          : low.includes('to\'lov') || low.includes('pul') || low.includes('karta')
-            ? 'To\'lov ma\'lumotini tekshiryapman. Pul qaytarilishi 5 ish kunigacha davom etadi.'
-            : 'Salom! Men Joyla operatoriman. Qanday yordam bera olaman?';
+      const reply = `Salom! Men operator Madina. Murojaat #T-${ticket} bo'yicha ishlayapman — bir necha daqiqada aniq javob beraman.`;
       update((s) => ({
         ...s,
         chat: [...s.chat, { id: uid(), from: 'operator', text: reply, at: now().toISOString() }],
-        notices: [{ id: `l_${uid()}`, kind: 'support', title: 'Operator javob berdi', body: reply.slice(0, 80), at: now().toISOString(), read: false }, ...s.notices],
+        notices: [{ id: `l_${uid()}`, kind: 'support', title: 'Operator ulandi', body: reply.slice(0, 80), at: now().toISOString(), read: false }, ...s.notices],
       }));
-    }, 3500);
+    }, 6500);
   };
 
   const value: Store = {

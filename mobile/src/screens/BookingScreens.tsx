@@ -273,7 +273,8 @@ export function BookingsScreen() {
   const [tab, setTab] = useState<'active' | 'history'>('active');
   const t = nowMs();
   const mine = bookings.filter((b) => !b.guest);
-  const active = mine.filter((b) => ['hold', 'pending', 'confirmed', 'checked_in'].includes(b.status) && +new Date(b.end) > t);
+  // Hamkor QR ni skanerlab qabul qilgach ("Kelgan") bron Tarixga o'tadi
+  const active = mine.filter((b) => ['hold', 'pending', 'confirmed'].includes(b.status) && +new Date(b.end) > t);
   const history = mine.filter((b) => !active.includes(b));
   const list = (tab === 'active' ? active : history).sort((a, b) => (tab === 'active' ? +new Date(a.start) - +new Date(b.start) : +new Date(b.start) - +new Date(a.start)));
   const toReview = history.filter((b) => b.status === 'completed' && !b.reviewed).length;

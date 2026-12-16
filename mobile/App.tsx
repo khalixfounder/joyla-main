@@ -7,6 +7,7 @@ import {
 } from '@expo-google-fonts/inter-tight';
 import { Ionicons } from '@expo/vector-icons';
 import { StatusBar } from 'expo-status-bar';
+import { LinearGradient } from 'expo-linear-gradient';
 import * as Haptics from 'expo-haptics';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -60,51 +61,48 @@ const clientTabs: TabDef<Tab>[] = [
 function TabIcon({ on, icon, iconActive, badge }: { on: boolean; icon: IconName; iconActive: IconName; badge?: number }) {
   const v = useRef(new Animated.Value(on ? 1 : 0)).current;
   useEffect(() => {
-    Animated.spring(v, { toValue: on ? 1 : 0, useNativeDriver: true, speed: 18, bounciness: 12 }).start();
+    Animated.spring(v, { toValue: on ? 1 : 0, useNativeDriver: true, speed: 18, bounciness: 10 }).start();
   }, [on, v]);
   return (
-    <Animated.View style={{ transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [1, 1.14] }) }, { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -2] }) }] }}>
-      <Ionicons name={on ? iconActive : icon} size={23} color={on ? colors.primary : colors.busy} />
+    <View style={s.tabIconBox}>
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: v, transform: [{ scale: v.interpolate({ inputRange: [0, 1], outputRange: [0.6, 1] }) }] }]}>
+        <LinearGradient colors={['#A23BB0', '#6A1A77']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.tabIconBg} />
+      </Animated.View>
+      <Ionicons name={on ? iconActive : icon} size={21} color={on ? colors.white : '#7D7486'} />
       {!!badge && (
         <View style={s.badge}>
-          <Text style={{ color: colors.white, fontFamily: font.bold, fontSize: 10 }}>{badge}</Text>
+          <Text style={{ color: colors.white, fontFamily: font.bold, fontSize: 10 }}>{badge > 9 ? '9+' : badge}</Text>
         </View>
       )}
-    </Animated.View>
+    </View>
   );
 }
 
 function TabBar<K extends string>({ items, active, onPress, badges }: { items: TabDef<K>[]; active: K; onPress: (k: K) => void; badges?: Partial<Record<K, number>> }) {
   const insets = useSafeAreaInsets();
-  const [w, setW] = useState(0);
-  const found = items.findIndex((t) => t.id === active);
-  const idx = Math.max(0, found);
-  const x = useRef(new Animated.Value(idx)).current;
-  useEffect(() => {
-    Animated.spring(x, { toValue: idx, useNativeDriver: true, speed: 16, bounciness: 8 }).start();
-  }, [idx, x]);
-  const tw = w / items.length;
   return (
-    <View style={[s.tabbar, { paddingBottom: Math.max(insets.bottom, 10) }]} onLayout={(e) => setW(e.nativeEvent.layout.width)}>
-      {w > 0 && found >= 0 && (
-        <Animated.View style={[s.pill, { width: tw - 16, transform: [{ translateX: Animated.add(Animated.multiply(x, tw), 8) }] }]} />
-      )}
-      {items.map((t) => {
-        const on = active === t.id;
-        return (
-          <Pressable
-            key={t.id}
-            onPress={() => {
-              if (!on) Haptics.selectionAsync().catch(() => {});
-              onPress(t.id);
-            }}
-            style={s.tab}
-          >
-            <TabIcon on={on} icon={t.icon} iconActive={t.iconActive} badge={badges?.[t.id]} />
-            <Text style={{ fontFamily: on ? font.semibold : font.medium, fontSize: 11, color: on ? colors.primary : colors.busy, marginTop: 2 }}>{t.label}</Text>
-          </Pressable>
-        );
-      })}
+    <View style={[s.tabbar, { paddingBottom: Math.max(insets.bottom, 8) }]}>
+      <View style={s.tabRow}>
+        {items.map((t) => {
+          const on = active === t.id;
+          return (
+            <Pressable
+              key={t.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              accessibilityLabel={t.label}
+              onPress={() => {
+                if (!on) Haptics.selectionAsync().catch(() => {});
+                onPress(t.id);
+              }}
+              style={s.tab}
+            >
+              <TabIcon on={on} icon={t.icon} iconActive={t.iconActive} badge={badges?.[t.id]} />
+              <Text style={{ fontFamily: on ? font.semibold : font.medium, fontSize: 11, color: on ? colors.primary : '#7D7486', marginTop: 3 }}>{t.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
     </View>
   );
 }
@@ -230,8 +228,10 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  tabbar: { flexDirection: 'row', backgroundColor: colors.white, borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 8 },
+  tabbar: { backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E4DEE8', paddingTop: 7, shadowColor: '#3B1046', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
+  tabRow: { flexDirection: 'row', width: '100%', maxWidth: 620, alignSelf: 'center' },
   tab: { flex: 1, alignItems: 'center' },
-  pill: { position: 'absolute', left: 0, top: 4, height: 46, borderRadius: 16, backgroundColor: colors.primarySoft },
-  badge: { position: 'absolute', top: -4, right: -10, minWidth: 16, height: 16, borderRadius: 8, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
+  tabIconBox: { width: 48, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
+  tabIconBg: { flex: 1, borderRadius: 16, shadowColor: '#6A1A77', shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  badge: { position: 'absolute', top: -5, right: -2, minWidth: 18, height: 18, borderRadius: 9, backgroundColor: '#E5484D', borderWidth: 2, borderColor: colors.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 3 },
 });

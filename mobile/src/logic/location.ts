@@ -27,11 +27,11 @@ export async function currentLocation(): Promise<{ pos: LatLng; real: boolean }>
 }
 
 /** Joylashuvni kuzatish (navigatsiya rejimi). Qaytaradi: to'xtatish funksiyasi */
-export function watchLocation(cb: (p: LatLng, heading: number | null) => void): () => void {
+export function watchLocation(cb: (p: LatLng, heading: number | null, speed: number | null) => void): () => void {
   if (Platform.OS === 'web') {
     if (typeof navigator === 'undefined' || !navigator.geolocation) return () => {};
     const id = navigator.geolocation.watchPosition(
-      (p) => cb({ lat: p.coords.latitude, lng: p.coords.longitude }, p.coords.heading ?? null),
+      (p) => cb({ lat: p.coords.latitude, lng: p.coords.longitude }, p.coords.heading ?? null, p.coords.speed ?? null),
       () => {},
       { enableHighAccuracy: true, maximumAge: 2000, timeout: 15000 },
     );
@@ -43,7 +43,7 @@ export function watchLocation(cb: (p: LatLng, heading: number | null) => void): 
     .then((perm) => {
       if (!perm.granted || stopped) return;
       return Location.watchPositionAsync({ accuracy: Location.Accuracy.BestForNavigation, distanceInterval: 5, timeInterval: 2000 }, (p) =>
-        cb({ lat: p.coords.latitude, lng: p.coords.longitude }, p.coords.heading ?? null),
+        cb({ lat: p.coords.latitude, lng: p.coords.longitude }, p.coords.heading ?? null, p.coords.speed ?? null),
       ).then((s) => (stopped ? s.remove() : (sub = s)));
     })
     .catch(() => {});
@@ -93,18 +93,23 @@ function stepOf(st: OsrmStep): RouteStep {
   return { at, street, turn, kind: 'turn', text };
 }
 
-/** Yo'l (OSRM, OpenStreetMap). Internet bo'lmasa — to'g'ri chiziq va taxminiy vaqt */
-export async function fetchRoute(from: LatLng, to: LatLng, mode: RouteMode): Promise<RouteInfo> {
+/** Yo'l (OSRM, OpenStreetMap). Mashina uchun muqobil yo'llar ham. Internet bo'lmasa — to'g'ri chiziq va taxminiy vaqt */
+export async function fetchRoutes(from: LatLng, to: LatLng, mode: RouteMode): Promise<RouteInfo[]> {
   const prof = mode === 'car' ? 'routed-car/route/v1/driving' : 'routed-foot/route/v1/foot';
   try {
-    const r = await fetch(`https://routing.openstreetmap.de/${prof}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`);
+    const r = await fetch(`https://routing.openstreetmap.de/${prof}/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true${mode === 'car' ? '&alternatives=2' : ''}`);
     const j = await r.json();
-    const rt = j.routes?.[0];
-    if (!rt) throw new Error('no route');
-    const steps = (rt.legs?.[0]?.steps ?? []).map(stepOf) as RouteStep[];
-    return { points: rt.geometry.coordinates.map(([lng, lat]: [number, number]) => ({ lat, lng })), distance: rt.distance, duration: rt.duration, steps };
+    const rs = (j.routes ?? []) as { geometry: { coordinates: [number, number][] }; distance: number; duration: number; legs?: { steps: OsrmStep[] }[] }[];
+    if (!rs.length) throw new Error('no route');
+    return rs.map((rt) => ({
+      points: rt.geometry.coordinates.map(([lng, lat]) => ({ lat, lng })),
+      distance: rt.distance,
+      duration: rt.duration,
+      steps: (rt.legs?.[0]?.steps ?? []).map(stepOf),
+    }));
   } catch {
     const d = distM(from, to) * 1.3;
-    return { points: [from, to], distance: d, duration: d / (mode === 'car' ? 8 : 1.3), steps: [{ at: to, street: '', turn: null, kind: 'arrive', text: 'Manzilga yetib kelasiz' }] };
+    return [{ points: [from, to], distance: d, duration: d / (mode === 'car' ? 8 : 1.3), steps: [{ at: to, street: '', turn: null, kind: 'arrive', text: 'Manzilga yetib kelasiz' }] }];
   }
 }
+export const fetchRoute = async (from: LatLng, to: LatLng, mode: RouteMode) => (await fetchRoutes(from, to, mode))[0];
