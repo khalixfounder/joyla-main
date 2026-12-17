@@ -179,18 +179,19 @@ export function LoginScreen() {
 
 /** Admin bergan vaqtinchalik parol bilan birinchi kirishda o'z parolini qo'yadi */
 export function SetPasswordScreen({ current }: { current?: string }) {
-  const { refresh, signOut } = useSession();
+  const { refresh, signOut, user } = useSession();
+  const hasOld = user?.hasPassword !== false;
   const [cur, setCur] = useState(current ?? tempPassword);
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const ok = cur && next.length >= 6 && next === again;
+  const ok = (!hasOld || cur) && next.length >= 6 && next === again;
   const save = async () => {
     setBusy(true);
     setErr(null);
     try {
-      await api('/auth/password', { method: 'POST', body: { current: cur, next } });
+      await api('/auth/password', { method: 'POST', body: { current: hasOld ? cur : undefined, next } });
       await refresh();
     } catch (e) {
       setErr((e as Error).message);
@@ -201,9 +202,9 @@ export function SetPasswordScreen({ current }: { current?: string }) {
   return (
     <SafeAreaView style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={{ flexGrow: 1, padding: sp(3), justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
-        <T v="hero" style={{ marginBottom: sp(2.5) }}>Yangi parol</T>
+        <T v="hero" style={{ marginBottom: sp(2.5) }}>{hasOld ? 'Yangi parol' : 'Parol qo\'ying'}</T>
         <Glass>
-          <Input label="Vaqtinchalik parol" value={cur} onChangeText={setCur} secureTextEntry autoComplete="current-password" />
+          {hasOld && <Input label="Vaqtinchalik parol" value={cur} onChangeText={setCur} secureTextEntry autoComplete="current-password" />}
           <Input label="Yangi parol (kamida 6 belgi)" value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password" />
           <Input label="Yangi parolni takrorlang" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={() => ok && save()} />
           {!!again && next !== again && <T v="small" style={{ color: c.bad, marginBottom: 10 }}>Parollar mos emas</T>}

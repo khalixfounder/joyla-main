@@ -76,6 +76,6 @@ Mijoz va hamkor SMS kod bilan kiradi (demo kod **1234**). Admin esa raqam va par
 | Mijoz | istalgan raqam (yangi raqam — yangi hisob) |
 | Hamkor (C Space, 11 filial) | +998 90 111 22 33 |
 | Hamkor kassiri (Chust) | +998 90 111 22 44 |
-| Admin | +998 88 930 40 30, parol `123456` (`ADMIN_PHONE` / `ADMIN_PASSWORD` env orqali o'zgartiriladi) |
+| Admin | +998 88 930 40 30, parol `123456` (`ADMIN_PHONE` / `ADMIN_PASSWORD`; parolni unutsangiz: `ADMIN_PASSWORD_RESET=1` bilan bir marta ishga tushiring) |
 
 Karta to'lovining SMS kodi: istalgan 6 raqam. `000000` kiritilsa, rad etilgan to'lov simulyatsiya qilinadi.

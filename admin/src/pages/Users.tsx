@@ -101,7 +101,7 @@ export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'inline-flex', gap: 8 }}>
                       <Button small kind="ghost" icon={Building2} onClick={() => setManage(u)}>Filiallar</Button>
-                      <Button small kind="ghost" icon={KeyRound} onClick={() => setPwFor(u)}>Parol</Button>
+                      {isOwner && <Button small kind="ghost" icon={KeyRound} onClick={() => setPwFor(u)}>Kirish</Button>}
                       {u.status === 'active'
                         ? <Button small kind="danger" icon={Ban} onClick={() => setStatus(u, 'blocked')}>Bloklash</Button>
                         : <Button small kind="ghost" icon={CheckCircle2} onClick={() => setStatus(u, 'active')}>Faollashtirish</Button>}
@@ -146,7 +146,7 @@ export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
                   <td><Badge tone={u.adminRole === 'owner' ? 'plum' : 'dim'}>{roleName[u.adminRole ?? 'admin'] ?? 'Administrator'}</Badge></td>
                   <td><Badge tone={u.status === 'blocked' ? 'bad' : 'ok'} dot>{u.status === 'blocked' ? 'Bloklangan' : 'Faol'}</Badge></td>
                   <td className="muted num">{u.lastLoginAt ? dt(u.lastLoginAt) : '—'}</td>
-                  {isOwner && <td style={{ textAlign: 'right' }}>{u.adminRole !== 'owner' && <Button small kind="ghost" onClick={() => setEditAdmin(u)}>Boshqarish</Button>}</td>}
+                  {isOwner && <td style={{ textAlign: 'right' }}>{u.adminRole !== 'owner' && <div style={{ display: 'inline-flex', gap: 8 }}><Button small kind="ghost" icon={KeyRound} onClick={() => setPwFor(u)}>Kirish</Button><Button small kind="ghost" onClick={() => setEditAdmin(u)}>Boshqarish</Button></div>}</td>}
                 </tr>
               ))}
             </tbody>
@@ -159,7 +159,7 @@ export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
       <ManageVenues user={manage} venues={venues.data ?? []} onClose={() => setManage(null)} onDone={() => { setManage(null); reload(); }} />
       <AddAdmin open={addingAdmin} onClose={() => setAddingAdmin(false)} onDone={() => { setAddingAdmin(false); admins.reload(); }} />
       <EditAdmin user={editAdmin} onClose={() => setEditAdmin(null)} onDone={() => { setEditAdmin(null); admins.reload(); }} />
-      <PartnerPassword user={pwFor} onClose={() => setPwFor(null)} />
+      <AccessModal user={pwFor} onClose={() => setPwFor(null)} onDone={reload} />
       <AddPartner open={adding} venues={venues.data ?? []} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />
     </Page>
   );
@@ -430,47 +430,61 @@ function EditAdmin({ user, onClose, onDone }: { user: User | null; onClose: () =
   );
 }
 
-function PartnerPassword({ user, onClose }: { user: User | null; onClose: () => void }) {
+/** Super admin: foydalanuvchiga yangi vaqtinchalik parol yoki yangi telefon raqami */
+export function AccessModal({ user, onClose, onDone }: { user: { id: string; name: string; phone: string } | null; onClose: () => void; onDone?: () => void }) {
+  const [tab, setTab] = useState<'password' | 'phone'>('password');
   const [password, setPassword] = useState(genPassword);
-  const [done, setDone] = useState(false);
+  const [phone, setPhone] = useState('+998 ');
+  const [done, setDone] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
-  const close = () => { setDone(false); setPassword(genPassword()); onClose(); };
-  const text = user ? `JoySpace Hamkor\nTelefon: ${user.phone}\nVaqtinchalik parol: ${password}` : '';
+  const close = () => { if (done) onDone?.(); setDone(null); setTab('password'); setPhone('+998 '); setPassword(genPassword()); onClose(); };
   const save = async () => {
     if (!user) return;
     setBusy(true);
     try {
-      await api(`/auth/admin/users/${user.id}/password`, { method: 'POST', body: { password } });
-      setDone(true);
+      if (tab === 'password') {
+        await api(`/auth/admin/users/${user.id}/password`, { method: 'POST', body: { password } });
+        setDone(`JoySpace\nTelefon: ${user.phone}\nVaqtinchalik parol: ${password}`);
+      } else {
+        const u = await api<{ phone: string }>(`/auth/admin/users/${user.id}/phone`, { method: 'POST', body: { phone } });
+        await api(`/auth/admin/users/${user.id}/password`, { method: 'POST', body: { password } });
+        setDone(`JoySpace\nYangi telefon: ${u.phone}\nVaqtinchalik parol: ${password}`);
+      }
     } catch (e) {
       toast((e as Error).message, 'bad');
     } finally {
       setBusy(false);
     }
   };
+  const phoneOk = phone.replace(/\D/g, '').length === 12;
   return (
-    <Modal open={!!user} onClose={close} title={`Parol · ${user?.name ?? ''}`}>
-      <Field label="Telefon"><input className="input num" value={user?.phone ?? ''} disabled /></Field>
-      <Field label="Yangi vaqtinchalik parol">
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input className="input num" autoComplete="new-password" value={password} disabled={done} onChange={(e) => setPassword(e.target.value.trim())} />
-          {!done && <Button kind="ghost" icon={RefreshCw} onClick={() => setPassword(genPassword())} aria-label="Yangi parol yaratish" />}
-        </div>
-      </Field>
-      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
-        {done ? (
-          <>
-            <Button kind="ghost" icon={Copy} onClick={() => { navigator.clipboard?.writeText(text); toast('Nusxalandi'); }}>Nusxalash</Button>
+    <Modal open={!!user} onClose={close} title={`Kirish ma'lumotlari · ${user?.name ?? ''}`}>
+      {done ? (
+        <>
+          <pre className="glass num" style={{ padding: 16, margin: '0 0 16px', whiteSpace: 'pre-wrap', fontFamily: 'inherit', fontSize: 14 }}>{done}</pre>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+            <Button kind="ghost" icon={Copy} onClick={() => { navigator.clipboard?.writeText(done); toast('Nusxalandi'); }}>Nusxalash</Button>
             <Button onClick={close}>Tayyor</Button>
-          </>
-        ) : (
-          <>
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ marginBottom: 16 }}><Segmented value={tab} onChange={(v) => setTab(v as 'password' | 'phone')} options={[{ value: 'password', label: 'Parolni tiklash' }, { value: 'phone', label: 'Telefonni almashtirish' }]} /></div>
+          <Field label={tab === 'phone' ? 'Hozirgi telefon' : 'Telefon'}><input className="input num" value={user?.phone ?? ''} disabled /></Field>
+          {tab === 'phone' && <Field label="Yangi telefon raqami"><input className="input num" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>}
+          <Field label="Yangi vaqtinchalik parol">
+            <div style={{ display: 'flex', gap: 8 }}>
+              <input className="input num" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value.trim())} />
+              <Button kind="ghost" icon={RefreshCw} onClick={() => setPassword(genPassword())} aria-label="Yangi parol yaratish" />
+            </div>
+          </Field>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
             <Button kind="ghost" onClick={close}>Bekor</Button>
-            <Button icon={KeyRound} loading={busy} disabled={password.length < 6} onClick={save}>Saqlash</Button>
-          </>
-        )}
-      </div>
+            <Button icon={KeyRound} loading={busy} disabled={password.length < 6 || (tab === 'phone' && !phoneOk)} onClick={save}>Saqlash</Button>
+          </div>
+        </>
+      )}
     </Modal>
   );
 }

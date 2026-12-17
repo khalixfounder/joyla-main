@@ -11,12 +11,17 @@ const fmtBirth = (d: string) => [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].fi
 const DISTRICTS = ['Chilonzor', 'Yunusobod', "Mirzo-Ulug'bek", 'Mirobod', 'Shayxontohur', 'Yakkasaroy', 'Olmazor', 'Sergeli', 'Uchtepa', 'Yashnobod'];
 
 export function AuthScreen() {
-  const { requestOtp, verifyOtp, completeProfile, setNeed, becomePartner, logout, checkPhone, adminLogin } = useApp();
+  const { requestOtp, verifyOtp, completeProfile, setNeed, becomePartner, logout, checkPhone, adminLogin, passwordLogin, resetPassword, setPassword: savePassword } = useApp();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [tempPw, setTempPw] = useState<string | undefined>(undefined);
+  const [resetting, setResetting] = useState(false);
   const [password, setPassword] = useState('');
   const [birth, setBirth] = useState('');
   const [gender, setGender] = useState<'m' | 'f' | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [step, setStep] = useState<'intro' | 'phone' | 'password' | 'code' | 'role' | 'profile' | 'partner' | 'partnerDone'>('intro');
+  const [step, setStep] = useState<'intro' | 'phone' | 'password' | 'code' | 'role' | 'profile' | 'partner' | 'partnerDone' | 'newpass'>('intro');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [first, setFirst] = useState('');
@@ -45,12 +50,20 @@ export function AuthScreen() {
     const r = await checkPhone(digits);
     setLoading(false);
     if (!r.ok) return setErr(r.error);
-    if (r.value === 'password') { setPassword(''); setStep('password'); }
+    setResetting(false);
+    if (r.value !== 'otp') { setIsAdmin(r.value === 'admin'); setPassword(''); setStep('password'); }
     else sendCode();
   };
   const loginAdmin = async () => {
     setLoading(true);
     setErr(null);
+    if (!isAdmin) {
+      const p = await passwordLogin(digits, password);
+      setLoading(false);
+      if (!p.ok) { setPassword(''); return setErr(p.error); }
+      if (p.value.mustChangePassword) { setTempPw(password); setNext(''); setAgain(''); return setStep('newpass'); }
+      return setNeed('solo');
+    }
     const r = await adminLogin(digits, password);
     setLoading(false);
     if (!r.ok) { setPassword(''); return setErr(r.error); }
@@ -66,7 +79,23 @@ export function AuthScreen() {
     if (!r.ok) return setErr(r.error);
     setStep('code');
   };
+  const forgot = async () => {
+    setResetting(true);
+    setCode('');
+    setNext('');
+    await sendCode();
+  };
+  const finishPassword = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = resetting ? await resetPassword(digits, code, next) : await savePassword(next, tempPw);
+    setLoading(false);
+    if (!r.ok) return setErr(r.error);
+    setResetting(false);
+    setNeed('solo');
+  };
   const checkCode = async () => {
+    if (resetting) { setNext(''); setAgain(''); setTempPw(undefined); return setStep('newpass'); }
     setLoading(true);
     setErr(null);
     const r = await verifyOtp(digits, code);
@@ -77,7 +106,8 @@ export function AuthScreen() {
     }
     setVerified(true);
     if (r.value.isNew) setStep(chosen ? (chosen === 'client' ? 'profile' : 'partner') : 'role');
-    else setNeed('solo'); // mavjud mijoz: to'g'ridan-to'g'ri ilovaga
+    else if (!r.value.hasPassword) { setTempPw(undefined); setNext(''); setAgain(''); setStep('newpass'); }
+    else setNeed('solo');
   };
   const saveProfile = async () => {
     setLoading(true);
@@ -85,7 +115,10 @@ export function AuthScreen() {
     const r = await completeProfile({ firstName: first.trim(), lastName: last.trim(), birthDate: birthIso!, gender: gender! });
     setLoading(false);
     if (!r.ok) return setErr(r.error);
-    setNeed('solo');
+    setTempPw(undefined);
+    setNext('');
+    setAgain('');
+    setStep('newpass');
   };
   const sendApplication = async () => {
     setLoading(true);
@@ -99,6 +132,7 @@ export function AuthScreen() {
     setErr(null);
     if (step === 'phone') setStep('intro');
     else if (step === 'password') setStep('phone');
+    else if (step === 'newpass' && resetting) { setCode(''); setStep('code'); }
     else if (step === 'code') { setCode(''); setStep('phone'); }
     else if (step === 'profile' || step === 'partner') setStep('role');
     else if (step === 'role') {
@@ -196,7 +230,7 @@ export function AuthScreen() {
           {step === 'password' && (
             <>
               <T v="h1">Parol</T>
-              <T v="small" style={{ marginTop: 4 }}>+998 {fmtPhone(digits)} · administrator</T>
+              <T v="small" style={{ marginTop: 4 }}>+998 {fmtPhone(digits)}{isAdmin ? ' · administrator' : ''}</T>
               <View style={s.inputRow}>
                 <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} style={{ marginRight: 8 }} />
                 <TextInput
@@ -210,6 +244,32 @@ export function AuthScreen() {
                 />
               </View>
               <Button title="Kirish" onPress={loginAdmin} disabled={!password} loading={loading} style={{ marginTop: space(2) }} />
+              {!isAdmin && <Button title="Parolni unutdim" kind="ghost" onPress={forgot} disabled={loading} />}
+            </>
+          )}
+
+          {step === 'newpass' && (
+            <>
+              <T v="h1">{resetting ? 'Yangi parol' : 'Parol qo\'ying'}</T>
+              <T v="small" style={{ marginTop: 4 }}>+998 {fmtPhone(digits)}</T>
+              {[[next, setNext, 'Yangi parol (kamida 6 belgi)'], [again, setAgain, 'Parolni takrorlang']].map(([v, set, ph], i) => (
+                <View key={i} style={s.inputRow}>
+                  <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} style={{ marginRight: 8 }} />
+                  <TextInput
+                    value={v as string}
+                    onChangeText={set as (t: string) => void}
+                    placeholder={ph as string}
+                    placeholderTextColor={colors.textMuted}
+                    secureTextEntry
+                    autoComplete="new-password"
+                    autoFocus={i === 0}
+                    onSubmitEditing={() => next.length >= 6 && next === again && finishPassword()}
+                    style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                  />
+                </View>
+              ))}
+              {!!again && next !== again && <T v="small" style={{ color: colors.danger, marginTop: 8 }}>Parollar mos emas</T>}
+              <Button title="Saqlash" onPress={finishPassword} disabled={next.length < 6 || next !== again} loading={loading} style={{ marginTop: space(2) }} />
             </>
           )}
 

@@ -520,5 +520,45 @@ const pt0 = pt;
   await req('PATCH', `/venue/admin/venues/${v0.id}`, { commission: v0.commission }, own);
 }
 
+// --- Mijoz shaxsiy paroli + super admin nazorati (parol, telefon) ---
+{
+  const own = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
+  const cp = '+99879' + String(Math.floor(1e6 + Math.random() * 9e6));
+  const t0 = await login(cp, 'client');
+  ok((await req('POST', '/auth/check', { phone: cp })).method === 'otp', 'parolsiz mijoz SMS bilan kiradi');
+  const me0 = await req('GET', '/auth/me', null, t0);
+  ok(me0.hasPassword === false, 'yangi mijozda parol yo\'q');
+  ok((await req('POST', '/auth/password', { next: 'Mijoz1234' }, t0)).ok, 'mijoz o\'z parolini qo\'ydi');
+  const ck = await req('POST', '/auth/check', { phone: cp });
+  ok(ck.method === 'password' && ck.role === 'client', 'endi mijoz ilovasi parol so\'raydi');
+  ok((await req('POST', '/auth/otp/verify', { phone: cp, app: 'client', code: '1234' })).code === 'password_required', 'parolli mijoz faqat SMS bilan kira olmaydi');
+  const pl = await req('POST', '/auth/login', { phone: cp, password: 'Mijoz1234', app: 'client' });
+  ok(pl.token && pl.user.role === 'client', 'mijoz telefon + parol bilan kirdi');
+  ok((await req('POST', '/auth/login', { phone: cp, password: 'Mijoz1234' })).status === 403, 'mijoz paroli admin kirishida ishlamaydi');
+  await req('POST', '/auth/otp/request', { phone: cp, app: 'client' });
+  ok((await req('POST', '/auth/password/reset', { phone: cp, code: '1234', next: 'Yangi5678', app: 'client' })).token, 'mijoz parolni SMS orqali tikladi');
+  // oddiy admin parol/telefon o'zgartira olmaydi
+  const ap = '+99871' + String(Math.floor(1e6 + Math.random() * 9e6));
+  await req('POST', '/auth/admin/admins', { phone: ap, name: 'Yordamchi', password: 'Admin12345' }, own);
+  const sub = (await req('POST', '/auth/login', { phone: ap, password: 'Admin12345' })).token;
+  ok((await req('POST', `/auth/admin/users/${me0.id}/password`, { password: 'Boshqa111' }, sub)).status === 403, 'oddiy admin parolni o\'zgartira olmaydi');
+  ok((await req('POST', `/auth/admin/users/${me0.id}/phone`, { phone: '+998712223344' }, sub)).status === 403, 'oddiy admin telefonni o\'zgartira olmaydi');
+  ok((await req('POST', '/auth/admin/users/u_admin/password', { password: 'Hack1234' }, own)).status === 400, 'bosh admin paroli bu yo\'l bilan o\'zgarmaydi');
+  // super admin: parol va telefon
+  const rp = await req('POST', `/auth/admin/users/${me0.id}/password`, { password: 'Vaqt7777' }, own);
+  ok(rp.mustChangePassword, 'super admin mijozga vaqtinchalik parol berdi');
+  const np = '+99879' + String(Math.floor(1e6 + Math.random() * 9e6));
+  ok((await req('POST', `/auth/admin/users/${me0.id}/phone`, { phone: '+998889304030' }, own)).status === 400, 'band raqamga o\'tkazib bo\'lmaydi');
+  const ch = await req('POST', `/auth/admin/users/${me0.id}/phone`, { phone: np }, own);
+  ok(ch.phone === np && ch.id === me0.id, 'super admin telefon raqamini almashtirdi (hisob o\'sha)');
+  ok((await req('POST', '/auth/login', { phone: cp, password: 'Vaqt7777', app: 'client' })).status === 403, 'eski raqam bilan kirib bo\'lmaydi');
+  const nl = await req('POST', '/auth/login', { phone: np, password: 'Vaqt7777', app: 'client' });
+  ok(nl.token && nl.user.id === me0.id && nl.user.mustChangePassword, 'yangi raqam + yangi parol bilan kirdi, parol almashtirish so\'raladi');
+  const fin = await req('POST', '/auth/password', { current: 'Vaqt7777', next: 'Shaxsiy999' }, nl.token);
+  ok(fin.ok && !fin.user.mustChangePassword, 'mijoz o\'z shaxsiy parolini qo\'ydi');
+  const ar = await req('POST', `/auth/admin/users/${(await req('POST', '/auth/login', { phone: ap, password: 'Admin12345' })).user.id}/password`, { password: 'AdminYangi1' }, own);
+  ok(ar.mustChangePassword && (await req('POST', '/auth/login', { phone: ap, password: 'AdminYangi1' })).token, 'super admin boshqa admin parolini tikladi');
+}
+
 console.log(`\n${pass} o'tdi, ${fail} xato`);
 process.exit(fail ? 1 : 0);

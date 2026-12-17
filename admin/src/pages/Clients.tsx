@@ -1,8 +1,9 @@
-import { Ban, CheckCircle2, Download, FileSpreadsheet, Search, Send } from 'lucide-react';
+import { Ban, CheckCircle2, Download, KeyRound, FileSpreadsheet, Search, Send } from 'lucide-react';
 import { downloadCsv, downloadXlsx, type Col } from '../xlsx';
 import { useEffect, useMemo, useState } from 'react';
 import type { LiveEvent } from '../api';
 import { ago, api, dt, som, useApi } from '../api';
+import { AccessModal } from './Users';
 import { Badge, Button, Drawer, Empty, Facts, Glass, Page, PageHeader, PanelHead, Segmented, Skeleton, bookingTone, txTone, useToast } from '../ui';
 
 interface User { id: string; name: string; phone: string; city?: string; goal?: string; status: string; createdAt: string; lastLoginAt?: string }
@@ -17,7 +18,7 @@ const tierName: Record<string, string> = { joyla: 'JoySpace obuna', start: 'Star
 const kindName: Record<string, string> = { abonement: 'Obuna', booking: 'Bron', upgrade: 'Tarif oshirish', refund: 'Qaytarish', renewal: 'Yangilash' };
 type Filter = 'all' | 'ab' | 'noab' | 'card' | 'blocked';
 
-export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[] }) {
+export function Clients({ query = '', feed, isOwner = false }: { query?: string; feed: LiveEvent[]; isOwner?: boolean }) {
   const users = useApi<User[]>('/auth/admin/users?role=client', 20000);
   const money = useApi<Record<string, Money>>('/payment/admin/clients', 20000);
   const usage = useApi<Record<string, Usage>>('/booking/admin/clients', 20000);
@@ -154,12 +155,12 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
         {!loading && !list.length && <Empty text={q ? `"${q}" bo'yicha mijoz topilmadi` : 'Bu filtrda mijoz yo\'q'} />}
       </Glass>
 
-      <ClientDrawer row={open} onClose={() => setOpen(null)} onChanged={() => { users.reload(); setOpen(null); }} onMoney={() => money.reload()} />
+      <ClientDrawer isOwner={isOwner} row={open} onClose={() => setOpen(null)} onChanged={() => { users.reload(); setOpen(null); }} onMoney={() => money.reload()} />
     </Page>
   );
 }
 
-function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; onClose: () => void; onChanged: () => void; onMoney: () => void }) {
+function ClientDrawer({ row, onClose, onChanged, onMoney, isOwner }: { isOwner: boolean; row: Row | null; onClose: () => void; onChanged: () => void; onMoney: () => void }) {
   const bookings = useApi<Booking[]>(row ? `/booking/admin/bookings?userId=${row.id}` : null);
   const txs = useApi<Tx[]>(row ? `/payment/admin/transactions?userId=${row.id}` : null);
   const toast = useToast();
@@ -195,6 +196,7 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
     }
   };
   const ab = row?.money?.abonement;
+  const [access, setAccess] = useState(false);
   return (
     <Drawer open={!!row} onClose={onClose} title={row?.name} sub={row ? `${row.phone}${row.city ? ` · ${row.city}` : ''}` : ''} width={600}>
       {row && (
@@ -265,7 +267,9 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
             {row.status === 'active'
               ? <Button kind="danger" icon={Ban} loading={busy} onClick={() => setStatus('blocked')}>Mijozni bloklash</Button>
               : <Button kind="ghost" icon={CheckCircle2} loading={busy} onClick={() => setStatus('active')}>Blokdan chiqarish</Button>}
+            {isOwner && <Button kind="ghost" icon={KeyRound} onClick={() => setAccess(true)}>Parol va telefon</Button>}
           </div>
+          <AccessModal user={access ? row : null} onClose={() => setAccess(false)} onDone={onChanged} />
         </>
       )}
     </Drawer>

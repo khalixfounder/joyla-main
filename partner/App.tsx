@@ -76,7 +76,7 @@ function Main() {
   };
   if (!ready) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.orchid} /></View>;
   if (!user) return <LoginScreen />;
-  if (user.mustChangePassword) return <SetPasswordScreen />;
+  if (user.mustChangePassword || user.hasPassword === false) return <SetPasswordScreen />;
   if (user.status === 'draft' || user.status === 'rejected') return <ApplyScreen />;
   if (user.status === 'pending' || (loaded && venues.length === 0)) return <PendingScreen />;
   if (!venue) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.orchid} /></View>;

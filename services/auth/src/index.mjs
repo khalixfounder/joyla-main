@@ -40,7 +40,7 @@ const db = store(dir, () => ({
   db.data.users = users.filter((u) => !(u.role === 'admin' && ['+998900000000', '+998900000001'].includes(u.phone) && u.id !== 'u_admin'));
   let a = db.data.users.find((u) => u.id === 'u_admin');
   if (!a) db.data.users.push((a = { id: 'u_admin', name: 'Bosh administrator', role: 'admin', adminRole: 'owner', status: 'active', createdAt: nowIso() }));
-  if (a.phone !== ADMIN_PHONE || !a.passwordHash || process.env.ADMIN_PASSWORD) {
+  if (a.phone !== ADMIN_PHONE || !a.passwordHash || process.env.ADMIN_PASSWORD_RESET === '1') {
     a.phone = ADMIN_PHONE;
     a.passwordHash = hashPassword(ADMIN_PASSWORD);
   }
@@ -143,7 +143,8 @@ serve({
       const u = db.data.users.find((x) => x.phone === phone);
       if (u?.status === 'blocked') throw forbidden('Hisob bloklangan. Qo\'llab-quvvatlashga yozing.');
       if (u?.role === 'admin') return { method: 'password', role: 'admin' };
-      if (body.app === 'partner' && u?.role === 'partner' && u.passwordHash) return { method: 'password', role: 'partner' };
+      const app = body.app === 'partner' ? 'partner' : 'client';
+      if (u?.role === app && u.passwordHash) return { method: 'password', role: app };
       return { method: 'otp' };
     }],
     // --- OTP ---
@@ -167,7 +168,7 @@ serve({
       const phone = normPhone(body.phone);
       const app = body.app || 'client';
       if (app === 'admin') throw forbidden('Administratorlar raqam va parol bilan kiradi', 'password_required');
-      if (app === 'partner' && db.data.users.some((x) => x.phone === phone && x.role === 'partner' && x.passwordHash)) throw forbidden('Parol bilan kiring', 'password_required');
+      if (['client', 'partner'].includes(app) && db.data.users.some((x) => x.phone === phone && x.role === app && x.passwordHash)) throw forbidden('Parol bilan kiring', 'password_required');
       checkOtp(phone, body.code);
       let u = db.data.users.find((x) => x.phone === phone);
       let isNew = false;
@@ -225,7 +226,7 @@ serve({
     // --- Admin va hamkor: raqam + parol ---
     ['POST', '/login', ({ body }) => {
       const phone = normPhone(body.phone);
-      const role = body.app === 'partner' ? 'partner' : 'admin';
+      const role = ['partner', 'client'].includes(body.app) ? body.app : 'admin';
       const u = db.data.users.find((x) => x.phone === phone && x.role === role);
       const lock = (db.data.locks ||= {})[phone];
       if (lock && lock.until > Date.now()) throw forbidden(`Juda ko'p urinish. ${Math.ceil((lock.until - Date.now()) / 60000)} daqiqadan keyin qayta urinib ko'ring`, 'locked');
@@ -245,7 +246,7 @@ serve({
     ['POST', '/password', (ctx) => {
       const t = requireUser(ctx);
       const u = db.data.users.find((x) => x.id === t.sub);
-      if (!u || !['admin', 'partner'].includes(u.role)) throw forbidden();
+      if (!u) throw forbidden();
       if (u.passwordHash && !checkPassword(ctx.body.current, u.passwordHash)) throw forbidden('Joriy parol noto\'g\'ri');
       if (String(ctx.body.next || '').length < 6) throw bad('Yangi parol kamida 6 belgi bo\'lsin');
       if (ctx.body.next === ctx.body.current) throw bad('Yangi parol eskisidan farq qilsin');
@@ -257,8 +258,9 @@ serve({
     // Hamkor: "Parolni unutdim" — SMS kod + yangi parol
     ['POST', '/password/reset', ({ body }) => {
       const phone = normPhone(body.phone);
-      const u = db.data.users.find((x) => x.phone === phone && x.role === 'partner');
-      if (!u) throw notFound('Bu raqamda hamkor topilmadi');
+      const role = body.app === 'client' ? 'client' : 'partner';
+      const u = db.data.users.find((x) => x.phone === phone && x.role === role);
+      if (!u) throw notFound('Bu raqam ro\'yxatdan o\'tmagan');
       if (u.status === 'blocked') throw forbidden('Hisob bloklangan');
       if (String(body.next || '').length < 6) throw bad('Yangi parol kamida 6 belgi bo\'lsin');
       checkOtp(phone, body.code);
@@ -269,16 +271,35 @@ serve({
       db.save();
       return { token: tokenFor(u), user: publicUser(u) };
     }],
-    // Admin hamkorga yangi vaqtinchalik parol beradi
-    ['POST', '/admin/users/:id/password', (ctx) => {
-      const a = requireUser(ctx, 'admin');
-      const u = db.data.users.find((x) => x.id === ctx.params.id && x.role === 'partner');
+    // Super admin: telefon raqamini almashtirish (bronlar, obuna, coinlar saqlanadi)
+    ['POST', '/admin/users/:id/phone', (ctx) => {
+      const a = requireOwner(ctx);
+      const u = db.data.users.find((x) => x.id === ctx.params.id);
       if (!u) throw notFound();
+      if (u.adminRole === 'owner') throw bad('Bosh administrator raqami server sozlamasida');
+      const phone = normPhone(ctx.body.phone);
+      if (phone === u.phone) return publicUser(u);
+      if (db.data.users.some((x) => x.phone === phone)) throw bad('Bu raqam boshqa hisobda band');
+      const old = u.phone;
+      u.phone = phone;
+      delete db.data.otps[old];
+      delete (db.data.locks ||= {})[old];
+      db.save();
+      emit('auth', { type: 'user.phone_changed', severity: 'warn', title: 'Telefon raqami almashtirildi', body: `${u.name}: ${old} → ${phone}`, actor: a.sub });
+      return publicUser(u);
+    }],
+    // Super admin istalgan foydalanuvchiga yangi vaqtinchalik parol beradi
+    ['POST', '/admin/users/:id/password', (ctx) => {
+      const a = requireOwner(ctx);
+      const u = db.data.users.find((x) => x.id === ctx.params.id);
+      if (!u) throw notFound();
+      if (u.adminRole === 'owner') throw bad('Bosh administrator parolini faqat o\'zi o\'zgartiradi');
       if (String(ctx.body.password || '').length < 6) throw bad('Parol kamida 6 belgi bo\'lsin');
       u.passwordHash = hashPassword(ctx.body.password);
       u.mustChangePassword = true;
       db.save();
-      emit('auth', { type: 'partner.password_reset', title: 'Hamkor paroli yangilandi', body: `${u.name} · ${u.phone}`, actor: a.sub });
+      delete (db.data.locks ||= {})[u.phone];
+      emit('auth', { type: 'user.password_reset', severity: 'warn', title: 'Parol yangilandi', body: `${u.name} · ${u.phone}`, actor: a.sub });
       return publicUser(u);
     }],
 

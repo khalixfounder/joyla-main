@@ -177,10 +177,13 @@ interface Store extends State {
   sync: () => Promise<void>;
   // auth
   requestOtp: (phone9: string) => Promise<Result>;
-  verifyOtp: (phone9: string, code: string) => Promise<Result<{ isNew: boolean }>>;
+  verifyOtp: (phone9: string, code: string) => Promise<Result<{ isNew: boolean; hasPassword: boolean }>>;
   becomePartner: (p: PartnerApplication) => Promise<Result<true>>;
   completeProfile: (p: Registration) => Promise<Result>;
-  checkPhone: (phone9: string) => Promise<Result<'password' | 'otp'>>;
+  checkPhone: (phone9: string) => Promise<Result<'password' | 'otp' | 'admin'>>;
+  passwordLogin: (phone9: string, password: string) => Promise<Result<{ hasPassword: boolean; mustChangePassword: boolean }>>;
+  resetPassword: (phone9: string, code: string, next: string) => Promise<Result<true>>;
+  setPassword: (next: string, current?: string) => Promise<Result<true>>;
   adminLogin: (phone9: string, password: string) => Promise<Result<string>>;
   setNeed: (n: Need) => void;
   updateProfile: (p: Partial<User>) => Promise<Result>;
@@ -331,15 +334,31 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   // ---------------- auth
   const requestOtp = (phone9: string) => run(async () => (await api('/auth/otp/request', { method: 'POST', body: { phone: `+998${phone9}`, app: 'client' } }), true as const));
+  type AuthUser = { id: string; phone: string; name: string; city?: string; email?: string; avatar?: string; hasPassword?: boolean; mustChangePassword?: boolean };
+  const startSession = (r: { token: string; user: AuthUser }) => {
+    setToken(r.token);
+    const promoCode = `JOY-${r.user.id.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
+    commit({ ...initial, favorites: ref.current.favorites, settings: ref.current.settings, token: r.token, user: { phone: r.user.phone, name: r.user.name, city: r.user.city ?? 'Toshkent', email: r.user.email, avatar: r.user.avatar, promoCode } });
+    sync();
+  };
   const verifyOtp = (phone9: string, code: string) =>
     run(async () => {
-      const r = await api<{ token: string; user: { id: string; phone: string; name: string; city?: string; email?: string; avatar?: string }; isNew: boolean }>('/auth/otp/verify', { method: 'POST', body: { phone: `+998${phone9}`, code, app: 'client' } });
-      setToken(r.token);
-      const promoCode = `JOY-${r.user.id.replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
-      commit({ ...initial, favorites: ref.current.favorites, settings: ref.current.settings, token: r.token, user: { phone: r.user.phone, name: r.user.name, city: r.user.city ?? 'Toshkent', email: r.user.email, avatar: r.user.avatar, promoCode } });
-      sync();
-      return { isNew: r.isNew };
+      const r = await api<{ token: string; user: AuthUser; isNew: boolean }>('/auth/otp/verify', { method: 'POST', body: { phone: `+998${phone9}`, code, app: 'client' } });
+      startSession(r);
+      return { isNew: r.isNew, hasPassword: !!r.user.hasPassword };
     });
+  const passwordLogin = (phone9: string, password: string) =>
+    run(async () => {
+      const r = await api<{ token: string; user: AuthUser }>('/auth/login', { method: 'POST', body: { phone: `+998${phone9}`, password, app: 'client' } });
+      startSession(r);
+      return { hasPassword: true, mustChangePassword: !!r.user.mustChangePassword };
+    });
+  const resetPassword = (phone9: string, code: string, next: string) =>
+    run(async () => {
+      startSession(await api<{ token: string; user: AuthUser }>('/auth/password/reset', { method: 'POST', body: { phone: `+998${phone9}`, code, next, app: 'client' } }));
+      return true as const;
+    });
+  const setPassword = (next: string, current?: string) => run(async () => (await api('/auth/password', { method: 'POST', body: { next, current } }), true as const));
   const updateProfile = (p: Partial<User>) =>
     run(async () => {
       await api('/auth/me', { method: 'PATCH', body: { name: p.name, email: p.email, city: p.city, ...('avatar' in p ? { avatar: p.avatar ?? null } : {}) } });
@@ -352,7 +371,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       update((s) => (s.user ? { ...s, user: { ...s.user, name: `${p.firstName} ${p.lastName}` } } : s));
       return true as const;
     });
-  const checkPhone = (phone9: string) => run(async () => (await api<{ method: 'password' | 'otp' }>('/auth/check', { method: 'POST', body: { phone: `+998${phone9}` } })).method);
+  const checkPhone = (phone9: string) =>
+    run(async () => {
+      const r = await api<{ method: 'password' | 'otp'; role?: string }>('/auth/check', { method: 'POST', body: { phone: `+998${phone9}` } });
+      return r.method === 'password' ? (r.role === 'client' ? 'password' : 'admin') : 'otp';
+    });
   const adminLogin = (phone9: string, password: string) => run(async () => (await api<{ token: string }>('/auth/login', { method: 'POST', body: { phone: `+998${phone9}`, password } })).token);
   /** Yangi hisob hamkor arizasiga aylanadi; mijoz ilovasidan chiqiladi (hamkor ilovasida davom etadi) */
   const becomePartner = (p: PartnerApplication) =>
@@ -488,6 +511,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     requestOtp,
     verifyOtp,
     checkPhone,
+    passwordLogin,
+    resetPassword,
+    setPassword,
     adminLogin,
     becomePartner,
     completeProfile,

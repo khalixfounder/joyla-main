@@ -1,6 +1,6 @@
 import { Eye, EyeOff } from 'lucide-react';
 import { useState } from 'react';
-import { api, session } from '../api';
+import { api, session, API } from '../api';
 import { Button } from '../ui';
 
 export function Login({ onDone }: { onDone: () => void }) {
@@ -9,7 +9,9 @@ export function Login({ onDone }: { onDone: () => void }) {
   const [show, setShow] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<'phone' | 'password'>('phone');
+  const [step, setStep] = useState<'phone' | 'password' | 'newpass'>('phone');
+  const [next, setNext] = useState('');
+  const [temp, setTemp] = useState<string | null>(null);
   const phoneOk = phone.replace(/\D/g, '').length === 12;
 
   const check = async () => {
@@ -31,12 +33,19 @@ export function Login({ onDone }: { onDone: () => void }) {
     setBusy(true);
     setErr(null);
     try {
-      const r = await api<{ token: string }>('/auth/login', { method: 'POST', body: { phone, password } });
+      if (step === 'newpass' && temp) {
+        const res = await fetch(API + '/auth/password', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + temp }, body: JSON.stringify({ current: password, next }) });
+        if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Xatolik');
+        session.set(temp);
+        return onDone();
+      }
+      const r = await api<{ token: string; user?: { mustChangePassword?: boolean } }>('/auth/login', { method: 'POST', body: { phone, password } });
+      if (r.user?.mustChangePassword) { setTemp(r.token); setNext(''); setStep('newpass'); return; }
       session.set(r.token);
       onDone();
     } catch (e) {
       setErr((e as Error).message);
-      setPassword('');
+      if (step !== 'newpass') setPassword('');
     } finally {
       setBusy(false);
     }
@@ -54,7 +63,7 @@ export function Login({ onDone }: { onDone: () => void }) {
         </div>
         <form className="glass" style={{ padding: 28 }} onSubmit={(e) => (e.preventDefault(), submit())}>
           <h1 style={{ fontSize: 20, fontWeight: 600 }}>Administrator sifatida kirish</h1>
-          <p className="muted" style={{ marginTop: 6, marginBottom: 22, fontSize: 13.5 }}>{step === 'phone' ? 'Telefon raqamingizni kiriting.' : 'Parolingizni kiriting.'}</p>
+          <p className="muted" style={{ marginTop: 6, marginBottom: 22, fontSize: 13.5 }}>{step === 'phone' ? 'Telefon raqamingizni kiriting.' : step === 'newpass' ? 'Yangi shaxsiy parol qo\'ying.' : 'Parolingizni kiriting.'}</p>
           <label style={{ display: 'grid', gap: 6, marginBottom: 14 }}>
             <span style={{ fontSize: 13, fontWeight: 500 }}>Telefon raqami</span>
             <span style={{ position: 'relative' }}>
@@ -62,7 +71,7 @@ export function Login({ onDone }: { onDone: () => void }) {
               {step === 'password' && <button type="button" onClick={() => { setStep("phone"); setPassword(""); setErr(null); }} style={{ position: "absolute", right: 10, top: 11, fontSize: 13, background: "none", border: 0, color: "var(--plum)", cursor: "pointer", fontWeight: 500 }}>O'zgartirish</button>}
             </span>
           </label>
-          {step === 'password' && <label style={{ display: 'grid', gap: 6 }}>
+          {step !== 'phone' && <label style={{ display: 'grid', gap: 6 }}>
             <span style={{ fontSize: 13, fontWeight: 500 }}>Parol</span>
             <span style={{ position: 'relative' }}>
               <input className="input" type={show ? 'text' : 'password'} value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" autoFocus style={{ height: 42, fontSize: 15, paddingRight: 44 }} />
@@ -71,9 +80,13 @@ export function Login({ onDone }: { onDone: () => void }) {
               </button>
             </span>
           </label>}
+          {step === 'newpass' && <label style={{ display: 'grid', gap: 6, marginTop: 14 }}>
+            <span style={{ fontSize: 13, fontWeight: 500 }}>Yangi parol (kamida 6 belgi)</span>
+            <input className="input" type={show ? 'text' : 'password'} value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" autoFocus style={{ height: 42, fontSize: 15 }} />
+          </label>}
           {err && <div role="alert" style={{ color: 'var(--bad)', fontSize: 13.5, marginTop: 12 }}>{err}</div>}
           <div style={{ marginTop: 20, display: 'grid' }}>
-            <Button type="submit" loading={busy} disabled={!phoneOk || (step === 'password' && password.length < 1)}>{step === 'phone' ? 'Davom etish' : 'Kirish'}</Button>
+            <Button type="submit" loading={busy} disabled={!phoneOk || (step === 'password' && password.length < 1) || (step === 'newpass' && next.length < 6)}>{step === 'phone' ? 'Davom etish' : step === 'newpass' ? 'Saqlash va kirish' : 'Kirish'}</Button>
           </div>
         </form>
       </div>

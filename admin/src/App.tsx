@@ -69,7 +69,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const views: Record<PageId, React.ReactNode> = {
     dashboard: <Dashboard feed={feed} go={go} />,
     analytics: <Analytics go={go} />,
-    clients: <Clients query={search} feed={feed} />,
+    clients: <Clients isOwner={me?.adminRole === 'owner'} query={search} feed={feed} />,
     finance: <Finance />,
     payouts: <Payouts />,
     venues: <Venues isOwner={me?.adminRole === 'owner'} />,
