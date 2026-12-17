@@ -303,9 +303,6 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
             </T>
           </Row>
         ))}
-        <T v="caption" style={{ marginTop: 8 }}>
-          Bron vaqtidan 15 daqiqa o'tib QR tekshirilmasa — "kelmagan" deb belgilanadi.
-        </T>
       </Card>
     </Screen>
   );

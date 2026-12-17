@@ -168,7 +168,6 @@ export function TodayScreen() {
       {q.error && <T v="small" style={{ color: c.bad, marginTop: sp(2) }}>{q.error}</T>}
 
       <Sheet visible={!!rejectFor} onClose={() => setRejectFor(null)} title={`#${rejectFor?.number ?? ''} ni rad etish`}>
-        <T v="small" style={{ marginBottom: 14 }}>Mijozga to'liq qaytariladi. Tez-tez rad etish hamkor reytingiga ta'sir qiladi.</T>
         <View style={{ gap: 8, marginBottom: 14 }}>
           {reasons.map((r) => <Button key={r} title={r} kind="ghost" small onPress={() => { const b = rejectFor!; setRejectFor(null); act(b, 'reject', { reason: r }); }} />)}
         </View>

@@ -253,7 +253,7 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
           </section>
 
           <section style={{ display: 'grid', gap: 10 }}>
-            <PanelHead title="Shaxsiy xabar" sub="Mijoz ilovasidagi bildirishnomalarga boradi" />
+            <PanelHead title="Shaxsiy xabar" />
             <form onSubmit={(e) => { e.preventDefault(); message(); }} style={{ display: 'grid', gap: 8 }}>
               <input className="input" placeholder="Sarlavha" value={msgTitle} maxLength={80} onChange={(e) => setMsgTitle(e.target.value)} aria-label="Xabar sarlavhasi" />
               <textarea className="input" rows={3} placeholder="Matn" value={msgBody} maxLength={400} onChange={(e) => setMsgBody(e.target.value)} aria-label="Xabar matni" style={{ resize: 'vertical' }} />

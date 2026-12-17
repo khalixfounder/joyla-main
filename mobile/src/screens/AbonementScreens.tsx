@@ -131,7 +131,6 @@ export function AbonementScreen() {
         <ListItem icon="receipt-outline" label="To'lovlar tarixi" onPress={() => nav.push({ name: 'payments' })} />
         <ListItem icon="information-circle-outline" label="Obuna qanday ishlaydi" onPress={() => nav.push({ name: 'how' })} />
       </Card>
-      <T v="caption" style={{ marginTop: 8 }}>Obuna bir marta to'lanadi va kartadan avtomatik yechilmaydi. Muddat tugashidan 3 kun oldin eslatamiz.</T>
 
       {canRefund && (
         <Button
@@ -177,7 +176,6 @@ function PlansIntro({ expired }: { expired: boolean }) {
       {expired && (
         <Card style={{ marginTop: space(2), backgroundColor: colors.fewSoft, shadowOpacity: 0 }}>
           <T v="smallStrong">Obuna muddati tugagan</T>
-          <T v="caption">Chegirmalarni davom ettirish uchun obunani yangilang.</T>
         </Card>
       )}
       <Rise>
@@ -189,9 +187,6 @@ function PlansIntro({ expired }: { expired: boolean }) {
           </Row>
           <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 30, lineHeight: 36, marginTop: space(1.5), letterSpacing: -0.5 }}>
             {maxD || 50}% gacha chegirma
-          </T>
-          <T style={{ color: 'rgba(255,255,255,0.8)', fontFamily: font.regular, marginTop: 4 }}>
-            Coworking, ofis, kutubxona, choyxona va sport joylarida — doimiy mijoz narxi.
           </T>
           <Row style={{ marginTop: space(2), justifyContent: 'space-between', alignItems: 'center' }}>
             <T style={{ color: 'rgba(255,255,255,0.85)', fontFamily: font.medium }}>

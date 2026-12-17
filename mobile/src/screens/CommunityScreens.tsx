@@ -514,7 +514,6 @@ function NewGameSheet({ visible, chatId, onClose, onDone }: { visible: boolean; 
   };
   return (
     <Sheet visible={visible} onClose={onClose} title="Guruh o'yini">
-      <T v="small">Viktorina 30 daqiqa davom etadi. Birinchi to'g'ri javob — ikki baravar yulduz va coin.</T>
       <Button title="Tasodifiy savol bilan boshlash" icon="shuffle" kind="secondary" onPress={() => go(true)} style={{ marginTop: space(2) }} />
       <T v="caption" style={{ marginTop: space(2) }}>Yoki o'z savolingiz:</T>
       <Input placeholder="Savol" value={q} onChangeText={setQ} style={{ marginTop: 8 }} />
@@ -664,7 +663,6 @@ function Groups({ onToast }: { onToast: (t: string) => void }) {
         <View style={{ flex: 1 }}><Input icon="search" placeholder="Guruh qidirish: IT, IELTS, kitob…" value={q} onChangeText={setQ} /></View>
         <Pressable onPress={() => setCreate(true)} style={[s.send, { width: 48, height: 48, borderRadius: 14 }]}><Ionicons name="add" size={24} color={colors.white} /></Pressable>
       </Row>
-      <T v="caption">Qiziqishlaringizga mos guruhlar yuqorida</T>
       {!list && <ActivityIndicator color={colors.primary} />}
       {list?.map((c) => (
         <Card key={c.id} onPress={() => nav.push({ name: 'chat-room', chatId: c.id })}>
@@ -736,7 +734,6 @@ function Leaderboard() {
     <ScrollView contentContainerStyle={{ padding: space(2), paddingBottom: space(4) }}>
       <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
         <T v="bodyStrong">Siz #{data?.me ?? '…'} o'rindasiz</T>
-        <T v="small">Yulduz: xabar, post, like, izoh, guruh o'yinlari va joylarga tashrif uchun. Coinlar bilan bepul kirish va obuna to'lovi.</T>
       </Card>
       <View style={{ marginTop: space(2), gap: 8 }}>
         {data?.top.map((u) => (
@@ -812,7 +809,6 @@ function Onboarding({ me }: { me: Me }) {
   };
   return (
     <Sheet visible onClose={() => {}} title="Hamjamiyatga xush kelibsiz! 👋">
-      <T v="small">Username tanlang — boshqalar sizni @username orqali topadi. Qiziqishlaringiz bo'yicha guruhlarga avtomatik qo'shamiz.</T>
       <View style={{ marginTop: space(2) }}>
         <Input icon="at" placeholder="username" value={un} onChangeText={(t) => setUn(t.toLowerCase().replace(/[^a-z0-9_.]/g, ''))} autoCapitalize="none" maxLength={20} />
       </View>
@@ -988,7 +984,6 @@ export function CoinsScreen() {
           <View style={s.coinIcon}><Ionicons name="ticket-outline" size={22} color={colors.primary} /></View>
           <View style={{ flex: 1 }}>
             <T v="bodyStrong">Bepul kirish</T>
-            <T v="caption">Istalgan joyni bron qilishda "Coin bilan" to'lovni tanlang</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Row>

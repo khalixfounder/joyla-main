@@ -155,7 +155,6 @@ export function HomeScreen() {
           <Ionicons name="information-circle-outline" size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <T v="bodyStrong">JoySpace qanday ishlaydi</T>
-            <T v="caption">Kirishlar, cho'qqi vaqti, bekor qilish qoidalari</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.primary} />
         </Row>

@@ -133,9 +133,6 @@ export function AuthScreen() {
           <T style={{ color: colors.text, fontFamily: font.bold, fontSize: 30, marginTop: space(4), lineHeight: 36, letterSpacing: -0.6 }}>
             Ish joyi uchun bitta ilova
           </T>
-          <T style={{ color: colors.textMuted, marginTop: 8 }}>
-            Coworking, ofis, kutubxona, choyxona va sport — obuna bilan 50% gacha arzon.
-          </T>
         </View>
 
         <View style={s.sheet}>
@@ -244,7 +241,6 @@ export function AuthScreen() {
           {step === 'role' && (
             <>
               <T v="h1">Kim sifatida davom etasiz?</T>
-              <T v="small" style={{ marginTop: 4 }}>Raqam tasdiqlandi ✓ Endi hisob turini tanlang</T>
               <View style={{ gap: space(1.5), marginTop: space(2) }}>
                 {([
                   ['client', 'person-outline', 'Mijoz', 'Joy band qilaman: coworking, kutubxona, kafe'],
@@ -266,7 +262,6 @@ export function AuthScreen() {
           {step === 'profile' && (
             <>
               <T v="h1">Ro'yxatdan o'tish</T>
-              <T v="small" style={{ marginTop: 4 }}>Ma'lumotlaringiz faqat bron va chegirmalar uchun ishlatiladi</T>
               <NameField label="Ism" value={first} onChange={setFirst} autoFocus contentType="givenName" />
               <NameField label="Familiya" value={last} onChange={setLast} contentType="familyName" />
               <NameField label="Tug'ilgan sana (kk.oo.yyyy)" value={fmtBirth(bd)} onChange={(t) => setBirth(t.replace(/\D/g, '').slice(0, 8))} icon="calendar-outline" numeric valid={!!birthIso} />
@@ -287,7 +282,6 @@ export function AuthScreen() {
           {step === 'partner' && (
             <>
               <T v="h1">Hamkorlik arizasi</T>
-              <T v="small" style={{ marginTop: 4 }}>JoySpace jamoasi tekshirib, hamkor kabinetingizni ochib beradi.</T>
               <NameField label="Ism" value={first} onChange={setFirst} autoFocus contentType="givenName" />
               <NameField label="Familiya" value={last} onChange={setLast} contentType="familyName" />
               <NameField label="Kompaniya nomi" value={company} onChange={setCompany} icon="briefcase-outline" />

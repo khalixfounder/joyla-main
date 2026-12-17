@@ -156,7 +156,6 @@ function NewBranchSheet({ visible, onClose, onCreated }: { visible: boolean; onC
             </Row>
           );
         })}
-        <T v="caption" style={{ marginTop: 2, marginBottom: 16 }}>Narxlar so'mda. Yakuniy narx va chegirmani JoySpace jamoasi tasdiqlaydi.</T>
 
         <T v="small" style={{ marginBottom: 10 }}>Bron soatlari</T>
         <Glass style={{ marginBottom: 16 }}>
@@ -274,7 +273,6 @@ function BranchEditor({ v, onBack }: { v: Venue; onBack: () => void }) {
           );
         })}
       </Glass>
-      <T v="caption" style={{ marginTop: 8 }}>O'chirilgan xona mijozlarga vaqtincha ko'rinmaydi. Narxni o'zgartirish uchun JoySpace menejeriga yozing.</T>
 
       <Section title="Ma'lumot" />
       <Input label="Tavsif" value={desc} onChangeText={setDesc} multiline placeholder="Joy haqida qisqacha: muhit, qulayliklar..." style={{ height: 110, paddingTop: 14, textAlignVertical: 'top' }} />
@@ -357,7 +355,6 @@ export function BranchesScreen() {
         <Ionicons name="add-circle-outline" size={22} color={c.plum} />
         <View style={{ flex: 1 }}>
           <T v="strong" style={{ color: c.plum }}>{venues.length + 1}-filialni qo'shish</T>
-          <T v="caption">Tekshiruvdan so'ng mijozlar xaritasida rasm bilan chiqadi</T>
         </View>
       </Pressable>
 
@@ -369,7 +366,6 @@ export function BranchesScreen() {
               <View style={s.term}><T v="caption">Obunachi chegirmasi</T><T v="strong">{venue.discount ?? 0}%</T></View>
               <View style={s.term}><T v="caption">JoySpace komissiyasi</T><T v="strong">{Math.round(venue.commission.card * 100)}%</T></View>
             </Row>
-            <T v="small" style={{ marginTop: 12 }}>Narxlarni siz belgilaysiz. JoySpace obunachilari kelishilgan chegirma bilan kiradi (chegirmani JoySpace jamoasi bilan kelishib o'zgartirasiz). Mijoz onlayn to'laydi, JoySpace faqat komissiyani ushlab qoladi, qolgani har oy hisobingizga o'tkaziladi.</T>
           </Glass>
         </>
       )}

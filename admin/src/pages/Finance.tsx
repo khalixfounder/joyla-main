@@ -69,7 +69,7 @@ export function Finance() {
 
   return (
     <Page>
-      <PageHeader title="To'lovlar" sub="Click, Payme, Uzcard, Humo va bo'lib to'lash" />
+      <PageHeader title="To'lovlar" />
       {fin.error && <ErrorNote text={fin.error} />}
       {f ? (
         <KpiStrip items={[
@@ -173,7 +173,7 @@ export function Payouts() {
 
   return (
     <Page>
-      <PageHeader title="Hamkorlarga to'lov" sub="Bajarilgan bronlar bo'yicha hamkorlar ulushi" right={<Button kind="gold" icon={Send} loading={busy === 'all'} disabled={!total} onClick={() => run()}>Hammasini to'lash · {compact(total)}</Button>} />
+      <PageHeader title="Hamkorlarga to'lov" right={<Button kind="gold" icon={Send} loading={busy === 'all'} disabled={!total} onClick={() => run()}>Hammasini to'lash · {compact(total)}</Button>} />
       <KpiStrip items={[
         { label: "To'lanishi kerak", value: som(total), foot: `${data.data?.pending.length ?? 0} ta hamkor` },
         { label: "O'tkazilgan", value: som((data.data?.payouts ?? []).filter((p) => p.status === 'paid').reduce((s, p) => s + p.amount, 0)), foot: `${(data.data?.payouts ?? []).filter((p) => p.status === 'paid').length} ta o'tkazma` },
@@ -181,7 +181,7 @@ export function Payouts() {
         { label: 'Jadval', value: 'Har oy 5-sana', foot: 'komissiya ayirilgan holda' },
       ]} />
       <Glass pad={0}>
-        <PanelHead title="Kutilayotgan to'lovlar" sub="Bajarilgan va kelinmagan bronlar uchun hamkor ulushi" />
+        <PanelHead title="Kutilayotgan to'lovlar" />
         <table className="t">
           <thead><tr><th>Filial</th><th>Tashriflar</th><th>Summa</th><th /></tr></thead>
           <tbody>

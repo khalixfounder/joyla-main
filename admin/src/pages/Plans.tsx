@@ -65,7 +65,7 @@ export function Plans() {
 
   return (
     <Page>
-      <PageHeader title="Obuna va promo kodlar" sub="Mijoz obunani bir marta to'laydi; obuna davomida har joyda o'sha joyning chegirmasi (Joylar bo'limida) ishlaydi" />
+      <PageHeader title="Obuna va promo kodlar" />
 
       <Glass pad={0} style={{ overflow: 'hidden' }}>
         <PanelHead title="JoySpace obuna" sub={fin.data ? `${fin.data.activeAbonements} ta faol obunachi · obunadan tushum ${som(fin.data.subscriptionRevenue)}` : 'Oylik bazaviy narx'} />
@@ -74,14 +74,13 @@ export function Plans() {
             <span style={{ fontWeight: 600 }}>Oylik narx, so'm</span>
             <input className="input num" style={{ width: 160 }} inputMode="numeric" value={price ?? plan.monthPrice} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} aria-label="Oylik narx" />
             {price !== null && <Button small onClick={savePrice} disabled={monthPrice < 10000}>Saqlash</Button>}
-            <span className="muted" style={{ fontSize: 13 }}>Kartadan avtomatik yechilmaydi — muddat tugagach mijoz o'zi yangilaydi.</span>
           </div>
         ) : <div style={{ padding: 20 }}><Skeleton h={60} /></div>}
       </Glass>
 
       <div className="g-2">
         <Glass pad={0} style={{ overflow: 'hidden' }}>
-          <PanelHead title="Muddatlar" sub="Uzoqroq muddat — arzonroq oylik narx" />
+          <PanelHead title="Muddatlar" />
           {p.data ? (
             <table className="t">
               <thead><tr><th>Muddat</th><th className="r">Chegirma, %</th><th className="r">Muzlatish, kun</th><th className="r">Jami narx</th><th className="r">Sotilgan</th><th /></tr></thead>
@@ -108,7 +107,7 @@ export function Plans() {
         </Glass>
 
         <Glass pad={0} style={{ overflow: 'hidden' }}>
-          <PanelHead title="Promo kodlar" sub="Obuna xaridida chegirma beradi" />
+          <PanelHead title="Promo kodlar" />
           <form onSubmit={(e) => { e.preventDefault(); addPromo(); }} style={{ display: 'flex', gap: 8, padding: '14px 20px', borderBottom: '1px solid var(--line)', alignItems: 'center' }}>
             <input className="input" placeholder="Kod, masalan BAHOR25" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16))} aria-label="Promo kod" />
             <select className="input" value={pct} onChange={(e) => setPct(e.target.value)} style={{ width: 96 }} aria-label="Chegirma foizi">
@@ -132,7 +131,6 @@ export function Plans() {
               </tbody>
             </table>
           ) : <Empty text="Promo kod yo'q. Yuqorida yarating." />) : <div style={{ padding: 20 }}><Skeleton h={120} /></div>}
-          <div className="muted" style={{ fontSize: 12.5, padding: '10px 20px 14px', borderTop: '1px solid var(--line)' }}>Mijozlarning shaxsiy taklif kodlari (JOY-XXXX) avtomatik ishlaydi: −10%.</div>
         </Glass>
       </div>
     </Page>

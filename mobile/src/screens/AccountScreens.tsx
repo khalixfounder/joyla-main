@@ -69,9 +69,6 @@ export function ProfileScreen() {
           <T v="smallStrong" style={{ color: colors.danger }}>
             Kelmagan bronlar: {noShows}
           </T>
-          <T v="caption" style={{ color: colors.text }}>
-            Ketma-ket 3 marta kelmasangiz, 14 kun bron qilish cheklanadi.
-          </T>
         </Card>
       )}
 
@@ -82,7 +79,7 @@ export function ProfileScreen() {
       </Card>
 
       <Card style={{ marginTop: space(2), padding: 0, paddingVertical: 4 }}>
-        <ListItem icon="chatbubble-ellipses-outline" label="JoySpace AI yordamchi" sub="24/7 javob · kerak bo'lsa operator ulanadi" onPress={() => nav.push({ name: 'chat' })} />
+        <ListItem icon="chatbubble-ellipses-outline" label="JoySpace AI yordamchi" onPress={() => nav.push({ name: 'chat' })} />
         <ListItem icon="help-buoy-outline" label="Ko'p so'raladigan savollar" onPress={() => nav.push({ name: 'help' })} />
         <ListItem icon="information-circle-outline" label="JoySpace qanday ishlaydi" onPress={() => nav.push({ name: 'how' })} />
         <ListItem icon="settings-outline" label="Sozlamalar" onPress={() => nav.push({ name: 'settings' })} />
@@ -496,15 +493,15 @@ export function SettingsScreen() {
 
       <SectionTitle title="Bildirishnomalar" />
       <Card style={{ paddingVertical: 4 }}>
-        <ToggleRow label="Telegram bot" sub="Bron, to'lov, eslatmalar" value={settings.notifTelegram} onChange={(v) => setSettings({ notifTelegram: v })} />
-        <ToggleRow label="SMS" sub="Kod va muhim holatlar (o'chirib bo'lmaydi)" value={true} onChange={() => Alert.alert('SMS', 'Muhim xabarlar (bron bekor bo\'ldi) doim SMS bilan keladi.')} />
-        <ToggleRow label="Email" sub="Chek va oylik hisobot" value={settings.notifEmail} onChange={(v) => setSettings({ notifEmail: v })} />
-        <ToggleRow label="Aksiya va yangiliklar" sub="22:00–08:00 da yuborilmaydi" value={settings.marketing} onChange={(v) => setSettings({ marketing: v })} />
+        <ToggleRow label="Telegram bot" value={settings.notifTelegram} onChange={(v) => setSettings({ notifTelegram: v })} />
+        <ToggleRow label="SMS" value={true} onChange={() => Alert.alert('SMS', 'Muhim xabarlar (bron bekor bo\'ldi) doim SMS bilan keladi.')} />
+        <ToggleRow label="Email" value={settings.notifEmail} onChange={(v) => setSettings({ notifEmail: v })} />
+        <ToggleRow label="Aksiya va yangiliklar" value={settings.marketing} onChange={(v) => setSettings({ marketing: v })} />
       </Card>
 
       <SectionTitle title="Maxfiylik" />
       <Card style={{ paddingVertical: 4 }}>
-        <ToggleRow label="Telefonimni hamkorga ko'rsatish" sub="Faqat bron uchun" value={settings.shareContact} onChange={(v) => setSettings({ shareContact: v })} />
+        <ToggleRow label="Telefonimni hamkorga ko'rsatish" value={settings.shareContact} onChange={(v) => setSettings({ shareContact: v })} />
       </Card>
 
       <SectionTitle title="Server ulanishi" />
@@ -551,13 +548,13 @@ export function PersonalScreen() {
 
       <SectionTitle title="Huquqlaringiz" />
       <Card style={{ padding: 0, paddingVertical: 4 }}>
-        <ListItem icon="eye-outline" label="Ma'lumotlarimni ko'rish" sub="Profil, bronlar va to'lovlar tarixi — darhol" onPress={() => nav.push({ name: 'payments' })} />
-        <ListItem icon="download-outline" label="Nusxasini olish" sub="Email'ga yuboriladi" onPress={() => Alert.alert('So\'rov qabul qilindi', 'Ma\'lumotlar nusxasi 3 ish kunida emailga yuboriladi.')} />
+        <ListItem icon="eye-outline" label="Ma'lumotlarimni ko'rish" onPress={() => nav.push({ name: 'payments' })} />
+        <ListItem icon="download-outline" label="Nusxasini olish" onPress={() => Alert.alert('So\'rov qabul qilindi', 'Ma\'lumotlar nusxasi 3 ish kunida emailga yuboriladi.')} />
         <ListItem
           icon="trash-outline"
           danger
           label="Hisobni o'chirish"
-          sub="30 kun ichida anonimlashtiriladi"
+         
           onPress={() =>
             Alert.alert('Hisobni o\'chirish', 'Shaxsiy ma\'lumotlar 30 kun ichida anonimlashtiriladi. Moliyaviy yozuvlar qonun bo\'yicha 5 yil saqlanadi. Faol abonement bekor bo\'ladi.', [
               { text: 'Bekor', style: 'cancel' },

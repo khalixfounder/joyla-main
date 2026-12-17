@@ -149,7 +149,6 @@ export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
               ))}
             </tbody>
           </table>
-          {!isOwner && <div className="muted" style={{ padding: '12px 16px', fontSize: 13, borderTop: '1px solid var(--line)' }}>Administratorlarni faqat super admin qo'shadi va boshqaradi.</div>}
         </Glass>
       )}
 
@@ -209,7 +208,6 @@ function ApproveModal({ user, onClose, onDone }: { user: User | null; onClose: (
             <Field label="Ish vaqti"><input className="input" value={hours} onChange={(e) => setHours(e.target.value)} /></Field>
             <Field label="Kunlik narx, so'm"><input className="input num" value={price} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} /></Field>
           </div>
-          <p className="muted" style={{ fontSize: 12.5, marginBottom: 16 }}>Filial yaratiladi va mijozlar ilovasida darhol ko'rinadi. Rasm, xonalar va chegirmani keyin "Joylar va chegirmalar" bo'limida to'ldirasiz.</p>
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
             <Button kind="ghost" onClick={onClose}>Bekor</Button>
             <Button icon={CheckCircle2} loading={busy} disabled={name.trim().length < 2 || address.trim().length < 5 || !Number(price)} onClick={submit}>Tasdiqlash va kabinet ochish</Button>
@@ -296,7 +294,7 @@ function ManageVenues({ user, venues, onClose, onDone }: { user: User | null; ve
     }
   };
   return (
-    <Drawer open={!!user} onClose={() => { setSeen(null); onClose(); }} title={user?.name ?? ''} sub="Hamkor faqat shu filiallarni ko'radi va boshqaradi" width={520}>
+    <Drawer open={!!user} onClose={() => { setSeen(null); onClose(); }} title={user?.name ?? ''} width={520}>
       <VenuePicker venues={venues} sel={sel} setSel={setSel} />
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
         <Button onClick={save}>Saqlash · {sel.length} ta filial</Button>

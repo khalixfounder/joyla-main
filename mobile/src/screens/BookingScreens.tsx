@@ -122,9 +122,6 @@ export function PaymentScreen({ bookingId }: { bookingId: string }) {
           <T v="small">Xizmat haqi</T>
           <T v="smallStrong">0 so'm</T>
         </Row>
-        <T v="caption" style={{ marginTop: 6 }}>
-          Yashirin to'lov yo'q. Narx hamkor narxidan yuqori emas.
-        </T>
       </Card>
 
       <T v="h2" style={{ marginTop: space(3), marginBottom: space(1.5) }}>
@@ -245,7 +242,6 @@ export function ConfirmedScreen({ bookingId }: { bookingId: string }) {
             <View style={{ alignItems: 'center', gap: 6 }}>
               <Ionicons name="scan-circle-outline" size={44} color={colors.primary} />
               <T v="smallStrong" style={{ textAlign: 'center' }}>Joyga yetib kelgach "Keldim" ni bosing</T>
-              <T v="caption" style={{ textAlign: 'center' }}>Face-controldan so'ng QR kod ochiladi. 30 daqiqa oldin eslatamiz.</T>
             </View>
           )}
           <Divider />
@@ -264,9 +260,6 @@ export function ConfirmedScreen({ bookingId }: { bookingId: string }) {
         </View>
         <Button title="Yo'l ko'rsatish" icon="navigate" onPress={() => nav.push({ name: 'route', venueId: v.id })} style={{ marginTop: space(2), backgroundColor: colors.accent }} />
         <Button title="Mening bronlarim" kind="onDark" onPress={() => nav.goTab('bookings')} style={{ marginTop: space(1.5) }} />
-        <T style={{ color: 'rgba(255,255,255,0.7)', textAlign: 'center', fontFamily: font.regular, fontSize: 12 }}>
-          Eslatma 24 soat, 2 soat va 30 daqiqa oldin keladi
-        </T>
       </View>
     </SafeAreaView>
   );
@@ -525,9 +518,6 @@ export function ReviewScreen({ bookingId }: { bookingId: string }) {
         style={s.textarea}
         maxLength={500}
       />
-      <T v="caption" style={{ marginTop: 6 }}>
-        Haqoratli kontent o'chiriladi. Bir bron — bitta sharh.
-      </T>
     </Screen>
   );
 }

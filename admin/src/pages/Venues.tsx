@@ -410,7 +410,6 @@ function Photos({ v, onChanged }: { v: Venue; onChanged: () => void }) {
           ))}
         </AnimatePresence>
       </div>
-      {!photos.length && !busy && <p className="dim" style={{ fontSize: 13, textAlign: 'center', marginTop: 14 }}>Hali rasm yo'q. Mijoz ilovasida brend rangidagi muqova ko'rsatiladi.</p>}
     </>
   );
 }

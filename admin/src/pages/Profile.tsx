@@ -89,7 +89,7 @@ export function Profile() {
 
   return (
     <div style={{ display: 'grid', gap: 16 }}>
-      <PageHeader title="Profil" sub="Rasm, ism va storislar — mijozlar hamjamiyatda rasmiy belgi bilan ko'radi" />
+      <PageHeader title="Profil" />
       <div className="g-main">
         <div style={{ display: 'grid', gap: 16 }}>
           <Glass>
@@ -111,7 +111,7 @@ export function Profile() {
           </Glass>
 
           <Glass pad={0}>
-            <PanelHead title="Ma'lumotlar" sub="Hamjamiyatda ko'rinadigan profil" />
+            <PanelHead title="Ma'lumotlar" />
             <div style={{ padding: 20, display: 'grid', gap: 14 }}>
               <Field label="Ko'rinadigan ism"><input className="input" value={form.name} maxLength={60} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label="Username"><input className="input" value={form.username} maxLength={20} onChange={(e) => setForm({ ...form, username: e.target.value.replace(/[^a-zA-Z0-9_.]/g, '').toLowerCase() })} /></Field>
@@ -125,7 +125,7 @@ export function Profile() {
         </div>
 
         <Glass pad={0}>
-          <PanelHead title="Yangi storis" sub="24 soat turadi" />
+          <PanelHead title="Yangi storis" />
           <div style={{ padding: 20, display: 'grid', gap: 12 }}>
             <button onClick={() => storyIn.current?.click()} style={{ position: 'relative', aspectRatio: '9 / 14', maxHeight: 340, width: '100%', borderRadius: 14, overflow: 'hidden', background: draft.bg, color: '#fff', display: 'grid', placeItems: 'center', padding: 14 }}>
               {draft.image ? <img src={draft.image} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <span style={{ display: 'grid', placeItems: 'center', gap: 6, fontWeight: 500 }}><ImagePlus size={24} />Rasm tanlash</span>}

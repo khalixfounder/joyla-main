@@ -55,7 +55,6 @@ function GameModal({ group, onClose }: { group: Group | null; onClose: () => voi
   };
   return (
     <Modal open={!!group} onClose={onClose} title={`Viktorina: ${group?.name ?? ''}`}>
-      <p className="muted" style={{ fontSize: 13.5, marginTop: -6, marginBottom: 16 }}>Savolni bo'sh qoldirsangiz, savollar bankidan tasodifiy tanlanadi. Birinchi to'g'ri javob — 2x, top-3 — 1.5x mukofot.</p>
       <Field label="Savol (ixtiyoriy)">
         <input className="input" value={question} maxLength={200} onChange={(e) => setQuestion(e.target.value)} placeholder="Masalan: Python'da ro'yxat qanday belgilanadi?" />
       </Field>
@@ -99,7 +98,7 @@ function OverviewTab() {
       ]} />
       <div className="g-main">
         <Glass pad={0}>
-          <PanelHead title="Xabarlar, 14 kun" sub="Guruh va shaxsiy chatlar (tizim xabarlarisiz)" />
+          <PanelHead title="Xabarlar, 14 kun" />
           <div style={{ padding: 16 }}><LineChart data={d.days.map((x) => ({ label: label(x.day), value: x.messages }))} unit="xabar" /></div>
         </Glass>
         <Glass pad={0}>
@@ -140,7 +139,7 @@ function GroupsTab() {
   const rows = (g.data ?? []).filter((x) => !q || `${x.name} ${x.interest ?? ''}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => b.members - a.members);
   return (
     <Glass pad={0} style={{ overflow: 'hidden' }}>
-      <PanelHead title="Guruhlar" sub="Rasmiy guruhlar qiziqish bo'yicha avtomatik tavsiya qilinadi" right={<input className="input" placeholder="Qidirish" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220, height: 34 }} aria-label="Guruh qidirish" />} />
+      <PanelHead title="Guruhlar" right={<input className="input" placeholder="Qidirish" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220, height: 34 }} aria-label="Guruh qidirish" />} />
       <table className="t">
         <thead><tr><th>Guruh</th><th>Egasi</th><th className="r">A'zolar</th><th className="r">Xabarlar</th><th>Oxirgi</th><th>Holat</th><th className="r">Amallar</th></tr></thead>
         <tbody>
@@ -195,7 +194,7 @@ function PostsTab() {
   const rows = (p.data ?? []).filter((x) => (only === 'reported' ? x.reports > 0 : only === 'hidden' ? x.hidden : true));
   return (
     <Glass pad={0} style={{ overflow: 'hidden' }}>
-      <PanelHead title="Lenta postlari" sub="Oxirgi 200 ta" right={<Segmented value={only} onChange={setOnly} items={[['all', 'Hammasi'], ['reported', 'Shikoyat bor'], ['hidden', 'Yashirilgan']]} />} />
+      <PanelHead title="Lenta postlari" right={<Segmented value={only} onChange={setOnly} items={[['all', 'Hammasi'], ['reported', 'Shikoyat bor'], ['hidden', 'Yashirilgan']]} />} />
       <table className="t">
         <thead><tr><th>Muallif</th><th>Post</th><th className="r">❤️</th><th className="r">Izoh</th><th className="r">Shikoyat</th><th>Vaqt</th><th className="r" /></tr></thead>
         <tbody>
@@ -240,7 +239,7 @@ function UsersTab() {
   const rows = (u.data ?? []).filter((x) => (!hideDemo || !x.demo) && (!q || `${x.name} ${x.username}`.toLowerCase().includes(q.toLowerCase())));
   return (
     <Glass pad={0} style={{ overflow: 'hidden' }}>
-      <PanelHead title="Profillar" sub="Yulduz bo'yicha tartiblangan"
+      <PanelHead title="Profillar"
         right={
           <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
             <label className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={hideDemo} onChange={(e) => setHideDemo(e.target.checked)} /> Namuna profillarsiz</label>
@@ -293,7 +292,7 @@ function ReportsTab({ onChange }: { onChange: () => void }) {
   const kind: Record<string, string> = { post: 'Post', message: 'Xabar', user: 'Foydalanuvchi', chat: 'Guruh' };
   return (
     <Glass pad={0} style={{ overflow: 'hidden' }}>
-      <PanelHead title="Shikoyatlar" sub="Postni yashirish yoki foydalanuvchini cheklash — tegishli bo'limlarda" right={<Segmented value={open ? 'open' : 'all'} onChange={(k) => setOpen(k === 'open')} items={[['open', 'Ochiq'], ['all', 'Hammasi']]} />} />
+      <PanelHead title="Shikoyatlar" right={<Segmented value={open ? 'open' : 'all'} onChange={(k) => setOpen(k === 'open')} items={[['open', 'Ochiq'], ['all', 'Hammasi']]} />} />
       <table className="t">
         <thead><tr><th>Vaqt</th><th>Turi</th><th>Sabab</th><th>Kim</th><th>Obyekt</th><th>Holat</th><th className="r" /></tr></thead>
         <tbody>
@@ -326,7 +325,7 @@ export function Community() {
   ], [reports]);
   return (
     <Page>
-      <PageHeader title="Hamjamiyat" sub="Qiziqish guruhlari, lenta, o'yinlar va moderatsiya" right={<Segmented value={tab} onChange={setTab} items={items} />} />
+      <PageHeader title="Hamjamiyat" right={<Segmented value={tab} onChange={setTab} items={items} />} />
       {tab === 'overview' && <OverviewTab />}
       {tab === 'groups' && <GroupsTab />}
       {tab === 'posts' && <PostsTab />}

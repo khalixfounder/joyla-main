@@ -97,7 +97,7 @@ export function Coins() {
   const d = e.data;
   return (
     <Page>
-      <PageHeader title="Coinlar" sub="Faollik uchun beriladi; bepul kirish va abonementning 30% gacha qismiga sarflanadi. 1 coin = 500 so'm" right={<Button icon={Gift} onClick={() => setGrant({ open: true })}>Coin berish</Button>} />
+      <PageHeader title="Coinlar" right={<Button icon={Gift} onClick={() => setGrant({ open: true })}>Coin berish</Button>} />
       {!d ? <Skeleton h={320} /> : (
         <>
           <KpiStrip items={[
@@ -108,7 +108,7 @@ export function Coins() {
           ]} />
           <div className="g-2">
             <Glass pad={0} style={{ overflow: 'hidden' }}>
-              <PanelHead title="Eng faol mijozlar" sub="Topgan coin bo'yicha" />
+              <PanelHead title="Eng faol mijozlar" />
               <table className="t">
                 <thead><tr><th>Mijoz</th><th className="r">Balans</th><th className="r">Topgan</th><th className="r">Sarflagan</th><th className="r" /></tr></thead>
                 <tbody>
@@ -126,7 +126,7 @@ export function Coins() {
               {!d.top.length && <Empty text="Hali coin berilmagan" />}
             </Glass>
             <Glass pad={0} style={{ overflow: 'hidden' }}>
-              <PanelHead title="Oxirgi harakatlar" sub="60 ta" />
+              <PanelHead title="Oxirgi harakatlar" />
               <table className="t">
                 <thead><tr><th>Vaqt</th><th>Mijoz</th><th>Turi</th><th>Sabab</th><th className="r">Coin</th></tr></thead>
                 <tbody>

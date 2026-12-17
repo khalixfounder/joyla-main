@@ -112,7 +112,6 @@ export function ScheduleScreen() {
           </Glass>
         </Rise>
       )}
-      <T v="caption" style={{ marginTop: sp(2) }}>Bo'sh katakni bosing — bloklash. Bloklangan katak — olib tashlash. Bloklangan vaqtga mijozlar bron qila olmaydi.</T>
 
       <Sheet visible={!!sel} onClose={() => setSel(null)} title="Vaqtni bloklash">
         {sel && (

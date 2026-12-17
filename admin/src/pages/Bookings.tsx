@@ -183,7 +183,6 @@ function BookingDrawer({ b, name, phone, onClose, onChanged }: { b: Booking | nu
           {ACTIVE.includes(b.status) && (
             <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16, display: 'grid', gap: 8, justifyItems: 'start' }}>
               <Button kind="danger" icon={XCircle} loading={busy} onClick={cancel}>Bronni bekor qilish</Button>
-              <span className="muted" style={{ fontSize: 12.5 }}>Mijozga pul to'liq qaytariladi va ilovasiga xabar boradi.</span>
             </div>
           )}
         </>

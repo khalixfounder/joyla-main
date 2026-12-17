@@ -302,7 +302,7 @@ function StoryComposer({ visible, onClose, onDone }: { visible: boolean; onClose
                 <Text style={s.quotaText}>
                   {paid
                     ? `Haftalik ${quota.limit} ta bepul storis tugadi · bu storis ${quota.price} coin (sizda ${coins})`
-                    : `Bu hafta bepul: ${quota.free} / ${quota.limit} qoldi · storis 24 soat turadi`}
+                    : `Bu hafta bepul: ${quota.free} / ${quota.limit} qoldi`}
                 </Text>
               </View>
             )}

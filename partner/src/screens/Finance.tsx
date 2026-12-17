@@ -74,7 +74,6 @@ export function FinanceBody({ top }: { top?: React.ReactNode }) {
                 <T v="h2">Sizga</T>
                 <T v="h2" style={{ color: c.gold }}>{som(d.summary.net)}</T>
               </Row>
-              <T v="caption" style={{ marginTop: 10 }}>Kelmagan (no-show) bronlar ham to'lanadi. Mijoz bekor qilsa — qaytarish qoidasiga ko'ra.</T>
             </Glass>
           </Rise>
 

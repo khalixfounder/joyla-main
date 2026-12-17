@@ -120,11 +120,11 @@ export function Analytics({ go }: { go: (p: string) => void }) {
 
       <div className="g-main stretch">
         <Glass pad={0}>
-          <PanelHead title="Mijozlar voronkasi" sub="Ro'yxatdan o'tishdan qayta bron qilishgacha, hamma vaqt" />
+          <PanelHead title="Mijozlar voronkasi" />
           <div style={{ padding: 20 }}>{a ? <Funnel steps={a.funnel} /> : <Skeleton h={260} />}</div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="Asosiy ko'rsatkichlar" sub="Foizlarda" />
+          <PanelHead title="Asosiy ko'rsatkichlar" />
           {a ? (
             <div style={{ display: 'grid' }}>
               <RingStat label="Karta ulash" value={a.rates.cardRate} foot="ro'yxatdan o'tganlardan" />
@@ -138,22 +138,22 @@ export function Analytics({ go }: { go: (p: string) => void }) {
 
       <div className="g-2 stretch">
         <Glass pad={0}>
-          <PanelHead title="Kunlik tushum" sub="Oxirgi 14 kun, so'm" />
+          <PanelHead title="Kunlik tushum" />
           <div style={{ padding: '16px 20px 12px' }}>{f ? <LineChart data={f.days.map((d) => ({ label: `${d.day.slice(8, 10)}.${d.day.slice(5, 7)}`, value: d.amount, sub: `${d.count} ta to'lov` }))} format={som} /> : <Skeleton h={240} />}</div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="Yangi mijozlar" sub="Kunlik ro'yxatdan o'tish, 14 kun" />
+          <PanelHead title="Yangi mijozlar" />
           <div style={{ padding: '16px 20px 12px' }}>{a ? <ColumnChart data={a.regDays} height={212} format={(n) => `${n} ta mijoz`} /> : <Skeleton h={240} />}</div>
         </Glass>
       </div>
 
       <div className="g-3">
         <Glass pad={0}>
-          <PanelHead title="Obuna muddatlari" sub="Sotilgan obunalar" />
+          <PanelHead title="Obuna muddatlari" />
           <div style={{ padding: 20 }}>{f ? <DonutChart data={tierSlices} centerLabel="obuna" /> : <Skeleton h={168} />}</div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="To'lov tizimlari" sub="Tushum ulushi" />
+          <PanelHead title="To'lov tizimlari" />
           <div style={{ padding: 20 }}>{f ? <DonutChart data={provSlices} format={compact} centerLabel="so'm" /> : <Skeleton h={168} />}</div>
         </Glass>
         <Glass pad={0}>
@@ -169,7 +169,7 @@ export function Analytics({ go }: { go: (p: string) => void }) {
           <div style={{ padding: 20 }}>{a ? <DonutChart data={a.districtSlices} centerLabel="bron" /> : <Skeleton h={168} />}</div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="Ulangan kartalar" sub="Mijozlar kartalari, turi bo'yicha" />
+          <PanelHead title="Ulangan kartalar" />
           <div style={{ padding: 20 }}>{a ? <DonutChart data={a.brands} centerLabel="karta" /> : <Skeleton h={168} />}</div>
         </Glass>
       </div>

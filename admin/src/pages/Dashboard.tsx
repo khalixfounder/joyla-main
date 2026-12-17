@@ -46,11 +46,11 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
 
       <div className="g-main stretch">
         <Glass pad={0}>
-          <PanelHead title="Kunlik tushum" sub="Muvaffaqiyatli to'lovlar, so'm" />
+          <PanelHead title="Kunlik tushum" />
           <div style={{ padding: 20 }}>{f ? <LineChart data={f.days.map((d) => ({ label: short(d.day), value: d.amount, sub: `${d.count} ta to'lov` }))} format={som} height={260} /> : <Skeleton h={240} />}</div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="Pul taqsimoti" sub="Hamma vaqt uchun" right={<button className="icon-btn" title="To'lovlar" onClick={() => go('finance')}><ArrowRight size={15} /></button>} />
+          <PanelHead title="Pul taqsimoti" right={<button className="icon-btn" title="To'lovlar" onClick={() => go('finance')}><ArrowRight size={15} /></button>} />
           {f ? (
             <table className="t">
               <tbody>
@@ -68,22 +68,22 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
 
       <div className="g-3">
         <Glass pad={0}>
-          <PanelHead title="Obuna muddatlari" sub="Sotilgan obunalar" right={<button className="icon-btn" title="Analitika" onClick={() => go('analytics')}><ArrowRight size={15} /></button>} />
+          <PanelHead title="Obuna muddatlari" right={<button className="icon-btn" title="Analitika" onClick={() => go('analytics')}><ArrowRight size={15} /></button>} />
           <div style={{ padding: 20 }}>{f ? <DonutChart data={foldSlices(Object.entries(f.byMonths ?? {}).map(([k, v]) => ({ label: `${k} oy`, value: v })))} centerLabel="obuna" /> : <Skeleton h={168} />}</div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="To'lov tizimlari" sub="Tushum ulushi" />
+          <PanelHead title="To'lov tizimlari" />
           <div style={{ padding: 20 }}>{f ? <DonutChart data={foldSlices(Object.entries(f.byProvider).map(([k, v]) => ({ label: k.charAt(0).toUpperCase() + k.slice(1), value: v })))} format={compact} centerLabel="so'm" /> : <Skeleton h={168} />}</div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="Bron holatlari" sub="Hamma vaqt" />
+          <PanelHead title="Bron holatlari" />
           <div style={{ padding: 20 }}>{bs.data ? <DonutChart data={foldSlices([{ label: 'Faol', value: bs.data.active }, { label: 'Yakunlangan', value: bs.data.completed }, { label: 'Bekor qilingan', value: bs.data.cancelled }, { label: 'Kelmagan', value: bs.data.noShow }, { label: 'Rad etilgan', value: bs.data.rejected }])} centerLabel="bron" /> : <Skeleton h={168} />}</div>
         </Glass>
       </div>
 
       <div className="g-2 stretch">
         <Glass pad={0}>
-          <PanelHead title="Yangi mijozlar" sub="Ro'yxatdan o'tganlar, eng so'nggisi tepada" right={<button className="icon-btn" title="Barcha mijozlar" onClick={() => go('clients')}><ArrowRight size={15} /></button>} />
+          <PanelHead title="Yangi mijozlar" right={<button className="icon-btn" title="Barcha mijozlar" onClick={() => go('clients')}><ArrowRight size={15} /></button>} />
           {clients.data ? (
             <table className="t">
               <tbody>
@@ -100,7 +100,7 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
           ) : <div style={{ padding: 20 }}><Skeleton h={220} /></div>}
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="Hodisalar" sub="Ilova, hamkorlar va to'lovlardan" right={<span className="pulse-dot" title="Jonli" />} />
+          <PanelHead title="Hodisalar" right={<span className="pulse-dot" title="Jonli" />} />
           <div style={{ maxHeight: 340, overflowY: 'auto' }}>
             <table className="t">
               <tbody>
@@ -119,7 +119,7 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
       </div>
 
       <Glass pad={0}>
-        <PanelHead title="Joylar bo'yicha bronlar" sub="Eng ko'p band qilingan 8 ta joy" right={<button className="icon-btn" title="Joylar" onClick={() => go('venues')}><ArrowRight size={15} /></button>} />
+        <PanelHead title="Joylar bo'yicha bronlar" right={<button className="icon-btn" title="Joylar" onClick={() => go('venues')}><ArrowRight size={15} /></button>} />
         <div style={{ padding: 20 }}>
           {bs.data ? (Object.keys(bs.data.perVenue).length
             ? <RankBars data={Object.entries(bs.data.perVenue).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([id, n]) => ({ label: vName(id), value: n }))} />

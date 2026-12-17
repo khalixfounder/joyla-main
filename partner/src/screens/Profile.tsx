@@ -88,7 +88,6 @@ export function ProfileScreen() {
       {stories.length === 0 ? (
         <Glass>
           <T v="strong">Hali storis yo'q</T>
-          <T v="small" style={{ marginTop: 4 }}>Joyingiz rasmi, aksiya yoki tadbir haqida storis qo'ying — mijozlar Hamjamiyat bo'limida ko'radi. Storis 24 soat turadi.</T>
         </Glass>
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 10 }}>
