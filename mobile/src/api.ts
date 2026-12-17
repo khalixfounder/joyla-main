@@ -45,3 +45,6 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
 /** Provayder nomi → payment-servis ID'si */
 export const providerId = (name: string) =>
   ({ Click: 'click', Payme: 'payme', Uzcard: 'uzcard', Humo: 'humo', 'Alif Nasiya': 'alif', 'Uzum Nasiya': 'uzum' })[name] ?? name.toLowerCase();
+
+/** Boshqaruv paneli manzili (admin raqami bilan kirilganda shu yerga o'tiladi) */
+export const ADMIN_URL = process.env.EXPO_PUBLIC_ADMIN_URL || (API.includes(':8090') ? API.replace(/:8090\/api$/, ':5173/') : API.replace(/\/api$/, '/admin/'));

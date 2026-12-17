@@ -22,7 +22,7 @@ import {
   Venue,
 } from '../data/types';
 import { hydrateVenues, venueById, venues } from '../data/venues';
-import { attendanceLevel, isActive, lotBalance, SCORE } from '../logic/abonement';
+import { applyPlans, attendanceLevel, isActive, isFrozen, lotBalance, SCORE } from '../logic/abonement';
 import { HOUR, now, nowMs } from '../logic/clock';
 import { dayLabel, hhmm, Occupancy } from '../logic/rules';
 import { syncBookingReminders } from '../logic/reminders';
@@ -82,6 +82,7 @@ const initial: State = {
 const KEY = 'joyla.client.v3';
 const uid = () => Math.random().toString(36).slice(2, 10);
 
+export type Registration = { firstName: string; lastName: string; birthDate: string; gender: 'm' | 'f' };
 export type Result<T = true> = { ok: true; value: T } | { ok: false; error: string };
 const fail = (error: string): { ok: false; error: string } => ({ ok: false, error });
 async function run<T>(fn: () => Promise<T>): Promise<Result<T>> {
@@ -137,7 +138,7 @@ interface ServerEvent {
 
 const kindLabel = (t: ServerTx) =>
   t.kind === 'abonement'
-    ? `Abonement ${t.meta?.tier?.toUpperCase() ?? ''}, ${t.meta?.months ?? ''} oy`
+    ? `Joyla obuna, ${t.meta?.months ?? ''} oy`
     : t.kind === 'booking'
       ? `Bron #${t.meta?.number ?? ''}`
       : t.kind === 'upgrade'
@@ -168,6 +169,8 @@ interface Store extends State {
   ready: boolean;
   online: boolean;
   balance: number;
+  /** Faol (muzlatilmagan) obuna — joylarda chegirma ishlaydi */
+  member: boolean;
   level: ReturnType<typeof attendanceLevel>;
   unread: number;
   occ: Occupancy;
@@ -176,7 +179,9 @@ interface Store extends State {
   requestOtp: (phone9: string) => Promise<Result>;
   verifyOtp: (phone9: string, code: string) => Promise<Result<{ isNew: boolean }>>;
   becomePartner: (p: PartnerApplication) => Promise<Result<true>>;
-  completeProfile: (p: { name: string; city: string }) => Promise<Result>;
+  completeProfile: (p: Registration) => Promise<Result>;
+  checkPhone: (phone9: string) => Promise<Result<'password' | 'otp'>>;
+  adminLogin: (phone9: string, password: string) => Promise<Result<string>>;
   setNeed: (n: Need) => void;
   updateProfile: (p: Partial<User>) => Promise<Result>;
   logout: () => void;
@@ -192,7 +197,7 @@ interface Store extends State {
   refundAbonement: () => Promise<Result<number>>;
   giftGuest: (phone9: string) => Promise<Result>;
   // bron (booking-servis)
-  createBooking: (roomId: string, start: Date, hours: number, payment: 'credit' | 'card' | 'coins') => Promise<Result<Booking>>;
+  createBooking: (roomId: string, start: Date, hours: number, payment: 'card' | 'coins') => Promise<Result<Booking>>;
   arrive: (bookingId: string, selfie: string) => Promise<Result<Booking>>;
   checkoutBooking: (bookingId: string, provider: string) => Promise<Result<Tx>>;
   cancelBooking: (id: string) => Promise<Result<{ credits: number; amount: number }>>;
@@ -252,6 +257,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ]);
       const serverCards = await api<SavedCard[]>('/payment/cards').catch(() => null);
       const coinWallet = await api<{ balance: number }>('/payment/coins/my').catch(() => null);
+      const plans = await api<Parameters<typeof applyPlans>[0]>('/payment/plans').catch(() => null);
+      if (plans) applyPlans(plans);
       syncBookingReminders(bk.bookings);
       update((s) => {
         const serverNotices: Notice[] = ev.map((e) => ({ id: e.id, title: e.title, body: e.body ?? '', at: e.at, kind: noticeKind(e.type), bookingId: e.bookingId, read: s.readIds.includes(e.id) }));
@@ -335,7 +342,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       update((s) => (s.user ? { ...s, user: { ...s.user, ...p } } : s));
       return true as const;
     });
-  const completeProfile = (p: { name: string; city: string }) => updateProfile(p);
+  const completeProfile = (p: Registration) =>
+    run(async () => {
+      await api('/auth/me', { method: 'PATCH', body: { ...p, city: 'Toshkent' } });
+      update((s) => (s.user ? { ...s, user: { ...s.user, name: `${p.firstName} ${p.lastName}` } } : s));
+      return true as const;
+    });
+  const checkPhone = (phone9: string) => run(async () => (await api<{ method: 'password' | 'otp' }>('/auth/check', { method: 'POST', body: { phone: `+998${phone9}` } })).method);
+  const adminLogin = (phone9: string, password: string) => run(async () => (await api<{ token: string }>('/auth/login', { method: 'POST', body: { phone: `+998${phone9}`, password } })).token);
   /** Yangi hisob hamkor arizasiga aylanadi; mijoz ilovasidan chiqiladi (hamkor ilovasida davom etadi) */
   const becomePartner = (p: PartnerApplication) =>
     run(async () => {
@@ -462,12 +476,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     ready,
     online,
     balance,
+    member: !!state.abonement && isActive(state.abonement) && !isFrozen(state.abonement),
     level,
     unread,
     occ,
     sync,
     requestOtp,
     verifyOtp,
+    checkPhone,
+    adminLogin,
     becomePartner,
     completeProfile,
     setNeed,
@@ -522,10 +539,11 @@ function reminders(s: State): State {
     }
   }
   let flags = { ...s.flags, reminded };
-  const bal = lotBalance(s.lots, t);
-  if (s.abonement && isActive(s.abonement, t) && bal <= 5 && bal > 0 && s.flags.lowNotice !== s.abonement.periodStart) {
-    flags = { ...flags, lowNotice: s.abonement.periodStart };
-    add.push({ id: `l_low_${s.abonement.periodStart}`, kind: 'credit', title: `${bal} kirish qoldi`, body: 'Tarifni oshirish mumkin — farq qolgan kunlar bo\'yicha hisoblanadi.', at: new Date(t).toISOString(), read: false });
+  // Obuna tugashidan 3 kun oldin eslatma (avtomatik yechilmaydi)
+  const ab = s.abonement;
+  if (ab && isActive(ab, t) && +new Date(ab.end) - t <= 3 * 864e5 && s.flags.lowNotice !== ab.end) {
+    flags = { ...flags, lowNotice: ab.end };
+    add.push({ id: `l_end_${ab.end}`, kind: 'abonement', title: 'Obuna 3 kundan keyin tugaydi', body: 'Chegirmalar uzilmasligi uchun obunani yangilang.', at: new Date(t).toISOString(), read: false });
   }
   return add.length ? { ...s, flags, notices: [...add, ...s.notices] } : { ...s, flags };
 }

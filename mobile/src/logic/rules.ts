@@ -72,10 +72,10 @@ export interface Quote {
   discount: number;
 }
 
-/** Admin belgilagan zona chegirmasi bilan narx (server bilan bir xil formula) */
-export function quote(room: Room, start: Date, hours: number): Quote {
+/** Narx: obuna faol bo'lsa joyning chegirmasi (server bilan bir xil formula) */
+export function quote(room: Room, start: Date, hours: number, member = false): Quote {
   const q = baseQuote(room, start, hours);
-  const d = Math.max(0, Math.min(50, venueById(room.venueId).discount ?? 0));
+  const d = member ? Math.max(0, Math.min(50, venueById(room.venueId).discount ?? 0)) : 0;
   return {
     peakHours: q.peakHours,
     credits: Math.max(1, Math.floor((q.credits * (100 - d)) / 100)),

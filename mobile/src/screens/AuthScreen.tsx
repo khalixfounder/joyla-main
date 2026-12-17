@@ -1,17 +1,22 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, IconName, Row, T } from '../components/ui';
+import { ADMIN_URL } from '../api';
 import { useApp } from '../store/AppStore';
 import { colors, font, radius, size, space } from '../theme';
 
+const fmtBirth = (d: string) => [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].filter(Boolean).join('.');
 const DISTRICTS = ['Chilonzor', 'Yunusobod', "Mirzo-Ulug'bek", 'Mirobod', 'Shayxontohur', 'Yakkasaroy', 'Olmazor', 'Sergeli', 'Uchtepa', 'Yashnobod'];
 
 export function AuthScreen() {
-  const { requestOtp, verifyOtp, completeProfile, setNeed, becomePartner, logout } = useApp();
+  const { requestOtp, verifyOtp, completeProfile, setNeed, becomePartner, logout, checkPhone, adminLogin } = useApp();
+  const [password, setPassword] = useState('');
+  const [birth, setBirth] = useState('');
+  const [gender, setGender] = useState<'m' | 'f' | null>(null);
   const [err, setErr] = useState<string | null>(null);
-  const [step, setStep] = useState<'intro' | 'phone' | 'code' | 'role' | 'profile' | 'partner' | 'partnerDone'>('intro');
+  const [step, setStep] = useState<'intro' | 'phone' | 'password' | 'code' | 'role' | 'profile' | 'partner' | 'partnerDone'>('intro');
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
   const [first, setFirst] = useState('');
@@ -33,6 +38,26 @@ export function AuthScreen() {
     return p.join(' ');
   };
 
+  // Avval raqam tekshiriladi: administrator bo'lsa parol, aks holda SMS kod
+  const onPhone = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = await checkPhone(digits);
+    setLoading(false);
+    if (!r.ok) return setErr(r.error);
+    if (r.value === 'password') { setPassword(''); setStep('password'); }
+    else sendCode();
+  };
+  const loginAdmin = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = await adminLogin(digits, password);
+    setLoading(false);
+    if (!r.ok) { setPassword(''); return setErr(r.error); }
+    const url = `${ADMIN_URL}#t=${encodeURIComponent(r.value)}`;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.href = url;
+    else Linking.openURL(url);
+  };
   const sendCode = async () => {
     setLoading(true);
     setErr(null);
@@ -57,7 +82,7 @@ export function AuthScreen() {
   const saveProfile = async () => {
     setLoading(true);
     setErr(null);
-    const r = await completeProfile({ name: `${first.trim()} ${last.trim()}`, city: 'Toshkent' });
+    const r = await completeProfile({ firstName: first.trim(), lastName: last.trim(), birthDate: birthIso!, gender: gender! });
     setLoading(false);
     if (!r.ok) return setErr(r.error);
     setNeed('solo');
@@ -73,6 +98,7 @@ export function AuthScreen() {
   const goBack = () => {
     setErr(null);
     if (step === 'phone') setStep('intro');
+    else if (step === 'password') setStep('phone');
     else if (step === 'code') { setCode(''); setStep('phone'); }
     else if (step === 'profile' || step === 'partner') setStep('role');
     else if (step === 'role') {
@@ -83,6 +109,15 @@ export function AuthScreen() {
   };
   const canBack = step !== 'intro' && step !== 'partnerDone';
   const nameOk = first.trim().length >= 2 && last.trim().length >= 2;
+  const bd = birth.replace(/\D/g, '');
+  const birthIso = (() => {
+    if (bd.length !== 8) return null;
+    const iso = `${bd.slice(4)}-${bd.slice(2, 4)}-${bd.slice(0, 2)}`;
+    const d = new Date(`${iso}T00:00:00Z`);
+    const age = (Date.now() - +d) / (365.25 * 864e5);
+    return !isNaN(+d) && d.toISOString().slice(0, 10) === iso && age >= 10 && age <= 100 ? iso : null;
+  })();
+  const profileOk = nameOk && !!birthIso && !!gender;
   const partnerOk = nameOk && company.trim().length >= 2 && venueName.trim().length >= 2 && !!district && address.trim().length >= 5;
 
   return (
@@ -99,7 +134,7 @@ export function AuthScreen() {
             Ish joyi uchun bitta ilova
           </T>
           <T style={{ color: colors.textMuted, marginTop: 8 }}>
-            Coworking, kutubxona va kafelar — bitta obuna, ko'p joy.
+            Coworking, ofis, kutubxona, choyxona va sport — obuna bilan 50% gacha arzon.
           </T>
         </View>
 
@@ -115,8 +150,8 @@ export function AuthScreen() {
               <T v="h1">Qanday ishlaydi</T>
               <View style={{ gap: space(2), marginTop: space(2) }}>
                 {[
-                  ['card-outline', 'Abonement oling', '1, 3, 6 yoki 12 oyga. Har 30 kunda yangi kirishlar. Bo\'lib to\'lash mumkin.'],
-                  ['map-outline', 'Joy tanlang', 'Coworking, kutubxona, kafe: o\'zingizga mos vaqtni tanlang — bo\'sh joy real vaqtda.'],
+                  ['diamond-outline', 'Joyla obunasini oling', '1, 3, 6 yoki 12 oyga, bir marta to\'lov. Hamkor joylarda 50% gacha chegirma.'],
+                  ['map-outline', 'Joy tanlang', 'Coworking, ofis, kutubxona, choyxona, sport — bo\'sh joy real vaqtda.'],
                   ['qr-code-outline', 'QR bilan kiring', 'Qabulxonada QR kodni ko\'rsating. Shartnoma, depozit yo\'q.'],
                 ].map(([icon, title, text], i) => (
                   <Row key={title} style={{ alignItems: 'flex-start' }} gap={12}>
@@ -132,8 +167,7 @@ export function AuthScreen() {
                   </Row>
                 ))}
               </View>
-              <Button title="Ro'yxatdan o'tish" onPress={() => { setChosen(null); setStep('phone'); }} style={{ marginTop: space(3) }} />
-              <Button title="Kirish" kind="secondary" onPress={() => { setChosen(null); setStep('phone'); }} style={{ marginTop: space(1.5) }} />
+              <Button title="Telefon raqam bilan kirish" icon="call-outline" onPress={() => { setChosen(null); setStep('phone'); }} style={{ marginTop: space(3) }} />
             </>
           )}
 
@@ -141,7 +175,7 @@ export function AuthScreen() {
             <>
               <T v="h1">Telefon raqamingiz</T>
               <T v="small" style={{ marginTop: 4 }}>
-                Telefon raqamingizga SMS kod yuboramiz
+                Kirish yoki ro'yxatdan o'tish uchun
               </T>
               <View style={s.inputRow}>
                 <T v="bodyStrong" style={{ marginRight: 8 }}>
@@ -155,10 +189,30 @@ export function AuthScreen() {
                   autoFocus
                 />
               </View>
-              <Button title="Kod olish" onPress={sendCode} disabled={digits.length !== 9} loading={loading} style={{ marginTop: space(2) }} />
+              <Button title="Davom etish" onPress={onPhone} disabled={digits.length !== 9} loading={loading} style={{ marginTop: space(2) }} />
               <T v="caption" style={{ marginTop: space(2), textAlign: 'center' }}>
                 Davom etish orqali ommaviy oferta va maxfiylik siyosatiga rozilik bildirasiz
               </T>
+            </>
+          )}
+
+          {step === 'password' && (
+            <>
+              <T v="h1">Parol</T>
+              <T v="small" style={{ marginTop: 4 }}>+998 {fmtPhone(digits)} · administrator</T>
+              <View style={s.inputRow}>
+                <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} style={{ marginRight: 8 }} />
+                <TextInput
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry
+                  autoComplete="current-password"
+                  onSubmitEditing={() => password && loginAdmin()}
+                  style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                  autoFocus
+                />
+              </View>
+              <Button title="Kirish" onPress={loginAdmin} disabled={!password} loading={loading} style={{ marginTop: space(2) }} />
             </>
           )}
 
@@ -211,10 +265,21 @@ export function AuthScreen() {
 
           {step === 'profile' && (
             <>
-              <T v="h1">Ism va familiya</T>
+              <T v="h1">Ro'yxatdan o'tish</T>
+              <T v="small" style={{ marginTop: 4 }}>Ma'lumotlaringiz faqat bron va chegirmalar uchun ishlatiladi</T>
               <NameField label="Ism" value={first} onChange={setFirst} autoFocus contentType="givenName" />
-              <NameField label="Familiya" value={last} onChange={setLast} contentType="familyName" onSubmit={() => nameOk && saveProfile()} />
-              <Button title="Davom etish" onPress={saveProfile} loading={loading} disabled={!nameOk} style={{ marginTop: space(2.5) }} />
+              <NameField label="Familiya" value={last} onChange={setLast} contentType="familyName" />
+              <NameField label="Tug'ilgan sana (kk.oo.yyyy)" value={fmtBirth(bd)} onChange={(t) => setBirth(t.replace(/\D/g, '').slice(0, 8))} icon="calendar-outline" numeric valid={!!birthIso} />
+              <T v="caption" style={{ marginTop: space(2) }}>Jins</T>
+              <Row gap={10} style={{ marginTop: 8 }}>
+                {([['m', 'male', 'Erkak'], ['f', 'female', 'Ayol']] as const).map(([k, ic, l]) => (
+                  <Pressable key={k} accessibilityRole="radio" accessibilityState={{ selected: gender === k }} onPress={() => setGender(k)} style={[s.gender, gender === k && s.genderOn]}>
+                    <Ionicons name={ic} size={18} color={gender === k ? colors.white : colors.primary} />
+                    <T v="bodyStrong" style={{ color: gender === k ? colors.white : colors.text }}>{l}</T>
+                  </Pressable>
+                ))}
+              </Row>
+              <Button title="Ro'yxatdan o'tish" onPress={saveProfile} loading={loading} disabled={!profileOk} style={{ marginTop: space(3) }} />
               <Button title="Orqaga" kind="ghost" onPress={() => setStep('role')} />
             </>
           )}
@@ -267,7 +332,7 @@ export function AuthScreen() {
 }
 
 /** Ism maydoni: ikonka, suzuvchi yorliq, fokusda silliq ramka va soya */
-function NameField({ label, value, onChange, onSubmit, autoFocus, contentType, icon = 'person-outline' }: { label: string; value: string; onChange: (v: string) => void; onSubmit?: () => void; autoFocus?: boolean; contentType?: 'givenName' | 'familyName'; icon?: IconName }) {
+function NameField({ label, value, onChange, onSubmit, autoFocus, contentType, icon = 'person-outline', numeric, valid }: { label: string; value: string; onChange: (v: string) => void; onSubmit?: () => void; autoFocus?: boolean; contentType?: 'givenName' | 'familyName'; icon?: IconName; numeric?: boolean; valid?: boolean }) {
   const [focus, setFocus] = useState(false);
   const f = useRef(new Animated.Value(0)).current;
   const lift = useRef(new Animated.Value(value ? 1 : 0)).current;
@@ -277,7 +342,7 @@ function NameField({ label, value, onChange, onSubmit, autoFocus, contentType, i
   useEffect(() => {
     Animated.timing(lift, { toValue: focus || value ? 1 : 0, duration: 200, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
   }, [focus, value, lift]);
-  const ok = value.trim().length >= 2;
+  const ok = valid ?? value.trim().length >= 2;
   return (
     <Animated.View
       style={[
@@ -310,7 +375,8 @@ function NameField({ label, value, onChange, onSubmit, autoFocus, contentType, i
           onFocus={() => setFocus(true)}
           onBlur={() => setFocus(false)}
           autoFocus={autoFocus}
-          autoCapitalize="words"
+          autoCapitalize={numeric ? 'none' : 'words'}
+          keyboardType={numeric ? 'number-pad' : 'default'}
           autoComplete={contentType === 'familyName' ? 'name-family' : contentType === 'givenName' ? 'name-given' : 'off'}
           textContentType={contentType ?? 'none'}
           returnKeyType="next"
@@ -357,5 +423,7 @@ const s = StyleSheet.create({
   input: { flex: 1, fontFamily: font.medium, fontSize: size.md + 2, color: colors.text },
   city: { paddingHorizontal: 16, height: 38, borderRadius: 999, borderWidth: 1, borderColor: colors.border, justifyContent: 'center' },
   cityActive: { backgroundColor: colors.primary, borderColor: colors.primary },
+  gender: { flex: 1, height: 52, borderRadius: radius.input, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.bg, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
+  genderOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   stepIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
 });

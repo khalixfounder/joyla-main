@@ -13,7 +13,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { IconName } from './src/components/ui';
-import { AbonementScreen, BuyScreen, CreditsScreen, FreezeScreen, GuestScreen, HowScreen } from './src/screens/AbonementScreens';
+import { AbonementScreen, BuyScreen, FreezeScreen, HowScreen } from './src/screens/AbonementScreens';
 import {
   ChatScreen,
   HelpScreen,
@@ -136,10 +136,6 @@ function Router() {
       return <BuyScreen tier={r.tier} />;
     case 'freeze':
       return <FreezeScreen />;
-    case 'guest':
-      return <GuestScreen />;
-    case 'credits':
-      return <CreditsScreen />;
     case 'how':
       return <HowScreen />;
     case 'notifications':

@@ -1,11 +1,11 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { BadgeCheck, BookOpen, Building2, Coffee, ImagePlus, Pause, Percent, Play, Plus, Search, Settings2, Star, Trash2, Upload, X } from 'lucide-react';
+import { BadgeCheck, BookOpen, Briefcase, Building2, Coffee, CupSoda, Dumbbell, ImagePlus, Pause, Percent, Play, Plus, Search, Settings2, Star, Trash2, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { API, api, som, useApi } from '../api';
 import { Badge, Button, Empty, ErrorNote, Field, Glass, Modal, Page, PageHeader, Segmented, Skeleton, useToast } from '../ui';
 
 interface Room { id: string; name: string; type: string; capacity: number; price: number; seats?: number; active?: boolean }
-export type Kind = 'coworking' | 'library' | 'cafe';
+export type Kind = 'coworking' | 'office' | 'library' | 'cafe' | 'choyxona' | 'sport';
 export interface Venue {
   id: string; name: string; partner: string; district: string; address: string; landmark?: string; metro?: string; status: string; monthlyLimit: number;
   rating: number; reviews: number; verified: boolean; commission: { credit: number; card: number }; rooms: Room[]; color: string; hours: string; open24?: boolean;
@@ -16,7 +16,10 @@ const statusTone: Record<string, [string, string]> = { active: ['Faol', 'ok'], s
 export const KINDS: Record<Kind, { label: string; icon: typeof Building2 }> = {
   coworking: { label: 'Coworking', icon: Building2 },
   library: { label: 'Kutubxona', icon: BookOpen },
+  office: { label: 'Ofis', icon: Briefcase },
   cafe: { label: 'Kafe', icon: Coffee },
+  choyxona: { label: 'Choyxona', icon: CupSoda },
+  sport: { label: 'Sport', icon: Dumbbell },
 };
 const ROOM_LABEL: Record<string, string> = { hotdesk: 'Joy / stol (kunlik)', meeting: 'Xona (soatlik)', office: 'Ofis (kunlik)', hall: 'Zal (soatlik)', daypass: 'Kunlik' };
 const photoUrl = (p: string) => API + p;
@@ -80,7 +83,7 @@ export function Venues() {
           ['pending', <>Tekshiruvda <span className="dim">{n('pending')}</span></>],
           ['suspended', <>To'xtatilgan <span className="dim">{n('suspended')}</span></>],
         ]} />
-        <Segmented<Kind | 'all'> value={kind} onChange={setKind} items={[['all', 'Barcha turlar'], ['coworking', 'Coworking'], ['library', 'Kutubxona'], ['cafe', 'Kafe']]} />
+        <Segmented<Kind | 'all'> value={kind} onChange={setKind} items={[['all', 'Barcha turlar'], ...(Object.entries(KINDS) as [Kind, { label: string }][]).map(([k, v]) => [k, v.label] as [Kind, string])]} />
         <div style={{ position: 'relative', marginLeft: 'auto', width: 240 }}>
           <Search size={15} className="dim" style={{ position: 'absolute', left: 11, top: 11 }} />
           <input className="input" placeholder="Nomi yoki manzil" value={q} onChange={(e) => setQ(e.target.value)} style={{ paddingLeft: 32 }} aria-label="Joyni qidirish" />
@@ -96,7 +99,7 @@ export function Venues() {
       <Glass pad={0} style={{ overflow: 'hidden' }}>
         <div style={{ overflowX: 'auto' }}>
           <table className="t">
-            <thead><tr><th>Joy</th><th>Turi</th><th className="r">Xonalar</th><th className="r">Eng arzon</th><th className="r">Chegirma</th><th className="r">Komissiya</th><th className="r">Reyting</th><th className="r">Bronlar</th><th>Holat</th><th /></tr></thead>
+            <thead><tr><th>Joy</th><th>Turi</th><th className="r">Xonalar</th><th className="r">Narx (obunachi)</th><th className="r">Obuna chegirmasi</th><th className="r">Komissiya</th><th className="r">Reyting</th><th className="r">Bronlar</th><th>Holat</th><th /></tr></thead>
             <tbody>
               {list.map((v) => {
                 const K = KINDS[v.kind ?? 'coworking'];

@@ -51,7 +51,7 @@ export const dateShort = (iso: string) => {
 export interface Room { id: string; name: string; type: string; capacity: number; price: number; active?: boolean }
 export interface Venue {
   id: string; name: string; partner?: string; district: string; address: string; landmark?: string; hours: string; open24: boolean; autoConfirm: boolean; monthlyLimit: number; rooms: Room[]; color: string; status: string;
-  commission: { credit: number; card: number }; photos?: string[]; bookFrom?: number; bookTo?: number; closedDays?: number[]; description?: string; phone?: string; kind?: string; lat: number; lng: number; features?: string[]; rating?: number; reviews?: number; seats?: number;
+  commission: { credit: number; card: number }; discount?: number; photos?: string[]; bookFrom?: number; bookTo?: number; closedDays?: number[]; description?: string; phone?: string; kind?: string; lat: number; lng: number; features?: string[]; rating?: number; reviews?: number; seats?: number;
 }
 export const photoUri = (p: string) => (p.startsWith('http') ? p : API + p);
 export interface Booking {
@@ -75,3 +75,6 @@ export const statusInfo: Record<Booking['status'], { label: string; color: strin
   rejected: { label: 'Rad etilgan', color: '#C2342C' },
   expired: { label: "Muddati o'tgan", color: '#6F6180' },
 };
+
+/** Boshqaruv paneli manzili (admin raqami bilan kirilganda shu yerga o'tiladi) */
+export const ADMIN_URL = process.env.EXPO_PUBLIC_ADMIN_URL || (API.includes(':8090') ? API.replace(/:8090\/api$/, ':5173/') : API.replace(/\/api$/, '/admin/'));

@@ -41,6 +41,21 @@ const db = store(dir, () => ({
 }));
 const D = () => db.data;
 D().coins ||= {};
+// Model: kirish paketlari (kredit) yo'q. Joyla obunasi muddatli, bir marta to'lanadi;
+// faol obuna davomida har bir joyda admin belgilagan chegirma (0–50%) ishlaydi.
+if (D().model !== 'discount') {
+  D().tiers = [{ id: 'joyla', name: 'Joyla obuna', monthPrice: 99000 }];
+  D().durations = [
+    { months: 1, discount: 0, freezeDays: 0, guests: 0, installment: false },
+    { months: 3, discount: 0.1, freezeDays: 7, guests: 0, installment: false },
+    { months: 6, discount: 0.15, freezeDays: 14, guests: 0, installment: false },
+    { months: 12, discount: 0.25, freezeDays: 30, guests: 0, installment: false },
+  ];
+  for (const a of D().abonements) { a.tier = 'joyla'; a.autoRenew = false; a.nextTier = undefined; }
+  for (const l of D().lots) l.left = 0;
+  D().model = 'discount';
+  db.save();
+}
 
 // ---------- Coinlar (hamjamiyat faolligi uchun) ----------
 // 1 coin = 500 so'm qiymat. Coin bilan: bepul kirish (bronni to'lash) va abonement to'lovining 30% gacha qismi.
@@ -71,7 +86,7 @@ const releaseCoins = (tx, why) => {
 
 // ---------- Narx ----------
 function priceFor(tierId, months, promo) {
-  const tier = D().tiers.find((t) => t.id === tierId);
+  const tier = D().tiers.find((t) => t.id === tierId) || D().tiers[0];
   const dur = D().durations.find((d) => d.months === Number(months));
   if (!tier || !dur) throw bad('Tarif yoki muddat noto\'g\'ri');
   const code = String(promo || '').trim().toUpperCase();
@@ -91,6 +106,7 @@ const ledger = (userId, type, amount, note, bookingId) => D().ledger.push({ id: 
 
 function grant(a, note) {
   const tier = D().tiers.find((t) => t.id === a.tier);
+  if (!tier?.credits) return;
   D().lots.push({ id: uid('lot_'), userId: a.userId, abonementId: a.id, amount: tier.credits, left: tier.credits, grantedAt: nowIso(), expiresAt: new Date(+new Date(a.periodEnd) + CARRY).toISOString() });
   ledger(a.userId, 'grant', tier.credits, note);
 }
@@ -101,6 +117,7 @@ function wallet(userId) {
   return {
     abonement: a,
     active: !!(a && a.status === 'active' && +new Date(a.end) > Date.now()),
+    plan: D().tiers[0]?.name,
     frozen: !!(a && isFrozen(a)),
     periodStart: a?.periodStart,
     periodEnd: a?.periodEnd,
@@ -159,12 +176,11 @@ async function fulfil(tx) {
     const start = now;
     const a = {
       id: uid('ab_'), userId: tx.userId, tier, months, start: new Date(start).toISOString(), end: new Date(start + months * PERIOD).toISOString(),
-      periodStart: new Date(start).toISOString(), periodEnd: new Date(start + PERIOD).toISOString(), autoRenew: true, freezeDaysLeft: freezeDays, guestPassesLeft: guests,
+      periodStart: new Date(start).toISOString(), periodEnd: new Date(start + PERIOD).toISOString(), autoRenew: false, freezeDaysLeft: freezeDays, guestPassesLeft: guests,
       status: 'active', total: tx.amount, promo, transactionId: tx.id, createdAt: nowIso(),
     };
     D().abonements.push(a);
-    grant(a, `Abonement ${tier} · ${months} oy`);
-    emit('payment', { type: 'abonement.purchased', userId: tx.userId, title: 'Abonement faollashdi', body: `${tier.toUpperCase()} · ${months} oy · ${tx.amount.toLocaleString('ru-RU')} so'm`, amount: tx.amount });
+    emit('payment', { type: 'abonement.purchased', userId: tx.userId, title: 'Joyla obunasi faollashdi', body: `${months} oy · ${tx.amount.toLocaleString('ru-RU')} so'm · hamkor joylarda chegirma`, amount: tx.amount });
   } else if (tx.kind === 'upgrade') {
     const a = activeAb(tx.userId);
     if (a) {
@@ -190,7 +206,7 @@ async function fulfil(tx) {
 /** Demo: provayder sahifasida SMS kodni kiritish. Haqiqiy integratsiyada bu provayder tomonida bo'ladi. */
 async function authorizeDemo(tx, code) {
   const ok = /^\d{6}$/.test(String(code)) && String(code) !== '000000';
-  const payload = { eventId: uid('ev_'), transactionId: tx.id, status: ok ? 'success' : 'failed', reason: ok ? undefined : 'Karta rad etildi (000000 — demo xato)', providerTxId: uid(tx.provider + '_'), amount: tx.amount };
+  const payload = { eventId: uid('ev_'), transactionId: tx.id, status: ok ? 'success' : 'failed', reason: ok ? undefined : 'Karta rad etildi', providerTxId: uid(tx.provider + '_'), amount: tx.amount };
   await handleWebhook(tx.provider, payload, sign(tx.provider, payload));
   return D().transactions.find((t) => t.id === tx.id);
 }
@@ -214,8 +230,6 @@ async function sweep() {
       }
       a.periodStart = a.periodEnd;
       a.periodEnd = new Date(Math.min(+new Date(a.periodEnd) + PERIOD, +new Date(a.end))).toISOString();
-      grant(a, 'Yangi davr');
-      emit('payment', { type: 'credits.granted', userId: a.userId, title: 'Kirishlar yangilandi', body: 'Yangi 30 kunlik davr boshlandi' });
       dirty = true;
     }
     if (t >= +new Date(a.end)) {
@@ -233,7 +247,7 @@ async function sweep() {
         }
       } else {
         a.status = 'ended';
-        emit('payment', { type: 'abonement.ended', userId: a.userId, title: 'Abonement tugadi', body: 'Yangilash uchun ilovaga kiring' });
+        emit('payment', { type: 'abonement.ended', userId: a.userId, title: 'Obuna muddati tugadi', body: 'Chegirmalarni davom ettirish uchun obunani yangilang' });
       }
       dirty = true;
     }
@@ -329,7 +343,8 @@ serve({
     }],
     ['POST', '/checkout/abonement', (ctx) => {
       const u = requireUser(ctx, 'client');
-      const { tier, months, provider = 'click', promo } = ctx.body;
+      const { months, provider = 'click', promo } = ctx.body;
+      const tier = D().tiers[0].id;
       const p = priceFor(tier, months, promo);
       // Coin bilan qisman to'lash: abonement narxining 30% gacha
       const want = Math.max(0, Math.floor(Number(ctx.body.coins) || 0));
@@ -338,7 +353,7 @@ serve({
       const amount = Math.max(1000, p.total - coins * COIN_VALUE);
       const tx = newTx(u.sub, 'abonement', amount, provider, { tier, months: p.dur.months, guests: p.dur.guests, freezeDays: p.dur.freezeDays, promo: p.promoPct ? String(promo).toUpperCase() : undefined, coins: coins || undefined, listPrice: p.total }, ctx.headers['idempotency-key']);
       if (tx.meta.coins && !tx.meta.coinsHeld) {
-        coinMove(u.sub, -tx.meta.coins, 'spend', `Abonement ${String(tier).toUpperCase()} to'lovi`, tx.id);
+        coinMove(u.sub, -tx.meta.coins, 'spend', `Joyla obunasi to'lovi`, tx.id);
         tx.meta.coinsHeld = true;
         db.save();
       }
@@ -360,37 +375,14 @@ serve({
       if (tx.status === 'failed') tx.status = 'awaiting_otp';
       return publicTx(await authorizeDemo(tx, ctx.body.code));
     }],
-    ['POST', '/checkout/upgrade', (ctx) => {
-      const u = requireUser(ctx, 'client');
-      const a = activeAb(u.sub);
-      if (!a) throw bad('Faol abonement yo\'q');
-      const from = D().tiers.find((t) => t.id === a.tier), to = D().tiers.find((t) => t.id === ctx.body.tier);
-      if (!to || to.credits <= from.credits) throw bad('Bu yuqori tarif emas');
-      // Pro-rata: joriy davr qolgan qismi uchun kirish, abonement qolgan kunlari uchun narx
-      const t = Date.now();
-      const frac = Math.max(0, (+new Date(a.periodEnd) - t) / PERIOD);
-      const credits = Math.max(1, Math.round((to.credits - from.credits) * frac));
-      const dur = D().durations.find((d) => d.months === a.months);
-      const price = Math.max(1000, Math.round(((to.monthPrice - from.monthPrice) * ((+new Date(a.end) - t) / PERIOD) * (1 - dur.discount)) / 1000) * 1000);
-      const tx = newTx(u.sub, 'upgrade', price, ctx.body.provider || 'click', { tier: to.id, credits, from: from.id }, `up:${a.id}:${to.id}`);
-      return created(publicTx(tx));
-    }],
-    ['POST', '/abonement/downgrade', (ctx) => {
-      const u = requireUser(ctx, 'client');
-      const a = activeAb(u.sub);
-      if (!a) throw bad('Faol abonement yo\'q');
-      const to = D().tiers.find((t) => t.id === ctx.body.tier);
-      if (!to) throw bad('Tarif noto\'g\'ri');
-      a.nextTier = to.id === a.tier ? undefined : to.id;
-      db.save();
-      return wallet(u.sub);
-    }],
+    ['POST', '/checkout/upgrade', () => { throw bad('Joyla obunasining bitta turi bor', 'not_supported'); }],
+    ['POST', '/abonement/downgrade', () => { throw bad('Joyla obunasining bitta turi bor', 'not_supported'); }],
     ['POST', '/abonement/refund', (ctx) => {
       const u = requireUser(ctx, 'client');
       const a = activeAb(u.sub);
       if (!a) throw bad('Faol abonement yo\'q');
       if (Date.now() - +new Date(a.start) > 14 * DAY) throw bad('14 kunlik qaytarish muddati o\'tgan');
-      if (D().ledger.some((l) => l.userId === u.sub && l.type === 'spend' && +new Date(l.at) >= +new Date(a.start))) throw bad('Kirish ishlatilgan — qaytarish operator orqali ko\'rib chiqiladi');
+      if (D().transactions.some((t) => t.userId === u.sub && t.kind === 'booking' && t.status === 'success' && +new Date(t.createdAt) >= +new Date(a.start))) throw bad('Obuna chegirmasi ishlatilgan — qaytarish operator orqali ko\'rib chiqiladi');
       const orig = D().transactions.find((t) => t.id === a.transactionId);
       if (orig) orig.status = 'refunded';
       D().transactions.push({ id: uid('tx_'), userId: u.sub, kind: 'refund', amount: a.total, provider: orig?.provider || 'click', providerFee: 0, status: 'success', meta: { abonementId: a.id, reason: '14 kun ichida qaytarish' }, idempotencyKey: `abref:${a.id}`, createdAt: nowIso(), paidAt: nowIso() });
@@ -398,23 +390,10 @@ serve({
       for (const l of D().lots.filter((x) => x.abonementId === a.id)) l.left = 0;
       ledger(u.sub, 'expire', 0, 'Abonement qaytarildi');
       db.save();
-      emit('payment', { type: 'payment.refund', userId: u.sub, title: 'Abonement qaytarildi', body: `${a.total.toLocaleString('ru-RU')} so'm 1–5 ish kunida kartaga`, severity: 'warn' });
+      emit('payment', { type: 'payment.refund', userId: u.sub, title: 'Obuna qaytarildi', body: `${a.total.toLocaleString('ru-RU')} so'm 1–5 ish kunida kartaga`, severity: 'warn' });
       return { amount: a.total };
     }],
-    ['POST', '/abonement/guest', (ctx) => {
-      const u = requireUser(ctx, 'client');
-      const a = activeAb(u.sub);
-      const phone = String(ctx.body.phone || '').replace(/\D/g, '');
-      if (!a) throw bad('Faol abonement kerak');
-      if (!/^\d{9}$/.test(phone)) throw bad('Telefon raqami noto\'g\'ri');
-      if (a.guestPassesLeft <= 0) throw bad('Mehmon tashriflari tugagan');
-      a.guests = a.guests || [];
-      if (a.guests.some((g) => g.phone === phone)) throw bad('Bu raqamga allaqachon yuborilgan');
-      a.guests.push({ phone, at: nowIso() });
-      a.guestPassesLeft--;
-      db.save();
-      return wallet(u.sub);
-    }],
+    ['POST', '/abonement/guest', () => { throw bad('Mehmon tashrifi obunada yo\'q', 'not_supported'); }],
     ['POST', '/abonement/freeze', (ctx) => {
       const u = requireUser(ctx, 'client');
       const a = activeAb(u.sub);
@@ -446,14 +425,7 @@ serve({
       db.save();
       return wallet(u.sub);
     }],
-    ['POST', '/abonement/auto-renew', (ctx) => {
-      const u = requireUser(ctx, 'client');
-      const a = activeAb(u.sub);
-      if (!a) throw bad('Faol abonement yo\'q');
-      a.autoRenew = !!ctx.body.value;
-      db.save();
-      return wallet(u.sub);
-    }],
+    ['POST', '/abonement/auto-renew', () => { throw bad('Obuna bir marta to\'lanadi, avtomatik yechilmaydi', 'not_supported'); }],
 
     // --- Provayder webhook'lari (tashqi) ---
     ['POST', '/webhooks/:provider', async (ctx) => handleWebhook(ctx.params.provider, ctx.body.payload, ctx.body.signature)],
@@ -489,8 +461,8 @@ serve({
       });
       const byProvider = {};
       for (const t of ok) if (t.kind !== 'refund') byProvider[t.provider] = (byProvider[t.provider] || 0) + t.amount;
-      const byTier = {};
-      for (const a of D().abonements) byTier[a.tier] = (byTier[a.tier] || 0) + 1;
+      const byTier = {}, byMonths = {};
+      for (const a of D().abonements) { byTier[a.tier] = (byTier[a.tier] || 0) + 1; byMonths[a.months] = (byMonths[a.months] || 0) + 1; }
       const s = financeSummary(D().earnings);
       return {
         revenue,
@@ -502,7 +474,9 @@ serve({
         activeAbonements: D().abonements.filter((a) => a.status === 'active' && +new Date(a.end) > Date.now()).length,
         creditsOutstanding: D().lots.filter((l) => l.left > 0 && +new Date(l.expiresAt) > Date.now()).reduce((x, l) => x + l.left, 0),
         refundedCount: refunded.length + refundsOut.length,
-        days, byProvider, byTier,
+        days, byProvider, byTier, byMonths,
+        subscriptionRevenue: ok.filter((t) => t.kind === 'abonement').reduce((x, t) => x + t.amount, 0),
+        bookingRevenue: ok.filter((t) => t.kind === 'booking').reduce((x, t) => x + t.amount, 0),
       };
     }],
     ['GET', '/admin/clients', (ctx) => {
@@ -641,11 +615,23 @@ serve({
       const a = requireUser(ctx, 'admin');
       const t = D().tiers.find((x) => x.id === ctx.params.id);
       if (!t) throw notFound();
-      if (Number.isFinite(ctx.body.monthPrice) && ctx.body.monthPrice >= 50000) t.monthPrice = Math.round(ctx.body.monthPrice / 1000) * 1000;
+      if (Number.isFinite(ctx.body.monthPrice) && ctx.body.monthPrice >= 10000) t.monthPrice = Math.round(ctx.body.monthPrice / 1000) * 1000;
       if (Number.isInteger(ctx.body.credits) && ctx.body.credits > 0) t.credits = ctx.body.credits;
       db.save();
-      emit('payment', { type: 'plan.updated', title: 'Tarif o\'zgardi', body: `${t.name}: ${t.monthPrice} so'm / ${t.credits} kirish`, actor: a.sub });
+      emit('payment', { type: 'plan.updated', title: 'Obuna narxi o\'zgardi', body: `${t.name}: oyiga ${t.monthPrice.toLocaleString('ru-RU')} so'm`, actor: a.sub });
       return t;
+    }],
+    ['PATCH', '/admin/durations/:months', (ctx) => {
+      const a = requireUser(ctx, 'admin');
+      const d = D().durations.find((x) => x.months === Number(ctx.params.months));
+      if (!d) throw notFound();
+      const pct = Number(ctx.body.discountPct);
+      if (Number.isFinite(pct) && pct >= 0 && pct <= 50) d.discount = Math.round(pct) / 100;
+      const fz = Number(ctx.body.freezeDays);
+      if (Number.isInteger(fz) && fz >= 0 && fz <= 60) d.freezeDays = fz;
+      db.save();
+      emit('payment', { type: 'plan.updated', title: 'Obuna muddati o\'zgardi', body: `${d.months} oy: −${Math.round(d.discount * 100)}%, muzlatish ${d.freezeDays} kun`, actor: a.sub });
+      return d;
     }],
 
     // --- Coinlar ---

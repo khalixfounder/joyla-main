@@ -8,7 +8,7 @@ interface Application { company: string; venueName: string; kind: string; distri
 interface User { id: string; name: string; phone: string; role: string; status: string; partnerId?: string; venueIds?: string[]; createdAt: string; lastLoginAt?: string; adminRole?: string; application?: Application; reviewNote?: string }
 type Tab = 'requests' | 'partners' | 'draft' | 'admins';
 const roleName: Record<string, string> = { owner: 'Super admin', admin: 'Administrator', finance: 'Moliya' };
-const kindName: Record<string, string> = { coworking: 'Coworking', library: 'Kutubxona', cafe: 'Kafe' };
+const kindName: Record<string, string> = { coworking: 'Coworking', office: 'Ofis', library: 'Kutubxona', cafe: 'Kafe', choyxona: 'Choyxona', sport: 'Sport' };
 const statusBadge: Record<string, [string, string]> = { active: ['Faol', 'ok'], blocked: ['Bloklangan', 'bad'], pending: ['Ariza', 'warn'], draft: ['Ariza to\'ldirmagan', 'dim'], rejected: ['Rad etilgan', 'bad'] };
 
 export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {

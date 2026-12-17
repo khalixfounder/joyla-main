@@ -5,7 +5,7 @@ import { ColumnChart, DonutChart, Funnel, Heatmap, LineChart, RankBars, RingStat
 import { Glass, KpiStrip, Page, PageHeader, PanelHead, Segmented, Skeleton, bookingTone } from '../ui';
 import type { FinanceData } from './Dashboard';
 
-interface Booking { id: string; userId: string; venueId: string; venueName: string; roomType?: string; start: string; createdAt: string; status: string; payment: string; credits?: number; amount?: number; hours?: number }
+interface Booking { id: string; userId: string; venueId: string; venueName: string; roomType?: string; start: string; createdAt: string; status: string; payment: string; credits?: number; amount?: number; fullAmount?: number; member?: boolean; hours?: number }
 interface Venue { id: string; name: string; kind?: string; district?: string }
 interface User { id: string; createdAt: string; status: string }
 interface Money { abonement: unknown; paid: number; payments: number; cards: { brand: string }[] }
@@ -14,8 +14,7 @@ type Range = '7' | '30' | 'all';
 const DAY = 864e5;
 const WEEK = ['Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh', 'Ya'];
 const HOURS = Array.from({ length: 16 }, (_, i) => i + 7); // 07..22
-const kindName: Record<string, string> = { coworking: 'Coworking', library: 'Kutubxona', cafe: 'Kafe' };
-const tierName: Record<string, string> = { start: 'Start', pro: 'Pro', business: 'Business' };
+const kindName: Record<string, string> = { coworking: 'Coworking', office: 'Ofis', library: 'Kutubxona', cafe: 'Kafe', choyxona: 'Choyxona', sport: 'Sport' };
 const providerName: Record<string, string> = { uzcard: 'Uzcard', humo: 'Humo', click: 'Click', payme: 'Payme', visa: 'Visa' };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const ddmm = (d: Date) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}`;
@@ -68,7 +67,8 @@ export function Analytics({ go }: { go: (p: string) => void }) {
     const noShow = status.no_show || 0;
     const cancelled = status.cancelled || 0;
     const valid = list.filter((b) => LIVE.includes(b.status));
-    const creditBookings = valid.filter((b) => b.payment === 'credit');
+    const memberBk = valid.filter((b) => b.member);
+    const saved = memberBk.reduce((s, b) => s + Math.max(0, (b.fullAmount ?? b.amount ?? 0) - (b.amount ?? 0)), 0);
     const paying = Object.values(money.data).filter((m) => m.paid > 0).length;
     const brands = foldSlices(Object.entries(Object.values(money.data).flatMap((m) => m.cards).reduce<Record<string, number>>((o, c) => ((o[c.brand] = (o[c.brand] || 0) + 1), o), {})).map(([label, value]) => ({ label, value })));
 
@@ -79,7 +79,7 @@ export function Analytics({ go }: { go: (p: string) => void }) {
       total: list.length, heat, regDays, top, brands, paying,
       funnel: [
         { label: 'Ro\'yxatdan o\'tgan', value: clients.length },
-        { label: 'Abonement olgan', value: withAb },
+        { label: 'Obuna olgan', value: withAb },
         { label: 'Bron qilgan', value: booked },
         { label: 'Qayta bron qilgan', value: repeat, hint: '2+ bron' },
       ],
@@ -90,16 +90,17 @@ export function Analytics({ go }: { go: (p: string) => void }) {
         cancel: list.length ? (cancelled / list.length) * 100 : 0,
         repeat: booked ? (repeat / booked) * 100 : 0,
       },
-      avgCredits: creditBookings.length ? creditBookings.reduce((s, b) => s + (b.credits || 0), 0) / creditBookings.length : 0,
+      memberShare: valid.length ? (memberBk.length / valid.length) * 100 : 0,
+      saved,
       statusSlices: foldSlices(Object.entries(status).map(([k, v]) => ({ label: bookingTone[k]?.[0] ?? k, value: v }))),
       kindSlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? vmap.get(b.venueId)?.kind ?? 'coworking' : undefined))).map(([k, v]) => ({ label: kindName[k] ?? cap(k), value: v }))),
       districtSlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? vmap.get(b.venueId)?.district ?? 'Boshqa' : undefined))).map(([k, v]) => ({ label: k, value: v }))),
-      paySlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? b.payment : undefined))).map(([k, v]) => ({ label: k === 'credit' ? 'Kirish bilan' : 'Karta bilan', value: v }))),
+      paySlices: foldSlices(Object.entries(count((b) => (LIVE.includes(b.status) ? b.payment : undefined))).map(([k, v]) => ({ label: k === 'credit' ? 'Kirish (eski)' : k === 'coins' ? 'Coin bilan' : 'Karta bilan', value: v }))),
     };
   }, [bk.data, vs.data, us.data, money.data, range]);
 
   const f = fin.data;
-  const tierSlices = f ? foldSlices(Object.entries(f.byTier).map(([k, v]) => ({ label: tierName[k] ?? cap(k), value: v }))) : [];
+  const tierSlices = f ? foldSlices(Object.entries(f.byMonths ?? {}).map(([k, v]) => ({ label: `${k} oy`, value: v }))) : [];
   const provSlices = f ? foldSlices(Object.entries(f.byProvider).map(([k, v]) => ({ label: providerName[k] ?? cap(k), value: v }))) : [];
   const rangeName = range === 'all' ? 'hamma vaqt' : `oxirgi ${range} kun`;
 
@@ -112,8 +113,8 @@ export function Analytics({ go }: { go: (p: string) => void }) {
         <KpiStrip items={[
           { icon: Wallet, label: 'Bir mijozdan o\'rtacha tushum', value: compact(a.paying ? f.revenue / a.paying : 0), foot: `${a.paying} ta to'lovchi mijoz`, onClick: () => go('clients') },
           { icon: CalendarCheck2, label: 'Bronlar', value: a.total, foot: rangeName, onClick: () => go('bookings') },
-          { icon: Coins, label: 'Bronga o\'rtacha kirish', value: a.avgCredits.toFixed(1), foot: 'kirish bilan qilingan bronlar' },
-          { icon: Gem, label: 'Ishlatilmagan kirish', value: f.creditsOutstanding, foot: `${f.activeAbonements} faol abonement` },
+          { icon: Coins, label: 'Obunachilar ulushi', value: `${a.memberShare.toFixed(0)}%`, foot: 'chegirma bilan qilingan bronlar' },
+          { icon: Gem, label: 'Mijozlar tejagani', value: compact(a.saved), foot: `${f.activeAbonements} faol obunachi` },
         ]} />
       ) : <Skeleton h={104} />}
 
@@ -127,7 +128,7 @@ export function Analytics({ go }: { go: (p: string) => void }) {
           {a ? (
             <div style={{ display: 'grid' }}>
               <RingStat label="Karta ulash" value={a.rates.cardRate} foot="ro'yxatdan o'tganlardan" />
-              <RingStat label="Abonementga o'tish" value={a.rates.abRate} foot="ro'yxatdan o'tganlardan" color={SERIES[1]} />
+              <RingStat label="Obunaga o'tish" value={a.rates.abRate} foot="ro'yxatdan o'tganlardan" color={SERIES[1]} />
               <RingStat label="Kelish ko'rsatkichi" value={a.rates.show} foot="kelgan / (kelgan + kelmagan)" color={SERIES[2]} />
               <RingStat label="Qayta bron" value={a.rates.repeat} foot="bron qilganlardan 2+ marta" color={SERIES[3]} />
             </div>
@@ -148,8 +149,8 @@ export function Analytics({ go }: { go: (p: string) => void }) {
 
       <div className="g-3">
         <Glass pad={0}>
-          <PanelHead title="Sotilgan tariflar" sub="Abonementlar soni" />
-          <div style={{ padding: 20 }}>{f ? <DonutChart data={tierSlices} centerLabel="abonement" /> : <Skeleton h={168} />}</div>
+          <PanelHead title="Obuna muddatlari" sub="Sotilgan obunalar" />
+          <div style={{ padding: 20 }}>{f ? <DonutChart data={tierSlices} centerLabel="obuna" /> : <Skeleton h={168} />}</div>
         </Glass>
         <Glass pad={0}>
           <PanelHead title="To'lov tizimlari" sub="Tushum ulushi" />

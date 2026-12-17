@@ -155,7 +155,8 @@ async function createBooking(u, body, idemKey) {
   const hours = Math.max(1, Math.min(12, Number(body.hours) || 1));
   const start = new Date(body.start);
   if (isNaN(+start)) throw bad('Boshlanish vaqti noto\'g\'ri');
-  if (!['credit', 'card', 'coins'].includes(payment)) throw bad('To\'lov turi noto\'g\'ri');
+  if (payment === 'credit') throw bad('Kirish paketlari endi ishlatilmaydi. Karta orqali to\'lang', 'no_credits');
+  if (!['card', 'coins'].includes(payment)) throw bad('To\'lov turi noto\'g\'ri');
   if (+start < Date.now() + RULES.minLeadMin * MIN - 5 * MIN) throw bad(RULES.minLeadMin >= 60 ? `Bron kamida ${RULES.minLeadMin / 60} soat oldin qilinadi` : 'O\'tgan vaqtga bron qilib bo\'lmaydi', 'too_soon');
   if (+start > Date.now() + RULES.maxAheadDays * 864e5) throw bad('90 kundan uzoqqa bron qilib bo\'lmaydi');
 
@@ -195,28 +196,21 @@ async function createBooking(u, body, idemKey) {
   const blocks = await call(env.VENUE_URL, `/internal/blocks?roomId=${encodeURIComponent(roomId)}&from=${start.toISOString()}&to=${end.toISOString()}`);
   if (blocks.length) throw new HttpError(409, 'Hamkor bu vaqtni yopgan', 'slot_blocked');
 
-  const q = quote(room, start, hours, venue.discount);
+  // Joyla obunasi faol bo'lsa — joyning obunachilar chegirmasi (admin belgilaydi, 0–50%)
+  const w = await call(env.PAYMENT_URL, `/internal/wallets/${u.sub}`, { timeout: 2000 }).catch(() => null);
+  const member = !!(w?.active && !w?.frozen);
+  const q = quote(room, start, hours, member ? venue.discount : 0);
   // Token ichidagi ism eskirgan bo'lishi mumkin (profil keyin to'ldiriladi) — auth-servisdan joriy ismni olamiz
   const who = await call(env.AUTH_URL, `/internal/users/${u.sub}`, { timeout: 1500 }).catch(() => null);
   const b = {
     id: uid('bk_'), number: ++db.data.counter, userId: u.sub, clientName: who?.name || u.name || 'Mijoz', clientPhone: who?.phone, venueId: venue.id, venueName: venue.name, roomId, roomName: room.name, roomType: room.type,
-    start: start.toISOString(), end: end.toISOString(), hours, payment, credits: payment === 'credit' ? q.credits : 0, amount: payment === 'card' ? q.amount : 0, discount: q.discount,
+    start: start.toISOString(), end: end.toISOString(), hours, payment, credits: 0, amount: payment === 'card' ? q.amount : 0, discount: q.discount, member,
     coins: payment === 'coins' ? Math.max(1, Math.ceil(q.amount / COIN_VALUE)) : 0,
-    fullCredits: payment === 'credit' ? q.fullCredits : 0, fullAmount: payment === 'card' ? q.fullAmount : 0,
+    fullAmount: q.fullAmount,
     status: 'hold', paid: false, createdAt: nowIso(),
   };
 
-  if (payment === 'credit') {
-    // Oylik tashrif limiti (joy bo'yicha, abonement davrida)
-    const w = await call(env.PAYMENT_URL, `/internal/wallets/${u.sub}`);
-    if (!w.active) throw new HttpError(402, 'Faol abonement yo\'q', 'no_abonement');
-    if (w.frozen) throw new HttpError(402, 'Abonement muzlatilgan', 'frozen');
-    const visits = db.data.bookings.filter((x) => x.userId === u.sub && x.venueId === venue.id && x.payment === 'credit' && ['pending', 'confirmed', 'checked_in', 'completed', 'no_show'].includes(x.status) && +new Date(x.start) >= +new Date(w.periodStart)).length;
-    if (visits >= venue.monthlyLimit) throw bad(`Bu joyga davr limiti tugadi (${venue.monthlyLimit} ta). Limit ${w.periodEnd.slice(0, 10)} da yangilanadi`, 'limit_venue_period');
-    await call(env.PAYMENT_URL, '/internal/credits/reserve', { method: 'POST', body: { userId: u.sub, bookingId: b.id, credits: b.credits, note: `Bron #${b.number} · ${venue.name}` } });
-    b.paid = true;
-    b.status = 'confirmed'; // to'liq onlayn: hamkor tasdig'i kutilmaydi
-  } else if (payment === 'coins') {
+  if (payment === 'coins') {
     // Bepul kirish: hamjamiyatda yig'ilgan coinlar bilan
     await call(env.PAYMENT_URL, '/internal/coins/spend', { method: 'POST', body: { userId: u.sub, amount: b.coins, bookingId: b.id, reason: `Bron #${b.number} · ${venue.name}` } });
     b.paid = true;
@@ -227,7 +221,7 @@ async function createBooking(u, body, idemKey) {
   db.data.bookings.push(b);
   if (idemKey) db.data.idem[idemKey] = b.id;
   db.save();
-  emit('booking', { type: 'booking.created', venueId: b.venueId, bookingId: b.id, title: b.status === 'pending' ? `Yangi so'rov #${b.number}` : `Yangi bron #${b.number}`, body: `${b.roomName} · ${b.payment === 'credit' ? b.credits + ' kirish' : b.payment === 'coins' ? b.coins + ' coin' : b.amount + ' so\'m'}`, audience: 'partner' });
+  emit('booking', { type: 'booking.created', venueId: b.venueId, bookingId: b.id, title: b.status === 'pending' ? `Yangi so'rov #${b.number}` : `Yangi bron #${b.number}`, body: `${b.roomName} · ${b.payment === 'coins' ? b.coins + ' coin' : b.amount.toLocaleString('ru-RU') + ' so\'m'}${b.member ? ` · obuna −${b.discount}%` : ''}`, audience: 'partner' });
   if (b.status === 'confirmed') notifyClient(b, `Bron #${b.number} tasdiqlandi`, `${venue.name} · ${room.name}`);
   return b;
 }
@@ -259,7 +253,9 @@ serve({
       const { room, venue } = await call(env.VENUE_URL, `/internal/rooms/${encodeURIComponent(query.roomId || '')}`);
       const start = new Date(query.start || Date.now());
       if (isNaN(+start)) throw bad('Vaqt noto\'g\'ri');
-      return quote(room, start, Math.max(1, Math.min(12, Number(query.hours) || 1)), venue.discount);
+      const h = Math.max(1, Math.min(12, Number(query.hours) || 1));
+      const full = quote(room, start, h, 0), mem = quote(room, start, h, venue.discount);
+      return { fullAmount: full.amount, memberAmount: mem.amount, discount: mem.discount, amount: mem.amount };
     }],
 
     // --- Mijoz ---

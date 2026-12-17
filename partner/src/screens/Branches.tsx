@@ -366,11 +366,10 @@ export function BranchesScreen() {
           <Section title="Shartlar" />
           <Glass>
             <Row gap={8}>
-              <View style={s.term}><T v="caption">Komissiya (kirish)</T><T v="strong">{Math.round(venue.commission.credit * 100)}%</T></View>
-              <View style={s.term}><T v="caption">Komissiya (karta)</T><T v="strong">{Math.round(venue.commission.card * 100)}%</T></View>
-              <View style={s.term}><T v="caption">Tashrif limiti</T><T v="strong">{venue.monthlyLimit}/oy</T></View>
+              <View style={s.term}><T v="caption">Obunachi chegirmasi</T><T v="strong">{venue.discount ?? 0}%</T></View>
+              <View style={s.term}><T v="caption">Joyla komissiyasi</T><T v="strong">{Math.round(venue.commission.card * 100)}%</T></View>
             </Row>
-            <T v="small" style={{ marginTop: 12 }}>Bron to'liq onlayn: mijoz to'laydi, keladi, "Keldim" bosib selfi oladi, siz QR ni skanerlab qabul qilasiz. To'lovlar har oy bank o'tkazmasida.</T>
+            <T v="small" style={{ marginTop: 12 }}>Narxlarni siz belgilaysiz. Joyla obunachilari kelishilgan chegirma bilan kiradi (chegirmani Joyla jamoasi bilan kelishib o'zgartirasiz). Mijoz onlayn to'laydi, Joyla faqat komissiyani ushlab qoladi, qolgani har oy hisobingizga o'tkaziladi.</T>
           </Glass>
         </>
       )}

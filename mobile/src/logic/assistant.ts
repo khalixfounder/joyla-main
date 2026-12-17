@@ -1,7 +1,7 @@
 import { Abonement, Booking } from '../data/types';
 import { distanceKm, venueById, venues } from '../data/venues';
 import { Route } from '../store/Nav';
-import { tiers } from './abonement';
+import { PLAN, priceFor } from './abonement';
 import { nowMs } from './clock';
 import { refundRule, som } from './rules';
 
@@ -23,7 +23,7 @@ const dayTime = (iso: string) => {
 };
 
 /**
- * Joyla AI yordamchisi: foydalanuvchi holatini (bronlar, kirishlar, abonement) bilib javob beradi
+ * Joyla AI yordamchisi: foydalanuvchi holatini (bronlar, obuna, chegirmalar) bilib javob beradi
  * va kerakli ekranga tugma taklif qiladi. Hal qilib bo'lmaydigan muammo — operatorga uzatiladi.
  */
 export function assistantReply(raw: string, c: Ctx): AssistantReply {
@@ -37,14 +37,14 @@ export function assistantReply(raw: string, c: Ctx): AssistantReply {
   if (has(t, 'bekor', 'otmen', 'cancel')) {
     if (!next) return { text: "Sizda hozir faol bron yo'q — bekor qiladigan narsa topilmadi. Yangi joy topib beraymi?", actions: [{ label: 'Joy topish', icon: 'search', tab: 'search' }] };
     const r = refundRule(new Date(next.start));
-    const back = next.payment === 'credit' ? `${Math.round((next.credits * r.creditPct) / 100)} kirish` : next.payment === 'coins' ? 'coinlar to\'liq' : som(Math.round((next.amount * r.moneyPct) / 100));
+    const back = next.payment === 'coins' ? 'coinlar to\'liq' : som(Math.round((next.amount * r.moneyPct) / 100));
     return {
       text: `Eng yaqin broningiz: ${nv?.name}, ${dayTime(next.start)}. Hozir bekor qilsangiz ${r.label} qoidasi bo'yicha ${back} qaytadi.${r.late ? ' Vaqt kam qolgani uchun qaytarish qisman.' : ''}`,
       actions: [{ label: `Bron #${next.number}`, icon: 'calendar', to: { name: 'booking-detail', bookingId: next.id } }],
     };
   }
   if (has(t, "joy yo'q", 'joy yoq', 'band ekan', 'kirgizmadi', 'kiritmadi', 'joy topilmadi')) {
-    return { text: "Uzr, bu yoqimsiz holat. Hamkor menejeriga xabar berdim — 60 daqiqada yaqin muqobil joy topamiz yoki kirish to'liq qaytariladi. Operator ham ulanmoqda.", escalate: true };
+    return { text: "Uzr, bu yoqimsiz holat. Hamkor menejeriga xabar berdim — 60 daqiqada yaqin muqobil joy topamiz yoki pul to'liq qaytariladi. Operator ham ulanmoqda.", escalate: true };
   }
   if (has(t, "to'lov", 'tolov', 'pul', 'karta', 'click', 'payme')) {
     return { text: "To'lov o'tmagan bo'lsa joy 15 daqiqa saqlanadi — boshqa karta yoki Click/Payme bilan qayta urinib ko'ring. Pul yechilib, bron tasdiqlanmagan bo'lsa, 5 ish kunigacha avtomatik qaytadi. Operator tekshirib beradi.", escalate: true, actions: [{ label: 'Kartalarim', icon: 'card', to: { name: 'payments' } }] };
@@ -57,15 +57,14 @@ export function assistantReply(raw: string, c: Ctx): AssistantReply {
     if (next) return { text: `Joyga yetib kelgach bron sahifasida "Keldim" ni bosing → yuzingizni tasdiqlang → QR ochiladi. Qabulxona xodimi QR ni skanerlaydi. Bron: ${nv?.name}, ${dayTime(next.start)}.`, actions: [{ label: 'Keldim', icon: 'scan', to: { name: 'booking-detail', bookingId: next.id } }] };
     return { text: '"Keldim" → face-control → QR. Buning uchun avval tasdiqlangan bron kerak.' };
   }
-  if (has(t, 'kirish', 'limit', 'balans', 'qoldi', 'necha', 'yonadi')) {
-    if (!c.abonement) return { text: "Sizda hali abonement yo'q. Abonement bilan har 30 kunda kirishlar beriladi va istalgan hamkorda ishlatasiz. Yoki bronni karta/coin bilan to'lashingiz mumkin.", actions: [{ label: 'Abonement tanlash', icon: 'diamond', to: { name: 'buy' } }] };
-    const end = new Date(c.abonement.periodEnd);
-    return { text: `Hisobingizda ${c.balance} kirish bor. Joriy davr ${end.getDate()}.${String(end.getMonth() + 1).padStart(2, '0')} gacha. Davr tugaganda ishlatilmagan kirishlar yana 30 kun amal qiladi, so'ng yonadi.`, actions: [{ label: 'Abonementim', icon: 'diamond', to: { name: 'credits' } }] };
+  if (has(t, 'chegirma', 'skidka', 'arzon', 'obuna', 'abonement', 'tarif', 'narx', 'qancha turadi', 'tejash')) {
+    if (c.abonement && +new Date(c.abonement.end) > Date.now()) {
+      const end = new Date(c.abonement.end);
+      return { text: `Obunangiz faol: ${end.getDate()}.${String(end.getMonth() + 1).padStart(2, '0')} gacha. Har bir hamkor joyda 10–50% chegirma avtomatik qo'llanadi — joy kartasida obunachi narxi ko'rsatilgan.`, actions: [{ label: 'Obunam', icon: 'diamond', to: { name: 'tabs' } }] };
+    }
+    return { text: `${PLAN.name}: oyiga ${som(priceFor(12).monthly)} dan, bir marta to'lanadi. Obuna davomida coworking, ofis, kutubxona, choyxona va sport joylarida 10–50% arzon kirasiz. Obunasiz ham karta orqali to'liq narxda bron qilish mumkin.`, actions: [{ label: 'Obuna bo\'lish', icon: 'diamond', to: { name: 'buy' } }] };
   }
-  if (has(t, 'abonement', 'tarif', 'narx', 'qancha turadi', 'obuna')) {
-    const list = tiers.map((x) => `${x.name} — ${som(x.monthPrice)}/oy, ${x.credits} kirish`).join('; ');
-    return { text: `Tariflar: ${list}. 3+ oyga olsangiz chegirma va muzlatish kunlari bor.`, actions: [{ label: 'Tariflarni ko\'rish', icon: 'diamond', to: { name: 'buy' } }] };
-  }
+
   if (has(t, 'yaqin', 'bo\'sh joy', 'bosh joy', 'joy top', 'qayerda ishlasam', 'coworking', 'kutubxona', 'kafe')) {
     const near = venues.slice().sort((a, b) => distanceKm(a.lat, a.lng) - distanceKm(b.lat, b.lng)).slice(0, 3);
     return {
@@ -78,7 +77,7 @@ export function assistantReply(raw: string, c: Ctx): AssistantReply {
     return { text: `Faol bronlaringiz: ${upcoming.slice(0, 3).map((b) => `${venueById(b.venueId).name} — ${dayTime(b.start)}`).join('; ')}.`, actions: upcoming.slice(0, 2).map((b) => ({ label: `#${b.number}`, icon: 'calendar', to: { name: 'booking-detail', bookingId: b.id } })) };
   }
   if (has(t, 'salom', 'assalom', 'hello', 'privet', 'hi')) {
-    return { text: `Assalomu alaykum${c.name ? `, ${c.name}` : ''}! Men Joyla AI yordamchisiman. Bron, kirishlar, to'lov, yo'l yoki yaqin joylar haqida so'rang — darhol javob beraman.` };
+    return { text: `Assalomu alaykum${c.name ? `, ${c.name}` : ''}! Men Joyla AI yordamchisiman. Bron, chegirmalar, to'lov, yo'l yoki yaqin joylar haqida so'rang — darhol javob beraman.` };
   }
   if (has(t, 'operator', 'odam', 'jonli', 'shikoyat')) return { text: 'Operatorni ulayapman — 10 daqiqa ichida javob beradi (09:00–22:00).', escalate: true };
   return { text: "Savolingizni to'liq tushunmadim. Operatorga uzatdim — u 10 daqiqada javob beradi. Hozircha quyidagilardan birini tanlashingiz mumkin.", escalate: true };

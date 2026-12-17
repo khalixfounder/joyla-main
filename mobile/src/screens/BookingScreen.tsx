@@ -30,12 +30,11 @@ import { useNav } from '../store/Nav';
 import { colors, font, radius, space } from '../theme';
 
 export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: string; presetStart?: string; presetHours?: number }) {
-  useServerConfig(); // demo rejimda bugungi yaqin vaqtlar ham ochiq bo'ladi
+  useServerConfig();
   const room = roomById(roomId);
   const venue = venueById(room.venueId);
   const daily = isDaily(room.type);
-  const { occ: myOcc, bookings, balance, abonement, createBooking, level, loadOccupancy, coins } = useApp();
-  const active = !!abonement && isActive(abonement);
+  const { occ: myOcc, bookings, abonement, createBooking, level, loadOccupancy, coins, member } = useApp();
   const nav = useNav();
   const { open, close } = venueHours(venue);
 
@@ -46,7 +45,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
   const [day, setDay] = useState(() => (preset ? days.find((d) => d.getTime() === startOfDay(preset).getTime()) ?? days[0] : days[0]));
   const [hours, setHours] = useState(presetHours ?? (room.type === 'hall' ? 2 : 1));
   const [startHour, setStartHour] = useState<number | null>(preset && !daily ? preset.getHours() : null);
-  const [payment, setPayment] = useState<'credit' | 'card' | 'coins'>(active && balance > 0 ? 'credit' : 'card');
+  const [payment, setPayment] = useState<'card' | 'coins'>('card');
   const [loading, setLoading] = useState(false);
   const [serverOcc, setServerOcc] = useState<Occupancy | null>(null);
   // Haqiqiy bandlik: boshqa mijozlar bronlari + hamkor bloklari (har 20 soniyada yangilanadi)
@@ -81,9 +80,11 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
   const effHours = daily && start ? close - start.getHours() : hours;
   const dailyFree = daily && start ? isFree(room, start, 1, occ) : false;
   const seats = room.type === 'hotdesk' && start ? seatsLeft(room, start, occ) : null;
-  const q = start ? quote(room, start, effHours) : null;
+  const q = start ? quote(room, start, effHours, member) : null;
+  // Obunasiz mijozga: obuna bilan qancha arzon bo'lishini ko'rsatamiz
+  const mq = start && !member && (venue.discount ?? 0) > 0 ? quote(room, start, effHours, true) : null;
   const blocker = start ? bookingBlockers(start, venue.id, bookings, level.maxActive) : null;
-  const notEnough = payment === 'coins' && q ? (coins < Math.ceil(q.amount / 500) ? `Coin yetarli emas (${coins}). Hamjamiyatda faol bo'ling!` : null) : payment === 'credit' && q ? (!active ? 'Abonement yo\'q' : isFrozen(abonement) ? 'Abonement muzlatilgan' : balance < q.credits ? `Kirish yetarli emas (${balance})` : null) : null;
+  const notEnough = payment === 'coins' && q ? (coins < Math.ceil(q.amount / 500) ? `Coin yetarli emas (${coins}). Hamjamiyatda faol bo'ling!` : null)  : null;
   const canBook = !!start && !!q && !blocker && !notEnough && (daily ? dailyFree : true);
 
   const submit = async () => {
@@ -110,13 +111,13 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
               <View style={{ alignItems: 'flex-end' }}>
                 {q.discount > 0 && (
                   <T v="caption" style={{ textDecorationLine: 'line-through' }}>
-                    {payment === 'credit' ? `${q.fullCredits} kirish` : som(q.fullAmount)}
+                    {som(q.fullAmount)}
                   </T>
                 )}
                 <Row gap={6}>
-                  {q.discount > 0 && <Badge label={`−${q.discount}%`} color={colors.primaryDark} bg="#F6E9C8" />}
+                  {q.discount > 0 && <Badge label={`Obuna −${q.discount}%`} icon="diamond" color={colors.primaryDark} bg="#F6E9C8" />}
                   <T v="h2" style={{ color: colors.primary }}>
-                    {payment === 'credit' ? `${q.credits} kirish` : som(q.amount)}
+                    {payment === 'coins' ? `${Math.max(1, Math.ceil(q.amount / 500))} coin` : som(q.amount)}
                   </T>
                 </Row>
               </View>
@@ -127,16 +128,12 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
               {blocker ?? notEnough}
             </T>
           )}
-          {notEnough && payment === 'credit' ? (
-            <Button title={!active ? 'Abonement olish' : isFrozen(abonement) ? 'Abonementni boshqarish' : 'Tarifni oshirish'} onPress={() => (active ? nav.goTab('abonement') : nav.push({ name: 'buy' }))} />
-          ) : (
-            <Button
-              title={payment === 'card' ? 'To\'lovga o\'tish' : payment === 'coins' ? 'Coin bilan bron qilish' : 'Kirish bilan bron qilish'}
-              onPress={submit}
-              disabled={!canBook}
-              loading={loading}
-            />
-          )}
+          <Button
+            title={payment === 'card' ? 'To\'lovga o\'tish' : 'Coin bilan bron qilish'}
+            onPress={submit}
+            disabled={!canBook}
+            loading={loading}
+          />
         </View>
       }
     >
@@ -190,7 +187,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
               )}
             </Row>
             <T v="small" style={{ marginTop: 4 }}>
-              Ish kunlari {room.type === 'office' ? '5' : '3'} kirish, dam olish kunlari {room.type === 'office' ? '4' : '2'} kirish.
+              Kunlik kirish narxi: {som(room.price)}{member && venue.discount ? ` · obuna bilan −${venue.discount}%` : ''}
             </T>
           </Card>
         </>
@@ -256,19 +253,11 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
       <Step n={daily ? 3 : 4} title="To'lov" />
       <View style={{ gap: 10 }}>
         <PayOption
-          active={payment === 'credit'}
-          onPress={() => setPayment('credit')}
-          icon="wallet-outline"
-          title="Kirish bilan"
-          sub={active ? `Balans: ${balance} kirish${isFrozen(abonement) ? ' · muzlatilgan' : ''}` : 'Abonement oling — oyiga 225 000 so\'mdan'}
-          right={q ? `${q.credits} kirish` : undefined}
-        />
-        <PayOption
           active={payment === 'card'}
           onPress={() => setPayment('card')}
           icon="card-outline"
-          title="Karta (Uzcard, Humo)"
-          sub="Click yoki Payme orqali, bir martalik"
+          title="Karta (Uzcard, Humo, Visa)"
+          sub={member ? `Obunachi narxi · −${q?.discount ?? venue.discount ?? 0}%` : 'Click yoki Payme orqali'}
           right={q ? som(q.amount) : undefined}
         />
         <PayOption
@@ -280,6 +269,17 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
           right={q ? `${Math.max(1, Math.ceil(q.amount / 500))} coin` : undefined}
         />
       </View>
+
+      {mq && (
+        <Pressable onPress={() => nav.push({ name: 'buy' })} accessibilityRole="button" style={s.upsell}>
+          <Ionicons name="diamond" size={20} color={colors.primary} />
+          <View style={{ flex: 1 }}>
+            <T v="bodyStrong">Obuna bilan {som(mq.amount)}</T>
+            <T v="caption">{isFrozen(abonement) ? 'Obuna muzlatilgan — chegirma ishlamaydi' : `Joyla obunachilari bu yerda ${mq.discount}% arzon to'laydi`}</T>
+          </View>
+          <T v="smallStrong" style={{ color: colors.primary }}>Ulash →</T>
+        </Pressable>
+      )}
 
       {q && q.peakHours > 0 && !daily && (
         <Row style={{ marginTop: space(1.5), alignItems: 'flex-start' }}>
@@ -299,7 +299,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
               {c.label} oldin
             </T>
             <T v="caption" style={{ color: colors.text }}>
-              kirish {c.creditPct}% · pul {c.moneyPct}%
+              pul {c.moneyPct}% qaytadi
             </T>
           </Row>
         ))}
@@ -346,6 +346,7 @@ function PayOption({ active, onPress, icon, title, sub, right }: { active: boole
 }
 
 const s = StyleSheet.create({
+  upsell: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: space(1.5), padding: space(2), borderRadius: 14, borderWidth: 1.5, borderColor: colors.primary, borderStyle: 'dashed', backgroundColor: colors.primarySoft },
   day: { width: 60, height: 76, borderRadius: radius.card, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border, alignItems: 'center', justifyContent: 'center' },
   dayActive: { backgroundColor: colors.primary, borderColor: colors.primary },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

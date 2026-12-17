@@ -7,7 +7,7 @@ interface Broadcast { id: string; at: string; title: string; body: string; audie
 interface User { id: string; status: string }
 interface Money { abonement: { status: string; end: string } | null }
 type Audience = 'all' | 'ab' | 'noab';
-const audienceName: Record<string, string> = { all: 'Barcha mijozlar', ab: 'Abonementi borlar', noab: 'Abonementi yo\'qlar', one: 'Bitta mijoz' };
+const audienceName: Record<string, string> = { all: 'Barcha mijozlar', ab: 'Obunachilar', noab: 'Obunasizlar', one: 'Bitta mijoz' };
 
 export function Messages() {
   const sent = useApi<Broadcast[]>('/notify/admin/broadcasts');
@@ -49,7 +49,7 @@ export function Messages() {
         <Glass>
           <form onSubmit={(e) => { e.preventDefault(); send(); }}>
             <Field label="Kimga">
-              <div><Segmented<Audience> value={audience} onChange={setAudience} items={[['all', 'Hammaga'], ['ab', 'Abonementi borlar'], ['noab', 'Abonementi yo\'qlar']]} /></div>
+              <div><Segmented<Audience> value={audience} onChange={setAudience} items={[['all', 'Hammaga'], ['ab', 'Obunachilar'], ['noab', 'Obunasizlar']]} /></div>
             </Field>
             <Field label="Sarlavha">
               <input className="input" value={title} maxLength={80} onChange={(e) => setTitle(e.target.value)} placeholder="Masalan: Chilonzorda yangi coworking ochildi" />

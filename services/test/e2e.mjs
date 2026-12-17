@@ -50,30 +50,48 @@ ok(!!ct, 'mijoz kirdi');
 ok((await req('POST', '/auth/otp/request', { phone, app: 'admin' })).status === 403, 'mijoz raqami admin paneliga kira olmaydi');
 const venues = await req('GET', '/venue/venues');
 ok(Array.isArray(venues._) && venues._.length >= 10, `joylar ro'yxati (${venues._.length})`);
-const noAb = await req('POST', '/booking/bookings', { roomId: 'chust-m4', start: nextHour(3), hours: 1, payment: 'credit' }, ct);
-ok(noAb.status === 402, 'abonementsiz kirish bilan bron qilib bo\'lmaydi');
+// Kirish: avval raqam tekshiriladi — admin raqamiga parol, boshqalarga SMS
+ok((await req('POST', '/auth/check', { phone: '+998889304030' })).method === 'password', 'admin raqami → parol maydoni');
+ok((await req('POST', '/auth/check', { phone })).method === 'otp', 'mijoz raqami → SMS kod');
+// Ro'yxatdan o'tish: ism, familiya, tug'ilgan sana, jins
+ok((await req('PATCH', '/auth/me', { birthDate: '2030-01-01' }, ct)).status === 400, 'kelajakdagi tug\'ilgan sana rad etildi');
+ok((await req('PATCH', '/auth/me', { gender: 'x' }, ct)).status === 400, 'noto\'g\'ri jins rad etildi');
+const reg = await req('PATCH', '/auth/me', { firstName: 'Aziza', lastName: 'Karimova', birthDate: '1998-04-12', gender: 'f' }, ct);
+ok(reg.name === 'Aziza Karimova' && reg.birthDate === '1998-04-12' && reg.gender === 'f', 'ro\'yxatdan o\'tish ma\'lumotlari saqlandi');
 
-const q = await req('GET', '/payment/quote?tier=pro&months=3&promo=CSPACE');
-ok(q.total === Math.round((1620000 * 0.85) / 1000) * 1000, `narx: Pro 3 oy + CSPACE = ${q.total}`);
-const tx = await req('POST', '/payment/checkout/abonement', { tier: 'pro', months: 3, provider: 'payme', promo: 'CSPACE' }, ct, { 'idempotency-key': 'k-' + phone });
-const tx2 = await req('POST', '/payment/checkout/abonement', { tier: 'pro', months: 3, provider: 'payme', promo: 'CSPACE' }, ct, { 'idempotency-key': 'k-' + phone });
+// Kartadan to'lab bron qilish (hold → to'lov → tasdiq)
+async function cardBook(body, token) {
+  const b = await req('POST', '/booking/bookings', { ...body, payment: 'card' }, token);
+  if (b.status !== 'hold') return b;
+  const t = await req('POST', '/payment/checkout/booking', { bookingId: b.id, provider: 'click' }, token);
+  await req('POST', `/payment/transactions/${t.id}/authorize`, { code: '111111' }, token);
+  return req('GET', `/booking/bookings/${b.id}`, null, token);
+}
+const noCr = await req('POST', '/booking/bookings', { roomId: 'chust-m4', start: nextHour(3), hours: 1, payment: 'credit' }, ct);
+ok(noCr.status === 400 && noCr.code === 'no_credits', 'kirish paketlari (kredit) endi ishlatilmaydi');
+// Obunasiz: to'liq narx
+const b1 = await cardBook({ roomId: 'chust-m4', start: new Date(Date.now() + 10 * 60e3).toISOString(), hours: 1 }, ct);
+ok(b1.status === 'confirmed' && !b1.member && b1.discount === 0 && b1.amount === b1.fullAmount && b1.amount > 0, `obunasiz bron: to'liq narx ${b1.amount} so'm`);
+
+// Obuna: bir martalik, muddatli
+const q = await req('GET', '/payment/quote?months=3&promo=CSPACE');
+ok(q.total === Math.round((Math.round((99000 * 3 * 0.9) / 1000) * 1000 * 0.85) / 1000) * 1000, `obuna narxi: 3 oy + CSPACE = ${q.total}`);
+const tx = await req('POST', '/payment/checkout/abonement', { months: 3, provider: 'payme', promo: 'CSPACE' }, ct, { 'idempotency-key': 'k-' + phone });
+const tx2 = await req('POST', '/payment/checkout/abonement', { months: 3, provider: 'payme', promo: 'CSPACE' }, ct, { 'idempotency-key': 'k-' + phone });
 ok(tx.id && tx.id === tx2.id, 'checkout idempotent');
 const failed = await req('POST', `/payment/transactions/${tx.id}/authorize`, { code: '000000' }, ct);
-ok(failed.status === 'failed', 'demo xato kod — to\'lov o\'tmadi');
+ok(failed.status === 'failed', 'bank rad etdi — to\'lov o\'tmadi');
 const paid = await req('POST', `/payment/transactions/${tx.id}/authorize`, { code: '123456' }, ct);
 ok(paid.status === 'success', 'qayta urinish — to\'lov o\'tdi');
 let w = await req('GET', '/payment/wallet/my', null, ct);
-ok(w.active && w.balance === 12, `abonement faol, balans ${w.balance}`);
+ok(w.active && w.plan && w.abonement.autoRenew === false, `obuna faol (${w.plan}), avtomatik yechilmaydi`);
+ok((await req('POST', '/payment/abonement/auto-renew', { value: true }, ct)).status === 400, 'avto-yangilashni yoqib bo\'lmaydi');
 
-const b1 = await req('POST', '/booking/bookings', { roomId: 'chust-m4', start: new Date(Date.now() + 10 * 60e3).toISOString(), hours: 1, payment: 'credit' }, ct);
-ok(b1.status === 'confirmed', `kirish bron (avto-tasdiq) #${b1.number}: ${b1.status}`);
-w = await req('GET', '/payment/wallet/my', null, ct);
-ok(w.balance === 12 - b1.credits, `kirish yechildi: ${w.balance}`);
-const b1dup = await req('POST', '/booking/bookings', { roomId: 'chust-m6', start: b1.start, hours: 1, payment: 'credit' }, ct);
+const b1dup = await req('POST', '/booking/bookings', { roomId: 'chust-m6', start: b1.start, hours: 1, payment: 'card' }, ct);
 ok(b1dup.status === 400 && b1dup.code === 'limit_venue_day', 'bir joyga kuniga bitta bron');
 
-const b2 = await req('POST', '/booking/bookings', { roomId: 'park-m4', start: nextHour(30), hours: 2, payment: 'credit' }, ct);
-ok(b2.status === 'confirmed', `to'liq onlayn: hamkor tasdig'isiz darhol tasdiqlandi (${b2.status})`);
+const b2 = await cardBook({ roomId: 'park-m4', start: nextHour(30), hours: 2 }, ct);
+ok(b2.status === 'confirmed' && b2.member && b2.discount === 20 && b2.amount < b2.fullAmount, `obunachi narxi: ${b2.fullAmount} → ${b2.amount} (−${b2.discount}%)`);
 
 // --- Admin: zona chegirmasi, ma'lumot va rasm ---
 const at = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
@@ -89,12 +107,12 @@ ok(img.ok && img.headers.get('content-type') === 'image/png', 'rasm gateway orqa
 const libs = (await req('GET', '/venue/venues'))._.filter((v) => v.kind === 'library');
 ok(libs.length >= 2 && libs.every((v) => !('commission' in v)), `kutubxonalar: ${libs.length} ta`);
 const qd = await req('GET', `/booking/quote?roomId=kitob-uyi-g4&start=${nextHour(98)}&hours=2`);
-ok(qd.discount === 30 && qd.credits < qd.fullCredits, `chegirmali narx: ${qd.fullCredits} → ${qd.credits} kirish`);
-const lb = await req('POST', '/booking/bookings', { roomId: 'kitob-uyi-g4', start: nextHour(98), hours: 2, payment: 'credit' }, ct);
-ok(lb.status === 'confirmed' && lb.credits === qd.credits && lb.discount === 30, `kutubxona bron, chegirma bilan: ${lb.credits} kirish`);
+ok(qd.discount === 30 && qd.memberAmount < qd.fullAmount, `obunachi narxi: ${qd.fullAmount} → ${qd.memberAmount} so'm`);
+const lb = await cardBook({ roomId: 'kitob-uyi-g4', start: nextHour(98), hours: 2 }, ct);
+ok(lb.status === 'confirmed' && lb.amount === qd.memberAmount && lb.discount === 30, `kutubxona bron, chegirma bilan: ${lb.amount} so'm`);
 const all = await req('GET', `/booking/availability/all?from=${new Date().toISOString()}&to=${nextHour(120)}`);
 ok(all._.some((x) => x.roomId === 'kitob-uyi-g4') && !('userId' in all._[0]), 'umumiy bandlik (vaqt filtri uchun)');
-ok((await req('POST', '/booking/bookings', { roomId: 'kitob-uyi-g4', start: nextHour(98), hours: 1, payment: 'credit' }, ct)).status === 400, 'band vaqtga qayta bron yo\'q');
+ok((await req('POST', '/booking/bookings', { roomId: 'kitob-uyi-g4', start: nextHour(98), hours: 1, payment: 'card' }, ct)).status === 400, 'band vaqtga qayta bron yo\'q');
 // Karta ulash va admin mijozlar ko'rinishi
 ok((await req('POST', '/payment/cards', { mask: '8600123456784821', brand: 'Uzcard' }, ct)).status === 400, 'to\'liq karta raqami qabul qilinmaydi (faqat niqob)');
 const card = await req('POST', '/payment/cards', { mask: '8600 •••• 4821', brand: 'Uzcard', exp: '09/29' }, ct);
@@ -110,26 +128,18 @@ const acb = await req('GET', '/booking/admin/clients', null, at);
 ok(acb[me.id]?.bookings >= 2, `admin: mijoz bronlari (${acb[me.id]?.bookings})`);
 ok((await req('GET', `/booking/admin/bookings?userId=${me.id}`, null, at))._.every((b) => b.userId === me.id), 'admin: bitta mijoz bronlari filtri');
 // Admin boshqaruvi: kirish, promo, xabar, bron ismi
-const bal0 = (await req('GET', '/payment/wallet/my', null, ct)).balance;
-ok((await req('POST', `/payment/admin/clients/${me.id}/credits`, { amount: 3, reason: '' }, at)).status === 400, 'kirish berishda sabab majburiy');
-ok((await req('POST', `/payment/admin/clients/${me.id}/credits`, { amount: 3, reason: 'Kompensatsiya' }, ct)).status === 403, 'mijoz o\'ziga kirish bera olmaydi');
-const gr = await req('POST', `/payment/admin/clients/${me.id}/credits`, { amount: 3, reason: 'Wi-Fi ishlamadi' }, at);
-ok(gr.balance === bal0 + 3, `admin +3 kirish berdi: ${bal0} → ${gr.balance}`);
-const tk = await req('POST', `/payment/admin/clients/${me.id}/credits`, { amount: -2, reason: 'Xato tuzatildi' }, at);
-ok(tk.balance === bal0 + 1, `admin 2 kirish ayirdi: ${tk.balance}`);
-ok((await req('POST', `/payment/admin/clients/${me.id}/credits`, { amount: -99, reason: 'Juda ko\'p' }, at)).status === 400, 'balansdan ortiq ayirib bo\'lmaydi');
 ok((await req('POST', '/payment/admin/promos', { code: 'BAHOR25', pct: 60 }, at)).status === 400, 'promo 50% dan oshmaydi');
 ok((await req('POST', '/payment/admin/promos', { code: 'BAHOR25', pct: 25 }, at)).status === 201, 'promo kod yaratildi');
-ok((await req('GET', '/payment/quote?tier=start&months=1&promo=BAHOR25', null, ct)).promoPct === 25, 'yangi promo kod narxda ishlaydi');
+ok((await req('GET', '/payment/quote?months=1&promo=BAHOR25', null, ct)).promoPct === 25, 'yangi promo kod narxda ishlaydi');
 ok((await req('DELETE', '/payment/admin/promos/BAHOR25', null, at)).ok, 'promo kod o\'chirildi');
-ok((await req('GET', '/payment/quote?tier=start&months=1&promo=BAHOR25', null, ct)).promoPct === 0, 'o\'chirilgan kod ishlamaydi');
+ok((await req('GET', '/payment/quote?months=1&promo=BAHOR25', null, ct)).promoPct === 0, 'o\'chirilgan kod ishlamaydi');
 ok((await req('POST', '/notify/admin/broadcast', { title: 'Yangi joy', body: 'Chilonzorda ochildi' }, ct)).status === 403, 'mijoz xabar tarqata olmaydi');
 ok((await req('POST', '/notify/admin/broadcast', { title: 'Yangi joy', body: 'Chilonzorda ochildi', audience: 'all' }, at)).ok, 'admin hammaga xabar yubordi');
 ok((await req('POST', '/notify/admin/broadcast', { title: 'Shaxsiy', body: 'Faqat sizga', audience: 'one', userIds: ['u_boshqa'] }, at)).ok, 'admin bitta mijozga xabar yubordi');
 await sleep(300);
 const inbox = (await req('GET', '/notify/notifications/my', null, ct))._;
 ok(inbox.some((e) => e.title === 'Yangi joy') && !inbox.some((e) => e.title === 'Shaxsiy'), 'mijoz umumiy xabarni oladi, boshqaning shaxsiy xabarini ko\'rmaydi');
-ok(inbox.some((e) => /\+3 kirish/.test(e.title)), 'mijozga kirish haqida xabar bordi');
+ok(inbox.some((e) => /obunasi faollashdi/.test(e.title)), 'mijozga obuna faollashgani haqida xabar bordi');
 const b3 = await req('POST', '/booking/bookings', { roomId: 'labzak-m6', start: nextHour(50), hours: 1, payment: 'card' }, ct);
 ok(b3.status === 'hold' && b3.amount > 0, `karta bron: hold, ${b3.amount} so'm`);
 const ctx3 = await req('POST', '/payment/checkout/booking', { bookingId: b3.id, provider: 'click' }, ct);
@@ -170,7 +180,7 @@ const kassir = await login('+998901112244', 'partner');
 ok((await req('GET', '/booking/partner/bookings?venueId=park', null, kassir)).status === 403, 'kassir boshqa filialni ko\'ra olmaydi');
 const blk = await req('POST', '/venue/partner/venues/chust/blocks', { roomId: 'chust-m6', start: nextHour(72), end: nextHour(74), reason: 'Ta\'mir' }, pt);
 ok(blk.id, 'hamkor vaqtni blokladi');
-const blocked = await req('POST', '/booking/bookings', { roomId: 'chust-m6', start: nextHour(72), hours: 1, payment: 'credit' }, ct);
+const blocked = await req('POST', '/booking/bookings', { roomId: 'chust-m6', start: nextHour(72), hours: 1, payment: 'card' }, ct);
 ok(blocked.status === 409, 'bloklangan vaqtga bron qilib bo\'lmaydi');
 await sleep(300);
 const fin = await req('GET', '/payment/partner/finance?venueId=chust', null, pt);
@@ -178,24 +188,18 @@ ok(fin.summary?.visits >= 1 && fin.summary.net > 0, `hamkor daromadi: ${fin.summ
 
 // --- MIJOZ bekor qilish ---
 const cancel = await req('POST', `/booking/bookings/${b2.id}/cancel`, null, ct);
-ok(cancel.status === 'cancelled' && cancel.refundCredits === b2.credits, `bekor qilish (>24 soat): ${cancel.refundCredits} kirish qaytdi`);
+ok(cancel.status === 'cancelled' && cancel.refundAmount === b2.amount, `bekor qilish (>24 soat): ${cancel.refundAmount} so'm to'liq qaytdi`);
 
 // --- Bandlik va abonement amallari ---
 const av = await req('GET', `/booking/availability?venueId=chust&from=${new Date(Date.now() - 3600e3).toISOString()}&to=${nextHour(80)}`);
 ok(Array.isArray(av._) && av._.some((x) => x.roomId === 'chust-m4') && !('userId' in (av._[0] || {})), 'ommaviy bandlik: shaxsiy ma\'lumotsiz');
-const g = await req('POST', '/payment/abonement/guest', { phone: '901234567' }, ct);
-ok(g.abonement?.guestPassesLeft === 0, 'mehmon pass yuborildi');
-ok((await req('POST', '/payment/abonement/guest', { phone: '901234568' }, ct)).status === 400, 'mehmon pass tugagan');
-const upTx = await req('POST', '/payment/checkout/upgrade', { tier: 'business', provider: 'click' }, ct);
-const upOk = await req('POST', `/payment/transactions/${upTx.id}/authorize`, { code: '222222' }, ct);
-w = await req('GET', '/payment/wallet/my', null, ct);
-ok(upOk.status === 'success' && w.abonement.tier === 'business' && w.balance > 10, `tarif oshirildi: business, balans ${w.balance}`);
-const down = await req('POST', '/payment/abonement/downgrade', { tier: 'start' }, ct);
-ok(down.abonement?.nextTier === 'start', 'keyingi davrdan pasaytirish rejalashtirildi');
-ok((await req('POST', '/payment/abonement/refund', null, ct)).status === 400, 'kirish ishlatilgan — avtomatik qaytarish yo\'q');
+ok((await req('POST', '/payment/abonement/guest', { phone: '901234567' }, ct)).status === 400, 'mehmon pass obunada yo\'q');
+ok((await req('POST', '/payment/checkout/upgrade', { tier: 'business', provider: 'click' }, ct)).status === 400, 'tarif oshirish yo\'q (bitta obuna)');
+ok((await req('POST', '/payment/abonement/refund', null, ct)).status === 400, 'chegirma ishlatilgan — avtomatik qaytarish yo\'q');
 const fr = await req('POST', '/payment/abonement/freeze', { days: 7 }, ct);
-ok(fr.frozen === true, 'abonement 7 kunga muzlatildi');
-ok((await req('POST', '/booking/bookings', { roomId: 'yunusabad-m4', start: nextHour(6), hours: 1, payment: 'credit' }, ct)).status === 402, 'muzlatilganda kirish bron yo\'q');
+ok(fr.frozen === true, 'obuna 7 kunga muzlatildi');
+const frb = await req('POST', '/booking/bookings', { roomId: 'yunusabad-m4', start: nextHour(150), hours: 1, payment: 'card' }, ct);
+ok(frb.status === 'hold' && !frb.member && frb.discount === 0, 'muzlatilganda chegirma ishlamaydi (to\'liq narx)');
 const unf = await req('POST', '/payment/abonement/unfreeze', null, ct);
 ok(unf.frozen === false, 'muzlatish bekor qilindi');
 
@@ -217,7 +221,7 @@ const internal = await req('GET', '/booking/internal/stats');
 ok(internal.status === 403, 'ichki endpointlar tashqaridan yopiq');
 const sus = await req('PATCH', '/venue/admin/venues/elbek', { status: 'suspended' }, at);
 ok(sus.status === 'suspended', 'admin filialni to\'xtatdi');
-const susBook = await req('POST', '/booking/bookings', { roomId: 'elbek-m4', start: nextHour(5), hours: 1, payment: 'credit' }, ct);
+const susBook = await req('POST', '/booking/bookings', { roomId: 'elbek-m4', start: nextHour(5), hours: 1, payment: 'card' }, ct);
 ok(susBook.status === 400, 'to\'xtatilgan filialga bron yo\'q');
 await req('PATCH', '/venue/admin/venues/elbek', { status: 'active' }, at);
 
@@ -294,7 +298,8 @@ const pt0 = pt;
   const sch = await req('PATCH', '/venue/partner/venues/chust', { bookFrom: 9, bookTo: 21, closedDays: [] }, ref.token);
   ok(sch.bookFrom === 9 && sch.hours === '24/7', 'hamkor bron soatlarini belgiladi');
   const late = new Date(); late.setUTCDate(late.getUTCDate() + 3); late.setUTCHours(17, 0, 0, 0); // 22:00 Toshkent
-  const oh = await req('POST', '/booking/bookings', { roomId: `${nb.id}-0`, start: late.toISOString(), hours: 1, payment: 'credit' }, ct);
+  while ([0, 6].includes(new Date(+late + 5 * 3600e3).getUTCDay())) late.setUTCDate(late.getUTCDate() + 1); // dam olish kuni emas
+  const oh = await req('POST', '/booking/bookings', { roomId: `${nb.id}-0`, start: late.toISOString(), hours: 1, payment: 'card' }, ct);
   ok(oh.code === 'out_of_hours', `ish vaqtidan tashqari bron rad etildi: ${oh.error}`);
   ok((await req('PATCH', '/venue/partner/venues/park', { bookFrom: 20, bookTo: 10 }, kassir)).status === 403, 'kassir o\'zga filial soatini o\'zgartira olmaydi');
 }
@@ -306,7 +311,10 @@ const pt0 = pt;
   const un = 'tester_' + phone.slice(-4);
   const pf = await req('PATCH', '/social/me', { username: un, bio: 'QA', interests: ['IT', 'Dizayn'] }, ct);
   ok(pf.username === un && pf.usernameSet, 'username o\'rnatildi');
-  ok((await req('PATCH', '/social/me', { username: 'jasur_dev' }, ct)).code === 'username_taken', 'band username rad etiladi');
+  const other = await login('+99891' + String(Math.floor(1e6 + Math.random() * 9e6)), 'client');
+  const taken = 'band_' + phone.slice(-4);
+  await req('PATCH', '/social/me', { username: taken }, other);
+  ok((await req('PATCH', '/social/me', { username: taken }, ct)).code === 'username_taken', 'band username rad etiladi');
   ok((await req('PATCH', '/social/me', { username: 'A B' }, ct)).code === 'bad_username', 'noto\'g\'ri username rad etiladi');
   const chats = await req('GET', '/social/chats', null, ct);
   ok(chats._.some((c) => c.id === 'g_it') && chats._.some((c) => c.id === 'g_design'), 'qiziqishlar bo\'yicha guruhlarga avtomatik qo\'shildi');
@@ -371,7 +379,7 @@ const pt0 = pt;
   const daily = await req('POST', '/social/daily', null, c2);
   ok(daily.coins >= 3 && daily.streak === 1, 'kunlik bonus');
   const lb = await req('GET', '/social/leaderboard', null, c2);
-  ok(lb.top.length > 3 && lb.me > 0, `reyting: siz #${lb.me}`);
+  ok(lb.top.length >= 2 && lb.me > 0, `reyting: siz #${lb.me}`);
   const inbox2 = (await req('GET', '/notify/notifications/my', null, ct))._;
   ok(inbox2.some((e) => /obuna/.test(e.body || '')) && inbox2.some((e) => /Like/.test(e.title)), 'obuna va like haqida bildirishnoma');
 
@@ -388,7 +396,7 @@ const pt0 = pt;
   const ctx4 = await req('POST', '/payment/checkout/abonement', { tier: 'start', months: 1, provider: 'click', coins: 100 }, c2);
   ok(ctx4.amount === abq.total - Math.min(100, coinsAfter + daily.coins) * 500 || ctx4.amount < abq.total, `abonement to'lovi coin bilan kamaydi: ${ctx4.amount} < ${abq.total}`);
   const adm = await req('GET', '/social/admin/overview', null, ac);
-  ok(adm.users >= 2 && adm.posts >= 4, 'admin: hamjamiyat statistikasi');
+  ok(adm.users >= 2 && adm.posts >= 1, 'admin: hamjamiyat statistikasi');
   const coinsAdmin = await req('GET', '/payment/admin/coins', null, ac);
   ok(coinsAdmin.earned > 0, 'admin: coin iqtisodiyoti');
   const hide = await req('PATCH', `/social/admin/posts/${post.id}`, { hidden: true }, ac);

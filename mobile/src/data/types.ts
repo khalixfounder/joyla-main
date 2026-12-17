@@ -1,5 +1,5 @@
 export type RoomType = 'hotdesk' | 'meeting' | 'office' | 'hall' | 'daypass';
-export type VenueKind = 'coworking' | 'library' | 'cafe';
+export type VenueKind = 'coworking' | 'office' | 'library' | 'cafe' | 'choyxona' | 'sport';
 export type Need = 'solo' | 'team' | 'meeting' | 'event';
 export type Lang = 'uz' | 'ru' | 'en';
 
@@ -97,6 +97,10 @@ export interface Booking {
   payment: 'credit' | 'card' | 'coins';
   credits: number;
   amount: number;
+  /** Chegirmasiz narx va obuna chegirmasi (%) */
+  fullAmount?: number;
+  discount?: number;
+  member?: boolean;
   coins?: number;
   /** "Keldim" + face-control o'tgan vaqt — shundan keyin QR ochiladi */
   arrivedAt?: string;
@@ -117,7 +121,7 @@ export interface Booking {
   guest?: boolean;
 }
 
-export type TierId = 'start' | 'pro' | 'business';
+export type TierId = 'joyla';
 
 export interface Tier {
   id: TierId;

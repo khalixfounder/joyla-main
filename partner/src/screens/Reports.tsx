@@ -219,7 +219,7 @@ function Kpi({ label, value, delta, icon, fmt, wide }: { label: string; value: n
 }
 
 /** Maydonli chiziqli grafik (svg) */
-function AreaChart({ values, labels }: { values: number[]; labels: string[] }) {
+export function AreaChart({ values, labels }: { values: number[]; labels: string[] }) {
   const [w, setW] = useState(0);
   const H = 150, pad = 6;
   const max = Math.max(1, ...values);
@@ -252,7 +252,7 @@ function AreaChart({ values, labels }: { values: number[]; labels: string[] }) {
   );
 }
 
-function Columns({ values, labels, highlight = -1, every }: { values: number[]; labels: string[]; highlight?: number; every?: number }) {
+export function Columns({ values, labels, highlight = -1, every }: { values: number[]; labels: string[]; highlight?: number; every?: number }) {
   const max = Math.max(1, ...values);
   const ev = every ?? Math.ceil(labels.length / 7);
   return (

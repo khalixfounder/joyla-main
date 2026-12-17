@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, RefreshControl, ScrollView, View } from 'react-native';
 import { Booking, api, dateShort, hhmm, payLabel, som, statusInfo } from '../api';
 import { CountUp, PulseDot, Rise, Shimmer } from '../motion';
 import { useLoad, useSession } from '../store';
 import { c, f, sp } from '../theme';
 import { Badge, Button, Empty, Glass, Input, Row, Screen, Section, Sheet, T } from '../ui';
+import { AreaChart, Columns } from './Reports';
 
 const reasons = ["Xona ta'mirda", 'Texnik nosozlik', "Ikki marta band bo'lib qolgan", 'Yopiq tadbir'];
 
@@ -87,6 +88,8 @@ export function TodayScreen() {
           ))}
         </Row>
       </Rise>
+
+      <Rise delay={140}><WeekPulse /></Rise>
 
       {pending.length > 0 && <Section title="Tasdiq kutmoqda" right={<Row gap={2}><PulseDot color={c.warn} size={6} /><T v="caption" style={{ color: c.warn }}>{pending.length} ta</T></Row>} />}
       {!q.data && <Shimmer height={120} />}
@@ -173,5 +176,56 @@ export function TodayScreen() {
         <Button title="Rad etish" kind="danger" disabled={custom.trim().length < 3} onPress={() => { const b = rejectFor!; setRejectFor(null); act(b, 'reject', { reason: custom.trim() }); setCustom(''); }} />
       </Sheet>
     </Screen>
+  );
+}
+
+/** Oxirgi 7 kun: sof daromad grafigi, bronlar va soatlar bo'yicha bandlik */
+function WeekPulse() {
+  const { venue } = useSession();
+  const [now] = useState(() => Date.now());
+  const from = new Date(now - 7 * 864e5);
+  from.setHours(0, 0, 0, 0);
+  const bq = useLoad<Booking[]>(venue ? `/booking/partner/bookings?venueId=${venue.id}&from=${from.toISOString()}&to=${new Date(now).toISOString()}` : null, 60000);
+  const fq = useLoad<{ earnings: { net: number; at: string }[] }>(venue ? `/payment/partner/finance?venueId=${venue.id}&from=${from.toISOString()}` : null, 60000);
+  const r = useMemo(() => {
+    if (!bq.data || !fq.data) return null;
+    const days = Array.from({ length: 7 }, (_, i) => new Date(from.getTime() + (i + 1) * 864e5));
+    const key = (d: Date | string) => new Date(d).toDateString();
+    const live = bq.data.filter((b) => !['cancelled', 'rejected', 'expired', 'hold'].includes(b.status));
+    const rev = days.map((d) => fq.data!.earnings.filter((e) => key(e.at) === key(d)).reduce((x, e) => x + e.net, 0));
+    const hours = Array.from({ length: 15 }, (_, i) => live.filter((b) => new Date(b.start).getHours() === i + 8).length);
+    const members = live.filter((b) => (b as Booking & { member?: boolean }).member).length;
+    return {
+      rev, hours, total: rev.reduce((a, b) => a + b, 0), count: live.length,
+      members: live.length ? Math.round((members / live.length) * 100) : 0,
+      labels: days.map((d) => ['Ya', 'Du', 'Se', 'Ch', 'Pa', 'Ju', 'Sh'][d.getDay()]),
+      peak: hours.indexOf(Math.max(...hours)),
+    };
+  }, [bq.data, fq.data]);
+  if (!venue) return null;
+  return (
+    <>
+      <Section title="So'nggi 7 kun" />
+      {!r ? <Shimmer height={220} /> : (
+        <Glass>
+          <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+            <View>
+              <T v="caption">Sof daromad</T>
+              <CountUp value={r.total} format={som} style={{ fontFamily: f.b, fontSize: 24, color: c.text, letterSpacing: -0.5 }} />
+            </View>
+            <View style={{ alignItems: 'flex-end' }}>
+              <T v="caption">{r.count} bron · obunachilar {r.members}%</T>
+            </View>
+          </Row>
+          <AreaChart values={r.rev} labels={r.labels} />
+          <View style={{ height: 1, backgroundColor: c.line, marginVertical: 14 }} />
+          <Row style={{ justifyContent: 'space-between' }}>
+            <T v="strong" style={{ fontSize: 14 }}>Soatlar bo'yicha bandlik</T>
+            {r.hours[r.peak] > 0 && <Badge label={`Cho'qqi ${r.peak + 8}:00`} color={c.orchid} icon="flash-outline" />}
+          </Row>
+          <Columns values={r.hours} labels={r.hours.map((_, i) => `${i + 8}`)} highlight={r.hours[r.peak] > 0 ? r.peak : -1} every={2} />
+        </Glass>
+      )}
+    </>
   );
 }

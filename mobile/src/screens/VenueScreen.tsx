@@ -1,19 +1,17 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { Progress, SectionTitle } from '../components/more';
 import { AvailBadge, Badge, Button, Card, Divider, Header, IconName, Row, Screen, Stars, T } from '../components/ui';
 import { DiscountTag, Gallery, KindChip } from '../components/VenueMedia';
 import { Review } from '../data/types';
 import { distanceKm, seedReviews, venueById } from '../data/venues';
-import { isActive } from '../logic/abonement';
-import { ago, cancelTable, creditsPerUnit, isDaily, roomTypeLabel, som, venueAvailability, venueHours, venueVisitsInPeriod } from '../logic/rules';
+import { ago, cancelTable, isDaily, roomTypeLabel, som, venueAvailability, venueHours } from '../logic/rules';
 
-const off = (n: number, d: number) => Math.max(1, Math.floor((n * (100 - d)) / 100));
 const offSom = (n: number, d: number) => Math.round((n * (100 - d)) / 100 / 1000) * 1000;
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
-import { colors, space } from '../theme';
+import { colors, font, space } from '../theme';
 import { openTaxi } from '../logic/navigate';
 
 const sourceLabel = { manual: 'Bandlik: hamkor qo\'lda yangilaydi', excel: 'Bandlik: Excel import', calendar: 'Bandlik: kalendar bilan sinxron' };
@@ -28,11 +26,10 @@ const typeIcon: Record<string, IconName> = {
 
 export function VenueScreen({ venueId }: { venueId: string }) {
   const v = venueById(venueId);
-  const { occ, bookings, waitlist, toggleWaitlist, favorites, toggleFavorite, abonement, myReviews } = useApp();
+  const { occ, waitlist, toggleWaitlist, favorites, toggleFavorite, myReviews, member } = useApp();
   const nav = useNav();
   const avail = venueAvailability(v, occ);
   const fav = favorites.includes(v.id);
-  const visits = abonement && isActive(abonement) ? venueVisitsInPeriod(bookings, v.id, abonement.periodStart, abonement.periodEnd) : null;
   const reviews: Review[] = [...myReviews.filter((r) => r.venueId === v.id), ...seedReviews(v.id)];
   const { open, close } = venueHours(v);
 
@@ -87,21 +84,17 @@ export function VenueScreen({ venueId }: { venueId: string }) {
         {v.description}
       </T>
 
-      {visits !== null && (
-        <Card style={{ marginTop: space(2) }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <T v="smallStrong">Abonement bo'yicha tashriflar</T>
-            <T v="smallStrong" style={{ color: visits >= v.monthlyLimit ? colors.danger : colors.primary }}>
-              {visits} / {v.monthlyLimit}
-            </T>
-          </Row>
-          <View style={{ marginTop: 8 }}>
-            <Progress value={visits / v.monthlyLimit} color={visits >= v.monthlyLimit ? colors.danger : colors.primary} />
+      {(v.discount ?? 0) > 0 && (
+        <Pressable onPress={() => (member ? undefined : nav.push({ name: 'buy' }))} accessibilityRole="button" style={s.memberCard}>
+          <View style={s.memberPct}>
+            <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 18 }}>−{v.discount}%</T>
           </View>
-          <T v="caption" style={{ marginTop: 6 }}>
-            Har 30 kunda yangilanadi. Limit tugasa — tarmoqdagi boshqa joylar ochiq.
-          </T>
-        </Card>
+          <View style={{ flex: 1 }}>
+            <T v="bodyStrong">{member ? 'Obunachi narxi qo\'llanadi' : 'Joyla obunachilariga chegirma'}</T>
+            <T v="caption">{member ? 'Barcha xonalarga chegirma avtomatik hisoblanadi' : 'Obuna bo\'ling va bu yerda doim arzon kiring'}</T>
+          </View>
+          {!member && <Ionicons name="chevron-forward" size={18} color={colors.primary} />}
+        </Pressable>
       )}
 
       <Card style={{ marginTop: space(2), gap: 10 }}>
@@ -121,8 +114,6 @@ export function VenueScreen({ venueId }: { venueId: string }) {
       <View style={{ gap: space(1.5) }}>
         {v.rooms.map((r) => {
           const d = v.discount ?? 0;
-          const lo = off(creditsPerUnit(r, false), d);
-          const peak = off(creditsPerUnit(r, true), d);
           const unit = isDaily(r.type) ? 'kun' : 'soat';
           return (
             <Card key={r.id}>
@@ -143,13 +134,14 @@ export function VenueScreen({ venueId }: { venueId: string }) {
               <Divider />
               <Row style={{ justifyContent: 'space-between' }}>
                 <View>
-                  <T v="bodyStrong" style={{ color: colors.primary }}>
-                    {lo === peak ? `${lo} kirish` : `${lo}–${peak} kirish`} / {unit}
+                  <T v="bodyStrong" style={{ color: member && d ? colors.primary : colors.text }}>
+                    {som(member ? offSom(r.price, d) : r.price)} / {unit}
                   </T>
-                  <T v="caption">
-                    yoki {d > 0 && <T v="caption" style={{ textDecorationLine: 'line-through' }}>{som(r.price)} </T>}
-                    {som(offSom(r.price, d))} / {unit}
-                  </T>
+                  {d > 0 && (
+                    <T v="caption">
+                      {member ? <T v="caption" style={{ textDecorationLine: 'line-through' }}>{som(r.price)}</T> : `Obuna bilan ${som(offSom(r.price, d))}`}
+                    </T>
+                  )}
                 </View>
                 <Button title="Bron" style={{ height: 42, paddingHorizontal: 22 }} onPress={() => nav.push({ name: 'booking', roomId: r.id })} />
               </Row>
@@ -174,9 +166,6 @@ export function VenueScreen({ venueId }: { venueId: string }) {
           <Row key={c.label} style={{ justifyContent: 'space-between', paddingVertical: 6, borderTopWidth: i ? 1 : 0, borderTopColor: colors.border }}>
             <T v="small" style={{ flex: 1 }}>
               {c.label} oldin
-            </T>
-            <T v="smallStrong" style={{ width: 90, textAlign: 'right' }}>
-              kirish {c.creditPct}%
             </T>
             <T v="smallStrong" style={{ width: 80, textAlign: 'right' }}>
               pul {c.moneyPct}%
@@ -283,3 +272,8 @@ function Info({ icon, text }: { icon: IconName; text: string }) {
     </Row>
   );
 }
+
+const s = StyleSheet.create({
+  memberCard: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: space(2), padding: space(2), borderRadius: 14, backgroundColor: colors.primarySoft, borderWidth: 1, borderColor: colors.primary + '33' },
+  memberPct: { minWidth: 62, height: 44, paddingHorizontal: 8, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+});

@@ -9,8 +9,11 @@ import { Cover, IconName } from './ui';
 
 export const kindInfo: Record<VenueKind, { label: string; icon: IconName }> = {
   coworking: { label: 'Coworking', icon: 'business-outline' },
+  office: { label: 'Ofis', icon: 'briefcase-outline' },
   library: { label: 'Kutubxona', icon: 'library-outline' },
   cafe: { label: 'Kafe', icon: 'cafe-outline' },
+  choyxona: { label: 'Choyxona', icon: 'restaurant-outline' },
+  sport: { label: 'Sport', icon: 'barbell-outline' },
 };
 
 export const photoUri = (p: string) => (p.startsWith('http') ? p : API + p);
@@ -57,7 +60,7 @@ export function KindChip({ kind, dark }: { kind?: VenueKind; dark?: boolean }) {
 /** Kartadagi muqova: admin yuklagan birinchi rasm, bo'lmasa brend rangli muqova */
 export function VenueCover({ venue, height }: { venue: Venue; height: number }) {
   const p = venue.photos?.[0];
-  if (!p) return <Cover color={venue.color} label={venue.partner} height={height} icon={venue.kind === 'library' ? 'library' : venue.kind === 'cafe' ? 'cafe' : 'business'} />;
+  if (!p) return <Cover color={venue.color} label={venue.partner} height={height} icon={({ library: 'library', cafe: 'cafe', choyxona: 'restaurant', sport: 'barbell', office: 'briefcase' } as const)[venue.kind as 'library'] ?? 'business'} />;
   return (
     <View style={{ height, borderRadius: radius.card, overflow: 'hidden', backgroundColor: venue.color }}>
       <FadeImage uri={photoUri(p)} style={st.fill} />

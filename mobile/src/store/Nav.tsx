@@ -15,8 +15,6 @@ export type Route =
   | { name: 'review'; bookingId: string }
   | { name: 'buy'; tier?: string }
   | { name: 'freeze' }
-  | { name: 'guest' }
-  | { name: 'credits' }
   | { name: 'notifications' }
   | { name: 'chat' }
   | { name: 'help' }

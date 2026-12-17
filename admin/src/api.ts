@@ -3,6 +3,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 export const API = (import.meta.env.VITE_API as string | undefined) ?? 'http://localhost:8090/api';
 const KEY = 'joyla.admin.token';
 
+// Mijoz/hamkor ilovasidan admin raqami bilan kirilganda token #t= orqali uzatiladi
+if (typeof window !== 'undefined' && window.location.hash.startsWith('#t=')) {
+  localStorage.setItem('joyla.admin.token', decodeURIComponent(window.location.hash.slice(3)));
+  history.replaceState(null, '', window.location.pathname + window.location.search);
+}
 export const session = {
   get token() {
     return localStorage.getItem(KEY);

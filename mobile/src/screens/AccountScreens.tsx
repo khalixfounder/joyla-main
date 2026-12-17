@@ -13,7 +13,7 @@ import { AddCardSheet } from '../components/AddCardSheet';
 import { Badge, Button, Card, Chip, Empty, Header, IconName, Row, Screen, T } from '../components/ui';
 import { ChatMsg, Lang, Notice } from '../data/types';
 import { venues } from '../data/venues';
-import { isActive, tierById } from '../logic/abonement';
+import { isActive, priceFor } from '../logic/abonement';
 import { DAY, HOUR, nowMs } from '../logic/clock';
 import { ago, dateLabel, hhmm, som } from '../logic/rules';
 import { useApp } from '../store/AppStore';
@@ -57,8 +57,8 @@ export function ProfileScreen() {
         <Row>
           <Ionicons name="card" size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
-            <T v="bodyStrong">{abonement && isActive(abonement) ? `Joyla ${tierById(abonement.tier).name}` : 'Abonement yo\'q'}</T>
-            <T v="caption">{abonement && isActive(abonement) ? `${balance} kirish · ${dateLabel(new Date(abonement.end))} gacha` : 'Oyiga 225 000 so\'mdan'}</T>
+            <T v="bodyStrong">{abonement && isActive(abonement) ? 'Joyla obuna' : 'Obuna yo\'q'}</T>
+            <T v="caption">{abonement && isActive(abonement) ? `Chegirmalar faol · ${dateLabel(new Date(abonement.end))} gacha` : `50% gacha chegirma · oyiga ${som(priceFor(12).monthly)} dan`}</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.busy} />
         </Row>
@@ -78,7 +78,6 @@ export function ProfileScreen() {
       <Card style={{ marginTop: space(2), padding: 0, paddingVertical: 4 }}>
         <ListItem icon="notifications-outline" label="Bildirishnomalar" badge={unread} onPress={() => nav.push({ name: 'notifications' })} />
         <ListItem icon="heart-outline" label="Sevimlilar va kutish ro'yxati" onPress={() => nav.push({ name: 'saved' })} />
-        <ListItem icon="wallet-outline" label="Kirishlar tarixi" onPress={() => nav.push({ name: 'credits' })} />
         <ListItem icon="receipt-outline" label="To'lovlar va kartalar" onPress={() => nav.push({ name: 'payments' })} />
       </Card>
 
@@ -213,7 +212,7 @@ export function NotificationsScreen() {
   return (
     <Screen header={<Header title="Bildirishnomalar" />}>
       {notices.length === 0 ? (
-        <Empty icon="notifications-outline" title="Hozircha xabar yo'q" text="Bron, to'lov va abonement haqidagi xabarlar shu yerda va Telegram'da." />
+        <Empty icon="notifications-outline" title="Hozircha xabar yo'q" text="Bron, to'lov va obuna haqidagi xabarlar shu yerda va Telegram'da." />
       ) : (
         <View style={{ gap: 10 }}>
           {notices.map((n) => (
@@ -258,7 +257,7 @@ const quickReplies: [string, IconName][] = [
 const skills: [string, string, IconName, string][] = [
   ['Bronlar', 'vaqt, bekor qilish', 'calendar', 'Bronlarim qachon?'],
   ['Yo\'l', 'navigator, taksi', 'navigate', 'Joyga qanday boraman?'],
-  ['Kirishlar', 'balans, abonement', 'ticket', 'Kirishlarim qancha qoldi?'],
+  ['Chegirmalar', 'obuna, narxlar', 'pricetags', 'Obuna bilan qancha tejayman?'],
   ['Joy topish', 'eng yaqinlari', 'location', "Yaqin bo'sh joy top"],
 ];
 
@@ -343,7 +342,7 @@ export function ChatScreen() {
                     <View style={s.heroIcon}><Ionicons name="sparkles" size={20} color="#fff" /></View>
                     <View style={{ flex: 1 }}>
                       <T style={{ fontFamily: font.bold, fontSize: 17, color: '#fff' }}>Salom! Men Joyla AI</T>
-                      <T style={{ fontFamily: font.regular, fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Bronlaringiz va kirishlaringizni bilaman — darhol javob beraman. Murakkab masalada operator ulanadi.</T>
+                      <T style={{ fontFamily: font.regular, fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Bronlaringiz va obunangizni bilaman — darhol javob beraman. Murakkab masalada operator ulanadi.</T>
                     </View>
                   </Row>
                   <View style={s.skillGrid}>
@@ -432,14 +431,14 @@ export function ChatScreen() {
 
 // ================================================================ FAQ (TZ 14.5)
 const faq: [string, string][] = [
-  ['Abonement qanday ishlaydi?', 'Tarif (Start, Pro, Business) va muddat (1–12 oy) tanlaysiz. Har 30 kunda kirishlar qo\'shiladi, ular bilan istalgan hamkor joyini bron qilasiz.'],
+  ['Joyla obunasi qanday ishlaydi?', '1, 3, 6 yoki 12 oyga bir marta to\'laysiz. Obuna faol bo\'lgan davrda har bir hamkor joyda 10% dan 50% gacha chegirma avtomatik qo\'llanadi.'],
+  ['Obunasiz bron qilsa bo\'ladimi?', 'Ha. Har joyning o\'z kirish narxi bor — karta orqali to\'liq narxda to\'laysiz. Obuna faqat chegirma beradi.'],
+  ['Obuna avtomatik yangilanadimi?', 'Yo\'q. Kartadan hech narsa avtomatik yechilmaydi. Muddat tugashidan 3 kun oldin eslatamiz.'],
   ['Bronni qanday bekor qilaman?', '"Bronlar" → bronni oching → "Bronni bekor qilish". 24 soatdan oldin — to\'liq qaytadi, 2 soatdan kam qolganda — qaytmaydi.'],
-  ['Kirish qachon yonadi?', 'Har davr kirishlari davr tugagach yana 30 kun amal qiladi. Muzlatish paytida muddat ham uzayadi.'],
-  ['Muzlatish qanday ishlaydi?', '3 oylikdan boshlab muzlatish kunlari bor. Kamida 7 kunga. Shu kunlar abonement va kirishlar muddatiga qo\'shiladi.'],
-  ['Joyga qanday kiraman?', 'Bron sahifasidagi QR kodni qabulxonada ko\'rsating. QR har 30 soniyada yangilanadi — skrinshot ishlamaydi.'],
+  ['Muzlatish qanday ishlaydi?', '3 oylikdan boshlab muzlatish kunlari bor. Kamida 7 kunga. Shu kunlar obuna muddatiga qo\'shiladi.'],
+  ['Joyga qanday kiraman?', 'Bron sahifasida "Keldim" → yuz tasdig\'i → QR kod. QR har 30 soniyada yangilanadi — skrinshot ishlamaydi.'],
   ['To\'lov o\'tmadi, nima qilay?', 'Joy 15 daqiqa saqlanadi. Boshqa karta yoki Click/Payme bilan urinib ko\'ring.'],
   ['Kelsam, joy bo\'lmasa-chi?', 'Chatda "Joyga keldim, joy yo\'q" deb yozing. 1 soat ichida yaqin muqobil joy beramiz yoki to\'liq qaytaramiz.'],
-  ['Nega bir joyga tashrif limiti bor?', 'Har hamkorda abonement uchun joylar soni cheklangan. Limit har 30 kunda yangilanadi, tarmoqdagi boshqa joylar ochiq.'],
 ];
 
 export function HelpScreen() {

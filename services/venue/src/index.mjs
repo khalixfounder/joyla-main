@@ -12,7 +12,7 @@ const PHOTO_DIR = path.join(process.env.DATA_DIR || path.join(dir, 'data'), 'pho
 fs.mkdirSync(PHOTO_DIR, { recursive: true });
 
 const ROOM_TYPES = ['hotdesk', 'meeting', 'office', 'hall', 'daypass'];
-const KINDS = ['coworking', 'library', 'cafe'];
+const KINDS = ['coworking', 'office', 'library', 'cafe', 'choyxona', 'sport'];
 const MAX_DISCOUNT = 50;
 
 // Bazani yangi maydonlarga moslash: joy turi, admin chegirmasi, rasmlar, o'rinlar soni.
@@ -23,6 +23,8 @@ const MAX_DISCOUNT = 50;
   for (const v of db.data.venues) {
     v.kind ??= 'coworking';
     v.discount ??= 0;
+    // Obuna modeliga o'tishda boshlang'ich chegirmalar (keyin super admin o'zgartiradi)
+    if (!v.discountSet) { v.discount = v.discount || ({ coworking: 20, office: 15, library: 50, cafe: 10, choyxona: 10, sport: 20 }[v.kind] ?? 10); v.discountSet = true; }
     v.photos ??= [];
     v.autoConfirm = true;
     for (const r of v.rooms) if (r.type === 'hotdesk') r.seats ??= 20;
@@ -166,7 +168,7 @@ serve({
         id, partner: ref?.partner || String(b.partner || name).slice(0, 80), partnerId: u.partnerId, name: name.slice(0, 80), district: String(b.district || '').slice(0, 60), address: address.slice(0, 160),
         landmark: String(b.landmark || '').slice(0, 120), metro: String(b.metro || '').slice(0, 60), lat: Number.isFinite(b.lat) ? b.lat : 41.3111, lng: Number.isFinite(b.lng) ? b.lng : 69.2797,
         hours: '09:00–21:00', open24: false, bookFrom: 9, bookTo: 21, closedDays: [], phone: String(b.phone || '').slice(0, 30), rating: 0, reviews: 0, verified: false, source: 'manual', autoConfirm: true, monthlyLimit: 10,
-        kind: KINDS.includes(b.kind) ? b.kind : (ref?.kind || 'coworking'), discount: 0, photos: [], features: Array.isArray(b.features) ? b.features.slice(0, 20) : [], description: String(b.description || '').slice(0, 1500),
+        kind: KINDS.includes(b.kind) ? b.kind : (ref?.kind || 'coworking'), discount: 10, discountSet: true, photos: [], features: Array.isArray(b.features) ? b.features.slice(0, 20) : [], description: String(b.description || '').slice(0, 1500),
         color: ref?.color || '#7C2086', rooms: makeRooms(id, b.rooms), status: 'pending', commission: ref?.commission || { credit: 0.2, card: 0.15 }, createdBy: u.sub, createdAt: nowIso(),
       };
       applySchedule(v, b);
@@ -322,7 +324,7 @@ serve({
       const v = {
         id, partner: b.partner || 'Yangi hamkor', partnerId: b.partnerId || uid('p_'), name: b.name, district: b.district || '', address: b.address, landmark: b.landmark || '', lat: b.lat || 41.31, lng: b.lng || 69.28,
         hours: b.hours || '09:00–18:00', open24: !!b.open24, phone: b.phone || '', rating: 0, reviews: 0, verified: false, source: 'manual', autoConfirm: true, monthlyLimit: 10,
-        kind: KINDS.includes(b.kind) ? b.kind : 'coworking', discount: 0, photos: [],
+        kind: KINDS.includes(b.kind) ? b.kind : 'coworking', discount: 10, discountSet: true, photos: [],
         features: b.features || [], description: b.description || '', color: b.color || '#7C2086', rooms, status: 'pending', commission: { credit: 0.2, card: 0.15 }, createdAt: nowIso(),
       };
       db.data.venues.push(v);

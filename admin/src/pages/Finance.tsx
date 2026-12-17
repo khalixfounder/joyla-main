@@ -5,7 +5,7 @@ import { Badge, Button, Segmented, Donut, ErrorNote, Glass, KpiStrip, Modal, Pag
 import type { FinanceData } from './Dashboard';
 
 interface Tx { id: string; kind: string; amount: number; provider: string; providerName: string; status: string; createdAt: string; paidAt?: string; userId: string; providerFee?: number; meta?: Record<string, unknown> }
-const kindLabel: Record<string, string> = { abonement: 'Abonement', booking: 'Bron (karta)', refund: 'Qaytarish', renewal: 'Avto-yangilanish', upgrade: 'Tarif oshirish' };
+const kindLabel: Record<string, string> = { abonement: 'Obuna', booking: 'Bron (karta)', refund: 'Qaytarish', renewal: 'Avto-yangilanish', upgrade: 'Tarif oshirish' };
 
 export function Finance() {
   const fin = useApi<FinanceData>('/payment/admin/finance', 15000);
@@ -41,7 +41,7 @@ export function Finance() {
           { label: 'Sof tushum', value: compact(f.revenue), foot: 'qaytarishlar ayirilgan' },
           { label: 'Joyla komissiyasi', value: compact(f.commission), foot: 'hamkor bronlaridan' },
           { label: 'Hamkorlarga qarz', value: compact(f.partnerUnpaid), foot: `${compact(f.paidOut)} o'tkazilgan` },
-          { label: 'Ishlatilmagan kirishlar', value: f.creditsOutstanding, foot: `≈ ${compact(f.creditsOutstanding * 50000)} majburiyat` },
+          { label: 'Obunalardan', value: compact(f.subscriptionRevenue), foot: `${f.activeAbonements} faol obunachi` },
           { label: "To'lov tizimlari komissiyasi", value: compact(f.providerFees), foot: `${f.refundedCount} ta qaytarish` },
         ]} />
       ) : <Skeleton h={104} />}
@@ -57,12 +57,12 @@ export function Finance() {
           ) : <Skeleton h={170} />}
                   </Glass>
         <Glass>
-          <h3 style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 16 }}>Abonementlar tarif bo'yicha</h3>
+          <h3 style={{ fontSize: 14.5, fontWeight: 600, marginBottom: 16 }}>Obunalar muddat bo'yicha</h3>
           {f ? (
-            Object.keys(f.byTier).length ? (
-              <Donut data={Object.entries(f.byTier).map(([k, v]) => ({ label: k[0].toUpperCase() + k.slice(1), value: v }))}
-                center={<div><div className="dim" style={{ fontSize: 11 }}>Sotilgan</div><b style={{ fontSize: 22 }}>{Object.values(f.byTier).reduce((a, b) => a + b, 0)}</b></div>} />
-            ) : <Empty text="Hali abonement sotilmagan" />
+            Object.keys(f.byMonths ?? {}).length ? (
+              <Donut data={Object.entries(f.byMonths).map(([k, v]) => ({ label: `${k} oy`, value: v }))}
+                center={<div><div className="dim" style={{ fontSize: 11 }}>Sotilgan</div><b style={{ fontSize: 22 }}>{Object.values(f.byMonths).reduce((a, b) => a + b, 0)}</b></div>} />
+            ) : <Empty text="Hali obuna sotilmagan" />
           ) : <Skeleton h={170} />}
         </Glass>
       </div>
@@ -70,7 +70,7 @@ export function Finance() {
       <Glass pad={0}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid var(--line)' }}>
           <h3 style={{ fontSize: 14.5, fontWeight: 600 }}>Tranzaksiyalar</h3>
-          <Segmented value={kind} onChange={setKind} items={[['', 'Hammasi'], ['abonement', 'Abonement'], ['booking', 'Bron'], ['refund', 'Qaytarish']]} />
+          <Segmented value={kind} onChange={setKind} items={[['', 'Hammasi'], ['abonement', 'Obuna'], ['booking', 'Bron'], ['refund', 'Qaytarish']]} />
         </div>
         <table className="t">
           <thead><tr><th>ID</th><th>Turi</th><th>Provayder</th><th>Summa</th><th>Holat</th><th>Vaqt</th><th /></tr></thead>
@@ -98,7 +98,7 @@ export function Finance() {
         {refundTx && (
           <>
             <p className="muted" style={{ fontSize: 14.5, lineHeight: 1.6 }}>
-              <b style={{ color: 'var(--text)' }}>{som(refundTx.amount)}</b> {refundTx.providerName} orqali mijoz kartasiga qaytariladi. {refundTx.kind === 'abonement' && 'Abonement bekor bo\'ladi va qolgan kirishlar o\'chiriladi.'}
+              <b style={{ color: 'var(--text)' }}>{som(refundTx.amount)}</b> {refundTx.providerName} orqali mijoz kartasiga qaytariladi. {refundTx.kind === 'abonement' && 'Obuna bekor bo\'ladi va chegirmalar o\'chadi.'}
             </p>
             <div style={{ display: 'flex', gap: 10, justifyContent: 'flex-end', marginTop: 24 }}>
               <Button kind="ghost" onClick={() => setRefundTx(null)}>Bekor</Button>

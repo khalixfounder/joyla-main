@@ -101,12 +101,35 @@ D().stories ||= [];
     ['u_demo_malika', 'IELTS speaking club — payshanba, 19:00. Joy bor! 🗣️', '#0E7C66'],
   ];
   D().stories = D().stories.filter((x) => !x.demo || +new Date(x.expiresAt) > now);
-  for (const [userId, text, bg] of demo) {
+  for (const [userId, text, bg] of process.env.DEMO_MODE === '1' ? demo : []) {
     if (!D().profiles[userId] || D().stories.some((x) => x.demo && x.userId === userId)) continue;
     const at = new Date(now - Math.floor(Math.random() * 5 + 1) * 3600e3);
     D().stories.push({ id: uid('st_'), userId, text, bg, at: at.toISOString(), expiresAt: new Date(+at + 864e5).toISOString(), views: {}, likes: [], demo: true });
   }
   for (const c of D().chats) if (c.call) c.call = undefined;
+  // Ishlab chiqarishda (DEMO_MODE yoqilmagan) namuna profillar va ularning yozuvlari o'chiriladi
+  if (process.env.DEMO_MODE !== '1') {
+    const fake = new Set(Object.values(D().profiles).filter((x) => x.demo).map((x) => x.userId));
+    if (fake.size) {
+      for (const id of fake) delete D().profiles[id];
+      D().messages = D().messages.filter((m) => !fake.has(m.userId));
+      D().posts = D().posts.filter((x) => !fake.has(x.userId));
+      D().stories = D().stories.filter((x) => !fake.has(x.userId));
+      for (const x of Object.values(D().profiles)) {
+        if (Array.isArray(x.followers)) x.followers = x.followers.filter((f) => !fake.has(f));
+        if (Array.isArray(x.following)) x.following = x.following.filter((f) => !fake.has(f));
+      }
+      for (const c of D().chats) {
+        if (Array.isArray(c.members)) c.members = c.members.filter((m) => !fake.has(m));
+        const last = D().messages.filter((m) => m.chatId === c.id).at(-1);
+        c.lastAt = last?.at; c.lastText = last?.text;
+      }
+      for (const x of D().posts) {
+        if (Array.isArray(x.likes)) x.likes = x.likes.filter((f) => !fake.has(f));
+        if (Array.isArray(x.comments)) x.comments = x.comments.filter((cm) => !fake.has(cm.userId));
+      }
+    }
+  }
   db.save();
 }
 

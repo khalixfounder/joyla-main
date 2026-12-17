@@ -6,8 +6,8 @@ import { Glass, KpiStrip, Page, PageHeader, PanelHead, Skeleton } from '../ui';
 
 export interface FinanceData {
   revenue: number; providerFees: number; partnerGross: number; commission: number; partnerUnpaid: number; paidOut: number;
-  activeAbonements: number; creditsOutstanding: number; refundedCount: number;
-  days: { day: string; amount: number; count: number }[]; byProvider: Record<string, number>; byTier: Record<string, number>;
+  activeAbonements: number; refundedCount: number; subscriptionRevenue: number; bookingRevenue: number;
+  days: { day: string; amount: number; count: number }[]; byProvider: Record<string, number>; byTier: Record<string, number>; byMonths: Record<string, number>;
 }
 interface BookingStats { total: number; active: number; completed: number; noShow: number; cancelled: number; rejected: number; pending: number; days: { day: string; count: number }[]; perVenue: Record<string, number> }
 interface Venue { id: string; name: string; status: string }
@@ -37,7 +37,7 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
           items={[
             { icon: Wallet, label: 'Tushum, 14 kun', value: compact(revenue14), foot: `jami ${compact(f.revenue)}`, spark: f.days.map((d) => d.amount), onClick: () => go('finance') },
             { icon: UserRound, label: 'Mijozlar', value: us.data.clients, delta: { text: `+${us.data.newWeek} shu hafta`, good: us.data.newWeek > 0 }, onClick: () => go('clients') },
-            { icon: Gem, label: 'Faol abonementlar', value: f.activeAbonements, foot: `${f.creditsOutstanding} kirish ishlatilmagan`, onClick: () => go('clients') },
+            { icon: Gem, label: 'Faol obunachilar', value: f.activeAbonements, foot: `obunadan ${compact(f.subscriptionRevenue)}`, onClick: () => go('clients') },
             { icon: CalendarCheck2, label: 'Bronlar', value: bs.data.total, foot: `${bs.data.active} faol · ${bs.data.noShow} kelmagan`, spark: bs.data.days.map((d) => d.count), onClick: () => go('bookings') },
             { icon: CreditCard, label: 'Hamkorlarga qarz', value: compact(f.partnerUnpaid), foot: `${compact(f.paidOut)} o'tkazilgan`, onClick: () => go('payouts') },
           ]}
@@ -58,7 +58,7 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
                 <tr><td className="muted">To'lov tizimlari komissiyasi</td><td className="r num muted">−{som(f.providerFees)}</td></tr>
                 <tr><td className="muted">Hamkorlar ulushi</td><td className="r num muted">−{som(f.partnerGross - f.commission)}</td></tr>
                 <tr style={{ background: 'var(--subtle)' }}><td style={{ fontWeight: 600 }}>Joyla daromadi</td><td className="r num" style={{ fontWeight: 600 }}>{som(f.commission)}</td></tr>
-                <tr><td className="muted">Ishlatilmagan kirishlar</td><td className="r num muted">{f.creditsOutstanding} kirish</td></tr>
+                <tr><td className="muted">Obunalardan tushum</td><td className="r num muted">{som(f.subscriptionRevenue)}</td></tr>
                 <tr><td className="muted">Qaytarilgan to'lovlar</td><td className="r num muted">{f.refundedCount} ta</td></tr>
               </tbody>
             </table>
@@ -68,8 +68,8 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
 
       <div className="g-3">
         <Glass pad={0}>
-          <PanelHead title="Sotilgan tariflar" sub="Abonementlar soni" right={<button className="icon-btn" title="Analitika" onClick={() => go('analytics')}><ArrowRight size={15} /></button>} />
-          <div style={{ padding: 20 }}>{f ? <DonutChart data={foldSlices(Object.entries(f.byTier).map(([k, v]) => ({ label: k.charAt(0).toUpperCase() + k.slice(1), value: v })))} centerLabel="abonement" /> : <Skeleton h={168} />}</div>
+          <PanelHead title="Obuna muddatlari" sub="Sotilgan obunalar" right={<button className="icon-btn" title="Analitika" onClick={() => go('analytics')}><ArrowRight size={15} /></button>} />
+          <div style={{ padding: 20 }}>{f ? <DonutChart data={foldSlices(Object.entries(f.byMonths ?? {}).map(([k, v]) => ({ label: `${k} oy`, value: v })))} centerLabel="obuna" /> : <Skeleton h={168} />}</div>
         </Glass>
         <Glass pad={0}>
           <PanelHead title="To'lov tizimlari" sub="Tushum ulushi" />

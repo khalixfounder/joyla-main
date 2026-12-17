@@ -103,7 +103,7 @@ function OverviewTab() {
           <div style={{ padding: 16 }}><LineChart data={d.days.map((x) => ({ label: label(x.day), value: x.messages }))} unit="xabar" /></div>
         </Glass>
         <Glass pad={0}>
-          <PanelHead title="Reyting" sub={`Jami ${d.stars.toLocaleString('ru-RU')} ⭐ (demo profillarsiz)`} right={<Trophy size={16} className="dim" />} />
+          <PanelHead title="Reyting" sub={`Jami ${d.stars.toLocaleString('ru-RU')} ⭐ (namuna profillarsiz)`} right={<Trophy size={16} className="dim" />} />
           <table className="t">
             <tbody>
               {d.top.map((u, i) => (
@@ -243,7 +243,7 @@ function UsersTab() {
       <PanelHead title="Profillar" sub="Yulduz bo'yicha tartiblangan"
         right={
           <span style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-            <label className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={hideDemo} onChange={(e) => setHideDemo(e.target.checked)} /> Demo profillarsiz</label>
+            <label className="muted" style={{ display: 'flex', gap: 6, alignItems: 'center', fontSize: 13 }}><input type="checkbox" checked={hideDemo} onChange={(e) => setHideDemo(e.target.checked)} /> Namuna profillarsiz</label>
             <input className="input" placeholder="Ism yoki @username" value={q} onChange={(e) => setQ(e.target.value)} style={{ width: 220, height: 34 }} aria-label="Profil qidirish" />
           </span>
         } />
@@ -252,7 +252,7 @@ function UsersTab() {
         <tbody>
           {rows.map((x) => (
             <tr key={x.userId} style={x.blocked ? { opacity: 0.6 } : undefined}>
-              <td><Who u={x} /> {x.demo && <Badge>demo</Badge>}</td>
+              <td><Who u={x} /> {x.demo && <Badge>namuna</Badge>}</td>
               <td><Badge tone={levelTone[x.level.index] ?? 'dim'}>{x.level.name}</Badge></td>
               <td className="r num" style={{ fontWeight: 600 }}>{x.stars.toLocaleString('ru-RU')}</td>
               <td className="r num">{x.followers}</td>

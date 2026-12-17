@@ -6,12 +6,12 @@ import { distanceKm } from '../data/venues';
 import { som, venueAvailability, venueFrom } from '../logic/rules';
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
-import { colors, space } from '../theme';
+import { colors, font, space } from '../theme';
 import { AvailBadge, Card, Row, T } from './ui';
 import { DiscountTag, KindChip, VenueCover } from './VenueMedia';
 
 export function VenueCard({ venue, compact }: { venue: Venue; compact?: boolean }) {
-  const { occ, favorites, toggleFavorite } = useApp();
+  const { occ, favorites, toggleFavorite, member } = useApp();
   const nav = useNav();
   const avail = venueAvailability(venue, occ);
   const km = distanceKm(venue.lat, venue.lng);
@@ -57,15 +57,17 @@ export function VenueCard({ venue, compact }: { venue: Venue; compact?: boolean 
         </Row>
         <Row style={{ marginTop: 10, justifyContent: 'space-between' }}>
           <Row gap={6} style={{ flex: 1 }}>
-            <T v="smallStrong" style={{ color: colors.primary }}>
-              {from.credits} kirishdan
+            <T v="smallStrong" numberOfLines={1} style={{ color: colors.text }}>
+              {som(member ? from.price : from.fullPrice)}/{from.unit}
             </T>
             {from.discount > 0 && (
-              <T v="caption" style={{ textDecorationLine: 'line-through' }}>
-                {from.fullCredits}
-              </T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 7, height: 22, borderRadius: 999, backgroundColor: colors.primarySoft }}>
+                <Ionicons name="diamond" size={11} color={colors.primary} />
+                <T style={{ fontSize: 11.5, fontFamily: font.bold, color: colors.primary }} numberOfLines={1}>
+                  {member ? `−${from.discount}%` : `${som(from.price)} obuna bilan`}
+                </T>
+              </View>
             )}
-            <T v="small" numberOfLines={1}>· {som(from.price)}/{from.unit}</T>
           </Row>
           {!compact && (
             <Row gap={3}>

@@ -9,8 +9,8 @@ import { Badge, Card, IconName, Row, Screen, T } from '../components/ui';
 import { Booking, Need, RoomType, Venue, VenueKind } from '../data/types';
 import { distanceKm, roomById, venueById, venues } from '../data/venues';
 import { nowMs } from '../logic/clock';
-import { daysLeft, isActive, isFrozen, priceFor, tierById } from '../logic/abonement';
-import { dateLabel, dayLabel, hhmm, Occupancy, venueAvailability } from '../logic/rules';
+import { daysLeft, isActive, isFrozen, priceFor } from '../logic/abonement';
+import { dateLabel, dayLabel, hhmm, Occupancy, som, venueAvailability } from '../logic/rules';
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
 import { colors, font, radius, space } from '../theme';
@@ -28,7 +28,7 @@ const quick: { need: Need; label: string; icon: IconName; tone: Tone }[] = [
   { need: 'team', label: 'Jamoa', icon: 'people', tone: 'green' },
   { need: 'event', label: 'Tadbir', icon: 'mic', tone: 'amber' },
 ];
-const kindTone: Record<string, Tone> = { coworking: 'plum', library: 'teal', cafe: 'coral' };
+const kindTone: Record<string, Tone> = { coworking: 'plum', office: 'violet', library: 'teal', cafe: 'coral', choyxona: 'amber', sport: 'green' };
 
 /** TZ 5.1 (4): 3 ta tavsiya — bo'sh joy, masofa va reyting bo'yicha */
 export function recommend(need: Need | undefined, occ: Occupancy, n = 3): Venue[] {
@@ -102,8 +102,8 @@ export function HomeScreen() {
       </Row>
 
       <SectionTitle title="Qayerda ishlaysiz?" />
-      <Row gap={8}>
-        {(['coworking', 'library', 'cafe'] as VenueKind[]).map((k) => (
+      <View style={s.kindGrid}>
+        {(['coworking', 'office', 'library', 'cafe', 'choyxona', 'sport'] as VenueKind[]).map((k) => (
           <Pressable key={k} onPress={() => nav.goTab('search', { kinds: [k] })} style={s.kindTile}>
             <GlyphTile icon={kindInfo[k].icon} tone={kindTone[k]} size={40} />
             <T v="smallStrong" numberOfLines={1} style={{ marginTop: 8 }}>
@@ -112,7 +112,7 @@ export function HomeScreen() {
             <T v="caption">{venues.filter((v) => (v.kind ?? 'coworking') === k).length} ta joy</T>
           </Pressable>
         ))}
-      </Row>
+      </View>
 
       {deals.length > 0 && (
         <>
@@ -165,46 +165,40 @@ export function HomeScreen() {
 }
 
 function AbonementCard() {
-  const { abonement: a, balance } = useApp();
+  const { abonement: a, bookings } = useApp();
   const nav = useNav();
   if (!a || !isActive(a)) {
-    const from = priceFor('start', 12).monthly;
+    const from = priceFor(12).monthly;
     return (
       <Pressable onPress={() => nav.push({ name: 'buy' })} style={s.abon}>
-        <Badge label={a ? 'Abonement tugagan' : 'Yangi'} color={colors.primaryDark} bg={colors.accent} />
-        <T style={{ color: colors.white, fontFamily: font.semibold, fontSize: 22, marginTop: 10, lineHeight: 28 }}>Bitta abonement — barcha joylar</T>
+        <Badge label={a ? 'Obuna tugagan' : 'Joyla obuna'} icon="diamond" color={colors.primaryDark} bg={colors.accent} />
+        <T style={{ color: colors.white, fontFamily: font.semibold, fontSize: 22, marginTop: 10, lineHeight: 28 }}>Har joyda 50% gacha chegirma</T>
         <T style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.regular, fontSize: 14, marginTop: 4 }}>
-          Oyiga {from.toLocaleString('ru-RU')} so'mdan. Muzlatish, mehmon tashrifi, bo'lib to'lash.
+          Oyiga {from.toLocaleString('ru-RU')} so'mdan · bir marta to'lov, avtomatik yechilmaydi.
         </T>
         <View style={s.abonBtn}>
-          <T v="smallStrong" style={{ color: colors.primaryDark }}>
-            Abonement tanlash →
-          </T>
+          <T v="smallStrong" style={{ color: colors.primaryDark }}>Obuna bo'lish →</T>
         </View>
       </Pressable>
     );
   }
-  const tier = tierById(a.tier);
   const frozen = isFrozen(a);
-  const periodTotal = (+new Date(a.periodEnd) - +new Date(a.periodStart)) || 1;
-  const periodFrac = 1 - (+new Date(a.periodEnd) - nowMs()) / periodTotal;
+  const total = (+new Date(a.end) - +new Date(a.start)) || 1;
+  const frac = 1 - (+new Date(a.end) - nowMs()) / total;
+  const saved = bookings.filter((b) => b.member && !['cancelled', 'rejected', 'expired', 'hold'].includes(b.status)).reduce((x, b) => x + Math.max(0, (b.fullAmount ?? b.amount) - b.amount), 0);
   return (
     <Pressable onPress={() => nav.goTab('abonement')} style={s.abon}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.medium, fontSize: 13 }}>
-          {tier.name} · {daysLeft(a.end)} kun qoldi
-        </T>
+        <T style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.medium, fontSize: 13 }}>Joyla obuna · {daysLeft(a.end)} kun qoldi</T>
         {frozen ? <Badge label="Muzlatilgan" icon="snow-outline" color={colors.primaryDark} bg="#CFE3F2" /> : <Badge label="Faol" icon="checkmark" color={colors.primaryDark} bg={colors.accent} />}
       </Row>
-      <Row gap={6} style={{ marginTop: 6, alignItems: 'flex-end' }}>
-        <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 38, lineHeight: 42 }}>{balance}</T>
-        <T style={{ color: colors.white, fontFamily: font.medium, marginBottom: 6 }}>kirish</T>
-      </Row>
+      <T style={{ color: 'rgba(255,255,255,0.7)', fontFamily: font.medium, fontSize: 12, marginTop: 10 }}>Tejaganingiz</T>
+      <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 32, lineHeight: 38 }}>{som(saved)}</T>
       <View style={{ marginTop: 10 }}>
-        <Progress value={periodFrac} color={colors.accent} height={6} />
+        <Progress value={frac} color={colors.accent} height={6} />
       </View>
       <T style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 8, fontFamily: font.regular }}>
-        {frozen ? `Muzlatilgan: ${dateLabel(new Date(a.frozenUntil!))} gacha` : `+${tier.credits} kirish ${dateLabel(new Date(a.periodEnd))} da`}
+        {frozen ? `Muzlatilgan: ${dateLabel(new Date(a.frozenUntil!))} gacha` : `${dateLabel(new Date(a.end))} gacha · har joyda 10–50% chegirma`}
       </T>
     </Pressable>
   );
@@ -238,7 +232,8 @@ function UpcomingCard({ b }: { b: Booking }) {
 
 const s = StyleSheet.create({
   bigTile: { flex: 1, padding: 14, borderRadius: 16 },
-  kindTile: { flex: 1, padding: 12, borderRadius: radius.card, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
+  kindGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  kindTile: { flexGrow: 1, flexBasis: '30%', minWidth: 96, padding: 12, borderRadius: radius.card, backgroundColor: colors.white, borderWidth: 1, borderColor: colors.border },
   kindIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
   search: {
     marginTop: space(2),

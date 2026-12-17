@@ -736,7 +736,7 @@ function Leaderboard() {
     <ScrollView contentContainerStyle={{ padding: space(2), paddingBottom: space(4) }}>
       <Card style={{ backgroundColor: colors.primarySoft, borderColor: colors.primarySoft }}>
         <T v="bodyStrong">Siz #{data?.me ?? '…'} o'rindasiz</T>
-        <T v="small">Yulduz: xabar, post, like, izoh, guruh o'yinlari va joylarga tashrif uchun. Coinlar bilan bepul kirish va abonement to'lovi.</T>
+        <T v="small">Yulduz: xabar, post, like, izoh, guruh o'yinlari va joylarga tashrif uchun. Coinlar bilan bepul kirish va obuna to'lovi.</T>
       </Card>
       <View style={{ marginTop: space(2), gap: 8 }}>
         {data?.top.map((u) => (
@@ -998,7 +998,7 @@ export function CoinsScreen() {
           <View style={s.coinIcon}><Ionicons name="card-outline" size={22} color={colors.primary} /></View>
           <View style={{ flex: 1 }}>
             <T v="bodyStrong">Oylik tarif to'lovi</T>
-            <T v="caption">Abonement narxining {Math.round((w?.maxAbonPct ?? 0.3) * 100)}% gachasini coin bilan to'lang</T>
+            <T v="caption">Obuna narxining {Math.round((w?.maxAbonPct ?? 0.3) * 100)}% gachasini coin bilan to'lang</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
         </Row>

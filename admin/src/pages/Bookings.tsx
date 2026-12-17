@@ -5,7 +5,7 @@ import { Badge, Button, Drawer, Empty, Facts, Glass, Page, PageHeader, Segmented
 
 interface Booking {
   id: string; number: number; userId: string; clientName: string; clientPhone?: string; venueId: string; venueName: string; roomName: string; roomType?: string;
-  start: string; end: string; hours?: number; status: string; payment: string; credits: number; amount: number; discount?: number; fullCredits?: number; createdAt: string;
+  start: string; end: string; hours?: number; status: string; payment: string; credits: number; amount: number; discount?: number; fullCredits?: number; fullAmount?: number; member?: boolean; coins?: number; createdAt: string;
   checkedInAt?: string; cancelledBy?: string; refundCredits?: number; refundAmount?: number;
 }
 interface User { id: string; name: string; phone: string }
@@ -48,12 +48,12 @@ export function Bookings() {
     (!needle || `#${b.number} ${name(b)} ${phone(b)} ${b.venueName}`.toLowerCase().includes(needle)));
   // Kun bo'yicha ko'rinishda — vaqt tartibida (kim qachon keladi), "hammasi"da — eng yangisi tepada
   const sorted = range === 'all' ? rows : rows.slice().sort((a, b) => +new Date(a.start) - +new Date(b.start));
-  const credits = rows.filter((b) => b.payment === 'credit' && !DEAD.includes(b.status)).reduce((s, b) => s + b.credits, 0);
+  const members = rows.filter((b) => b.member && !DEAD.includes(b.status)).length;
   const money = rows.filter((b) => b.payment === 'card' && !DEAD.includes(b.status)).reduce((s, b) => s + b.amount, 0);
 
   const exportCsv = () => {
-    const head = ['Raqam', 'Mijoz', 'Telefon', 'Joy', 'Xona', 'Boshlanish', 'Tugash', "To'lov", 'Kirish', "So'm", 'Holat'];
-    const body = sorted.map((b) => [b.number, name(b), phone(b), b.venueName, b.roomName, b.start, b.end, b.payment === 'credit' ? 'kirish' : 'karta', b.credits, b.amount, bookingTone[b.status]?.[0] ?? b.status]);
+    const head = ['Raqam', 'Mijoz', 'Telefon', 'Joy', 'Xona', 'Boshlanish', 'Tugash', "To'lov", "So'm", 'Chegirma %', 'Holat'];
+    const body = sorted.map((b) => [b.number, name(b), phone(b), b.venueName, b.roomName, b.start, b.end, b.payment === 'coins' ? 'coin' : b.payment === 'credit' ? 'kirish' : 'karta', b.amount, b.discount ?? 0, bookingTone[b.status]?.[0] ?? b.status]);
     const csv = [head, ...body].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -65,7 +65,7 @@ export function Bookings() {
     <Page>
       <PageHeader
         title="Bronlar"
-        sub={list.data ? `${rows.length} ta bron · ${credits} kirish · ${som(money)} karta orqali` : 'Yuklanmoqda…'}
+        sub={list.data ? `${rows.length} ta bron · ${members} tasi obunachi · ${som(money)} karta orqali` : 'Yuklanmoqda…'}
         right={<Button kind="ghost" icon={Download} onClick={exportCsv} disabled={!rows.length}>CSV yuklab olish</Button>}
       />
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -99,7 +99,7 @@ export function Bookings() {
                 <td><div>{b.venueName}</div><div className="muted" style={{ fontSize: 12.5 }}>{b.roomName}</div></td>
                 <td className="num">{dm(b.start)}</td>
                 <td className="num">{hm(b.start)}–{hm(b.end)}</td>
-                <td className="r num">{b.payment === 'credit' ? `${b.credits} kirish` : som(b.amount)}{b.discount ? <div className="muted" style={{ fontSize: 12 }}>−{b.discount}%</div> : null}</td>
+                <td className="r num">{b.payment === 'credit' ? `${b.credits} kirish` : b.payment === 'coins' ? `${b.coins ?? 0} coin` : som(b.amount)}{b.discount ? <div className="muted" style={{ fontSize: 12 }}>obuna −{b.discount}%</div> : null}</td>
                 <td><Badge tone={bookingTone[b.status]?.[1]} dot>{bookingTone[b.status]?.[0] ?? b.status}</Badge></td>
               </tr>
             ))}
@@ -131,7 +131,7 @@ function BookingDrawer({ b, name, phone, onClose, onChanged }: { b: Booking | nu
   };
   const extra: [string, React.ReactNode][] = [];
   if (b?.checkedInAt) extra.push(['Kirgan', dt(b.checkedInAt)]);
-  if (b?.status === 'cancelled') extra.push(['Qaytarilgan', `${b.refundCredits ?? 0} kirish · ${som(b.refundAmount ?? 0)}${b.cancelledBy === 'admin' ? ' · operator bekor qilgan' : ''}`]);
+  if (b?.status === 'cancelled') extra.push(['Qaytarilgan', `${som(b.refundAmount ?? 0)}${b.cancelledBy === 'admin' ? ' · operator bekor qilgan' : ''}`]);
   return (
     <Drawer open={!!b} onClose={onClose} title={b ? `Bron #${b.number}` : ''} sub={b ? `${b.venueName} · ${b.roomName}` : ''}>
       {b && (
@@ -141,15 +141,16 @@ function BookingDrawer({ b, name, phone, onClose, onChanged }: { b: Booking | nu
             ['Mijoz', <span>{name} <span className="muted num">{phone}</span></span>],
             ['Vaqt', <span className="num">{new Date(b.start).toLocaleDateString('ru-RU')} · {hm(b.start)}–{hm(b.end)}</span>],
             ["To'lov", b.payment === 'credit'
-              ? <span className="num">{b.credits} kirish{b.discount ? ` (chegirmasiz ${b.fullCredits}, −${b.discount}%)` : ''}</span>
-              : <span className="num">{som(b.amount)} karta orqali</span>],
+              ? <span className="num">{b.credits} kirish</span>
+              : b.payment === 'coins' ? <span className="num">{b.coins ?? 0} coin</span>
+              : <span className="num">{som(b.amount)} karta orqali{b.discount ? ` (obuna −${b.discount}%, chegirmasiz ${som(b.fullAmount ?? b.amount)})` : ''}</span>],
             ['Yaratilgan', dt(b.createdAt)],
             ...extra,
           ]} />
           {ACTIVE.includes(b.status) && (
             <div style={{ borderTop: '1px solid var(--line)', paddingTop: 16, display: 'grid', gap: 8, justifyItems: 'start' }}>
               <Button kind="danger" icon={XCircle} loading={busy} onClick={cancel}>Bronni bekor qilish</Button>
-              <span className="muted" style={{ fontSize: 12.5 }}>Mijozga kirish yoki pul to'liq qaytariladi va ilovasiga xabar boradi.</span>
+              <span className="muted" style={{ fontSize: 12.5 }}>Mijozga pul to'liq qaytariladi va ilovasiga xabar boradi.</span>
             </div>
           )}
         </>

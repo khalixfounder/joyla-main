@@ -1,26 +1,33 @@
 import { Abonement, CreditLot, Duration, Tier, TierId } from '../data/types';
 import { DAY, nowMs } from './clock';
 
-// TZ 9.2 tariflari (oylik kirishlar) × 1Fit uslubidagi muddatlar
-export const tiers: Tier[] = [
-  { id: 'start', name: 'Start', monthPrice: 300000, credits: 5, perks: ['Haftasiga 1 kun ish yoki 5 soat meeting room'] },
-  { id: 'pro', name: 'Pro', monthPrice: 600000, credits: 12, perks: ['Haftasiga 1–2 kun hot desk', 'Ommabop tanlov'] },
-  { id: 'business', name: 'Business', monthPrice: 1200000, credits: 30, perks: ['Haftasiga 3 kun yoki kichik jamoa', 'Eng arzon kirish'] },
-];
+// Joyla obunasi: bitta reja, muddat bo'yicha narx. Kirish narxlari joyda belgilanadi,
+// faol obuna davomida har joyda admin belgilagan chegirma (10–50%) ishlaydi.
+export const PLAN: Tier = { id: 'joyla', name: 'Joyla obuna', monthPrice: 99000, credits: 0, perks: ['Hamkor joylarda 10–50% chegirma'] };
+export const tiers: Tier[] = [PLAN];
 
 export const durations: Duration[] = [
   { months: 1, discount: 0, freezeDays: 0, guestPasses: 0, installment: false, label: '1 oy' },
-  { months: 3, discount: 10, freezeDays: 14, guestPasses: 1, installment: true, label: '3 oy' },
-  { months: 6, discount: 15, freezeDays: 21, guestPasses: 2, installment: true, label: '6 oy' },
-  { months: 12, discount: 25, freezeDays: 30, guestPasses: 2, installment: true, label: '12 oy' },
+  { months: 3, discount: 10, freezeDays: 7, guestPasses: 0, installment: false, label: '3 oy' },
+  { months: 6, discount: 15, freezeDays: 14, guestPasses: 0, installment: false, label: '6 oy' },
+  { months: 12, discount: 25, freezeDays: 30, guestPasses: 0, installment: false, label: '12 oy' },
 ];
+
+/** Server narxlari bilan yangilanadi (/payment/plans) */
+export function applyPlans(p: { tiers?: { monthPrice: number; name?: string }[]; durations?: { months: number; discount: number; freezeDays: number }[] }) {
+  const t = p.tiers?.[0];
+  if (t?.monthPrice) PLAN.monthPrice = t.monthPrice;
+  for (const d of p.durations ?? []) {
+    const x = durations.find((y) => y.months === d.months);
+    if (x) Object.assign(x, { discount: Math.round(d.discount * 100), freezeDays: d.freezeDays });
+  }
+}
 
 export const PERIOD_DAYS = 30;
 export const CARRY_DAYS = 30; // TZ 9.3: qoldiq kirishlar 30 kunga uzaytiriladi
 export const MIN_FREEZE_DAYS = 7;
 export const REFUND_WINDOW_DAYS = 14; // TZ 9.3
 
-export const tierById = (id: TierId) => tiers.find((t) => t.id === id)!;
 export const durationBy = (m: number) => durations.find((d) => d.months === m)!;
 
 export interface PriceQuote {
@@ -28,11 +35,10 @@ export interface PriceQuote {
   total: number;
   full: number;
   saving: number;
-  perCredit: number;
   promoOff: number;
 }
 
-/** Promo kodlar (demo). Do'st kodi — 10% chegirma */
+/** Promo kodlar. Do'st kodi — 10% chegirma */
 export function promoDiscount(code: string | undefined, ownCode?: string): number {
   if (!code) return 0;
   const c = code.trim().toUpperCase();
@@ -43,8 +49,8 @@ export function promoDiscount(code: string | undefined, ownCode?: string): numbe
   return 0;
 }
 
-export function priceFor(tier: TierId, months: number, promoPct = 0): PriceQuote {
-  const t = tierById(tier);
+export function priceFor(months: number, promoPct = 0): PriceQuote {
+  const t = PLAN;
   const d = durationBy(months);
   const full = t.monthPrice * months;
   const afterDuration = Math.round((full * (100 - d.discount)) / 100 / 1000) * 1000;
@@ -55,7 +61,6 @@ export function priceFor(tier: TierId, months: number, promoPct = 0): PriceQuote
     total,
     full,
     saving: full - total,
-    perCredit: Math.round(total / (t.credits * months) / 100) * 100,
     promoOff,
   };
 }

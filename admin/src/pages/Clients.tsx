@@ -12,8 +12,8 @@ interface Row extends User { money?: Money; usage?: Usage; hasAb: boolean }
 interface Booking { id: string; number: number; venueName: string; roomName: string; start: string; end: string; status: string; payment: string; credits?: number; amount?: number }
 interface Tx { id: string; kind: string; amount: number; providerName?: string; status: string; createdAt: string }
 
-const tierName: Record<string, string> = { start: 'Start', pro: 'Pro', business: 'Business' };
-const kindName: Record<string, string> = { abonement: 'Abonement', booking: 'Bron', upgrade: 'Tarif oshirish', refund: 'Qaytarish', renewal: 'Yangilash' };
+const tierName: Record<string, string> = { joyla: 'Joyla obuna', start: 'Start', pro: 'Pro', business: 'Business' };
+const kindName: Record<string, string> = { abonement: 'Obuna', booking: 'Bron', upgrade: 'Tarif oshirish', refund: 'Qaytarish', renewal: 'Yangilash' };
 type Filter = 'all' | 'ab' | 'noab' | 'card' | 'blocked';
 
 export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[] }) {
@@ -58,8 +58,8 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
   const revenue = rows.reduce((s, r) => s + (r.money?.paid ?? 0), 0);
 
   const exportCsv = () => {
-    const head = ['Ism', 'Telefon', 'Shahar', "Ro'yxatdan o'tgan", 'Oxirgi kirish', 'Abonement', 'Kirish', 'Bronlar', "To'langan (so'm)", 'Karta', 'Holat'];
-    const body = list.map((r) => [r.name, r.phone, r.city ?? '', r.createdAt, r.lastLoginAt ?? '', r.hasAb ? tierName[r.money!.abonement!.tier] : '', r.money?.credits ?? 0, r.usage?.bookings ?? 0, r.money?.paid ?? 0, r.money?.cards.map((c) => `${c.brand} ${c.mask}`).join('; ') ?? '', r.status]);
+    const head = ['Ism', 'Telefon', 'Shahar', "Ro'yxatdan o'tgan", 'Oxirgi kirish', 'Obuna', 'Bronlar', "To'langan (so'm)", 'Karta', 'Holat'];
+    const body = list.map((r) => [r.name, r.phone, r.city ?? '', r.createdAt, r.lastLoginAt ?? '', r.hasAb ? `${r.money!.abonement!.months} oy` : '', r.usage?.bookings ?? 0, r.money?.paid ?? 0, r.money?.cards.map((c) => `${c.brand} ${c.mask}`).join('; ') ?? '', r.status]);
     const csv = [head, ...body].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
@@ -72,7 +72,7 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
     <Page>
       <PageHeader
         title="Mijozlar"
-        sub={loading ? 'Yuklanmoqda…' : `${rows.length} ta mijoz · bugun ${today} ta yangi · ${counts.ab} ta faol abonement · jami to'lov ${som(revenue)}`}
+        sub={loading ? 'Yuklanmoqda…' : `${rows.length} ta mijoz · bugun ${today} ta yangi · ${counts.ab} ta faol obunachi · jami to'lov ${som(revenue)}`}
         right={<Button kind="ghost" icon={Download} onClick={exportCsv} disabled={!list.length}>CSV yuklab olish</Button>}
       />
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -81,8 +81,8 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
           onChange={setFilter}
           items={[
             ['all', <>Hammasi <span className="dim">{counts.all}</span></>],
-            ['ab', <>Abonementli <span className="dim">{counts.ab}</span></>],
-            ['noab', <>Abonementsiz <span className="dim">{counts.noab}</span></>],
+            ['ab', <>Obunachilar <span className="dim">{counts.ab}</span></>],
+            ['noab', <>Obunasiz <span className="dim">{counts.noab}</span></>],
             ['card', <>Karta ulagan <span className="dim">{counts.card}</span></>],
             ['blocked', <>Bloklangan <span className="dim">{counts.blocked}</span></>],
           ]}
@@ -98,7 +98,7 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
           <table className="t">
             <thead>
               <tr>
-                <th>Mijoz</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th>Abonement</th><th className="r">Kirish</th><th className="r">Bronlar</th><th className="r">To'lagan</th><th>Karta</th><th>Holat</th>
+                <th>Mijoz</th><th>Ro'yxatdan o'tgan</th><th>Oxirgi kirish</th><th>Obuna</th><th className="r">Bronlar</th><th className="r">To'lagan</th><th>Karta</th><th>Holat</th>
               </tr>
             </thead>
             <tbody>
@@ -111,7 +111,6 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
                   <td className="num" title={dt(r.createdAt)}>{ago(r.createdAt)}</td>
                   <td className="muted num">{r.lastLoginAt ? ago(r.lastLoginAt) : '—'}</td>
                   <td>{r.hasAb ? <><Badge tone="plum">{tierName[r.money!.abonement!.tier] ?? r.money!.abonement!.tier}</Badge> <span className="muted" style={{ fontSize: 12.5 }}>{new Date(r.money!.abonement!.end).toLocaleDateString('ru-RU')} gacha</span></> : <span className="dim">Yo'q</span>}</td>
-                  <td className="r num">{r.money?.credits ?? 0}</td>
                   <td className="r num">{r.usage?.bookings ?? 0}{r.usage?.active ? <span className="muted"> · {r.usage.active} faol</span> : ''}</td>
                   <td className="r num">{r.money?.paid ? som(r.money.paid) : <span className="dim">—</span>}</td>
                   <td className="num" style={{ whiteSpace: 'nowrap' }}>{r.money?.cards.length ? `${r.money.cards[0].brand} ${r.money.cards[0].mask.slice(-4)}${r.money.cards.length > 1 ? ` +${r.money.cards.length - 1}` : ''}` : <span className="dim">—</span>}</td>
@@ -148,28 +147,9 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
       setBusy(false);
     }
   };
-  const [amount, setAmount] = useState('2');
-  const [sign, setSign] = useState<1 | -1>(1);
-  const [reason, setReason] = useState('');
-  const [credits, setCredits] = useState<number | null>(null);
   const [msgTitle, setMsgTitle] = useState('');
   const [msgBody, setMsgBody] = useState('');
-  useEffect(() => { setCredits(null); setReason(''); setMsgTitle(''); setMsgBody(''); }, [row?.id]);
-  const adjust = async () => {
-    if (!row) return;
-    setBusy(true);
-    try {
-      const r = await api<{ balance: number }>(`/payment/admin/clients/${row.id}/credits`, { method: 'POST', body: { amount: sign * Number(amount), reason } });
-      setCredits(r.balance);
-      setReason('');
-      toast(sign > 0 ? `${row.name}ga +${amount} kirish berildi` : `${row.name}dan ${amount} kirish ayirildi`);
-      onMoney();
-    } catch (e) {
-      toast((e as Error).message, 'bad');
-    } finally {
-      setBusy(false);
-    }
-  };
+  useEffect(() => { setMsgTitle(''); setMsgBody(''); }, [row?.id]);
   const message = async () => {
     if (!row) return;
     setBusy(true);
@@ -194,8 +174,7 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
               ['Holat', <Badge tone={row.status === 'active' ? 'ok' : 'bad'} dot>{row.status === 'active' ? 'Faol' : 'Bloklangan'}</Badge>],
               ["Ro'yxatdan o'tgan", dt(row.createdAt)],
               ['Oxirgi kirish', row.lastLoginAt ? dt(row.lastLoginAt) : '—'],
-              ['Abonement', row.hasAb && ab ? `${tierName[ab.tier] ?? ab.tier} · ${ab.months} oy · ${new Date(ab.end).toLocaleDateString('ru-RU')} gacha` : ab ? `Tugagan (${tierName[ab.tier] ?? ab.tier})` : 'Olinmagan'],
-              ['Kirish qoldig\'i', <span className="num">{credits ?? row.money?.credits ?? 0}</span>],
+              ['Obuna', row.hasAb && ab ? `${tierName[ab.tier] ?? ab.tier} · ${ab.months} oy · ${new Date(ab.end).toLocaleDateString('ru-RU')} gacha` : ab ? `Tugagan (${tierName[ab.tier] ?? ab.tier})` : 'Olinmagan'],
               ['Jami to\'lagan', <span className="num">{som(row.money?.paid ?? 0)} · {row.money?.payments ?? 0} ta to'lov{row.money?.failed ? `, ${row.money.failed} ta rad etilgan` : ''}</span>],
               ['Bronlar', <span className="num">{row.usage?.bookings ?? 0} jami · {row.usage?.completed ?? 0} yakunlangan · {row.usage?.noShow ?? 0} kelmagan · {row.usage?.cancelled ?? 0} bekor</span>],
               ['Ulangan kartalar', row.money?.cards.length ? (
@@ -241,16 +220,6 @@ function ClientDrawer({ row, onClose, onChanged, onMoney }: { row: Row | null; o
                 </tbody>
               </table>
             ) : <Empty text={txs.data ? 'To\'lov qilmagan' : 'Yuklanmoqda…'} />}
-          </section>
-
-          <section style={{ display: 'grid', gap: 10 }}>
-            <PanelHead title="Kirish berish yoki ayirish" />
-            <form onSubmit={(e) => { e.preventDefault(); adjust(); }} style={{ display: 'flex', gap: 8, alignItems: 'center', padding: '0 0 0 0' }}>
-              <Segmented<'1' | '-1'> value={String(sign) as '1' | '-1'} onChange={(v) => setSign(Number(v) as 1 | -1)} items={[['1', 'Berish'], ['-1', 'Ayirish']]} />
-              <input className="input num" style={{ width: 70 }} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value.replace(/\D/g, '').slice(0, 3))} aria-label="Kirish soni" />
-              <input className="input" placeholder="Sababi, masalan: Wi-Fi ishlamadi" value={reason} onChange={(e) => setReason(e.target.value)} aria-label="Sababi" />
-              <Button type="submit" loading={busy} disabled={!Number(amount) || reason.trim().length < 3}>Saqlash</Button>
-            </form>
           </section>
 
           <section style={{ display: 'grid', gap: 10 }}>

@@ -9,7 +9,7 @@ import { AvailBadge, Button, Card, Chip, Empty, Row, T } from '../components/ui'
 import { Room, RoomType, VenueKind } from '../data/types';
 import { kindInfo } from '../components/VenueMedia';
 import { distanceKm, venues } from '../data/venues';
-import { addDays, Availability, dailyStart, isDaily, isFree, quote, RULES, startOfDay, venueAvailability, venueFrom, venueHours } from '../logic/rules';
+import { addDays, Availability, dailyStart, isDaily, isFree, quote, RULES, som, startOfDay, venueAvailability, venueFrom, venueHours } from '../logic/rules';
 import { nowMs } from '../logic/clock';
 import { useApp } from '../store/AppStore';
 import { useNav } from '../store/Nav';
@@ -24,13 +24,13 @@ const typeChips: { id: RoomType; label: string }[] = [
   { id: 'hall', label: 'Zal' },
 ];
 const featureChips = ['24/7', 'Parking', 'Tinch zona', 'Event zona', 'Kitob fondi', 'Kofe'];
-const kindChips: VenueKind[] = ['coworking', 'library', 'cafe'];
+const kindChips: VenueKind[] = ['coworking', 'office', 'library', 'cafe', 'choyxona', 'sport'];
 const DAY_NAMES = ['Yak', 'Dush', 'Sesh', 'Chor', 'Pay', 'Jum', 'Shan'];
 type When = { day: number; hour: number; hours: number };
 const capChips = [1, 4, 6, 10];
 
 export function SearchScreen() {
-  const { occ, waitlist, toggleWaitlist, favorites } = useApp();
+  const { occ, waitlist, toggleWaitlist, favorites, member } = useApp();
   const nav = useNav();
   const [q, setQ] = useState('');
   const [types, setTypes] = useState<RoomType[]>(nav.preset.types ?? []);
@@ -88,7 +88,7 @@ export function SearchScreen() {
           free,
           a: venueAvailability(v, occ),
           d: distanceKm(v.lat, v.lng),
-          minPrice: venueFrom(v).credits,
+          minPrice: venueFrom(v).fullPrice,
         };
       })
       .filter(({ v, rooms, a }) => {
@@ -140,16 +140,16 @@ export function SearchScreen() {
           </Pressable>
         </Row>
 
-        <Row style={{ marginTop: space(1.5) }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: space(1.5), flexGrow: 0 }} contentContainerStyle={{ gap: 8 }}>
           {kindChips.map((k) => (
             <Pressable key={k} onPress={() => setKinds(toggle(kinds, k))} style={[s.kind, kinds.includes(k) && s.kindOn]}>
-              <Ionicons name={kindInfo[k].icon} size={18} color={kinds.includes(k) ? colors.white : colors.primary} />
-              <T v="caption" numberOfLines={1} style={{ marginTop: 3, color: kinds.includes(k) ? colors.white : colors.text }}>
+              <Ionicons name={kindInfo[k].icon} size={17} color={kinds.includes(k) ? colors.white : colors.primary} />
+              <T v="smallStrong" numberOfLines={1} style={{ color: kinds.includes(k) ? colors.white : colors.text }}>
                 {kindInfo[k].label}
               </T>
             </Pressable>
           ))}
-        </Row>
+        </ScrollView>
 
         <Pressable onPress={() => setShowWhen(!showWhen)} style={[s.when, when && s.whenOn]}>
           <Ionicons name="time-outline" size={18} color={when ? colors.white : colors.primary} />
@@ -274,7 +274,7 @@ export function SearchScreen() {
                 {when && free.length > 0 && (
                   <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 8 }} contentContainerStyle={{ gap: 8 }}>
                     {free.map((f) => {
-                      const qq = quote(f.room, f.start, f.hours);
+                      const qq = quote(f.room, f.start, f.hours, member);
                       return (
                         <Pressable key={f.room.id} onPress={() => nav.push({ name: 'booking', roomId: f.room.id, start: f.start.toISOString(), hours: f.hours })} style={s.freeRoom}>
                           <Row gap={6}>
@@ -282,7 +282,7 @@ export function SearchScreen() {
                             <T v="smallStrong" numberOfLines={1}>{f.room.name}</T>
                           </Row>
                           <T v="caption" style={{ marginTop: 2 }}>
-                            {qq.credits} kirish{qq.discount ? ` (−${qq.discount}%)` : ''} · bron →
+                            {som(qq.amount)}{qq.discount ? ` (−${qq.discount}%)` : ''} · bron →
                           </T>
                         </Pressable>
                       );
@@ -377,7 +377,7 @@ const s = StyleSheet.create({
   segment: { flexDirection: 'row', backgroundColor: colors.white, borderRadius: 999, padding: 3, borderWidth: 1, borderColor: colors.border },
   segItem: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, height: 30, borderRadius: 999 },
   segActive: { backgroundColor: colors.primary },
-  kind: { flex: 1, height: 58, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4 },
+  kind: { height: 44, borderRadius: 999, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 16 },
   kindOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   when: { marginTop: space(1), height: 48, borderRadius: radius.input, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.white, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space(1.5) },
   whenOn: { backgroundColor: colors.primaryDark, borderColor: colors.primaryDark },

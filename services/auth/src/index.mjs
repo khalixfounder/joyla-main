@@ -61,7 +61,7 @@ function requireOwner(ctx) {
   if (!me || me.adminRole !== 'owner' || me.status !== 'active') throw forbidden('Faqat super admin uchun', 'owner_only');
   return t;
 }
-const publicUser = (u) => ({ id: u.id, phone: u.phone, name: u.name, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, email: u.email, city: u.city, avatar: u.avatar, goal: u.goal, status: u.status, hasFace: !!u.face, application: u.application, reviewNote: u.reviewNote, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
+const publicUser = (u) => ({ id: u.id, phone: u.phone, name: u.name, firstName: u.firstName, lastName: u.lastName, birthDate: u.birthDate, gender: u.gender, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, email: u.email, city: u.city, avatar: u.avatar, goal: u.goal, status: u.status, hasFace: !!u.face, application: u.application, reviewNote: u.reviewNote, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
 const tokenFor = (u) => signJwt({ sub: u.id, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, name: u.name });
 
 const checkOtp = (phone, code) => {
@@ -137,6 +137,13 @@ serve({
   name: 'auth',
   port: Number(process.env.PORT || 4001),
   routes: [
+    // --- Kirish: avval raqam. Administrator raqami bo'lsa parol so'raladi, aks holda SMS kod ---
+    ['POST', '/check', ({ body }) => {
+      const phone = normPhone(body.phone);
+      const u = db.data.users.find((x) => x.phone === phone);
+      if (u?.status === 'blocked') throw forbidden('Hisob bloklangan. Qo\'llab-quvvatlashga yozing.');
+      return { method: u && u.role === 'admin' ? 'password' : 'otp' };
+    }],
     // --- OTP ---
     ['POST', '/otp/request', async ({ body }) => {
       const phone = normPhone(body.phone);
@@ -252,7 +259,19 @@ serve({
       const t = requireUser(ctx);
       const u = db.data.users.find((x) => x.id === t.sub);
       if (!u) throw notFound();
-      for (const k of ['name', 'email', 'city']) if (typeof ctx.body[k] === 'string') u[k] = ctx.body[k].trim().slice(0, 80);
+      for (const k of ['name', 'email', 'city', 'firstName', 'lastName']) if (typeof ctx.body[k] === 'string') u[k] = ctx.body[k].trim().slice(0, 80);
+      if (ctx.body.firstName || ctx.body.lastName) u.name = `${u.firstName || ''} ${u.lastName || ''}`.trim() || u.name;
+      if (ctx.body.birthDate !== undefined) {
+        const b = String(ctx.body.birthDate);
+        const t = +new Date(`${b}T00:00:00Z`);
+        const age = (Date.now() - t) / (365.25 * 864e5);
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(b) || isNaN(t) || age < 10 || age > 100) throw bad('Tug\'ilgan sana noto\'g\'ri');
+        u.birthDate = b;
+      }
+      if (ctx.body.gender !== undefined) {
+        if (!['m', 'f'].includes(ctx.body.gender)) throw bad('Jins noto\'g\'ri');
+        u.gender = ctx.body.gender;
+      }
       if (ctx.body.avatar === null || ctx.body.avatar === '') delete u.avatar;
       else if (ctx.body.avatar !== undefined) {
         // Faqat kichik JPEG/PNG/WebP rasm (data URI); boshqa narsa (svg, html, url) rad etiladi

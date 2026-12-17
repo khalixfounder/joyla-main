@@ -1,28 +1,42 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { api, som, useApi } from '../api';
-import { Badge, Button, Empty, Glass, Page, PageHeader, PanelHead, Skeleton, useToast } from '../ui';
+import { Button, Empty, Glass, Page, PageHeader, PanelHead, Skeleton, useToast } from '../ui';
 
-interface Tier { id: string; name: string; monthPrice: number; credits: number }
-interface Duration { months: number; discount: number; freezeDays: number; guests: number; installment: boolean }
+interface Tier { id: string; name: string; monthPrice: number }
+interface Duration { months: number; discount: number; freezeDays: number }
 interface Promo { code: string; pct: number; uses: number; revenue: number }
-interface Finance { byTier: Record<string, number> }
+interface Finance { byMonths: Record<string, number>; activeAbonements: number; subscriptionRevenue: number }
 
 export function Plans() {
   const p = useApi<{ tiers: Tier[]; durations: Duration[] }>('/payment/admin/plans');
   const fin = useApi<Finance>('/payment/admin/finance');
   const promos = useApi<Promo[]>('/payment/admin/promos');
-  const [draft, setDraft] = useState<Record<string, { monthPrice: string; credits: string }>>({});
+  const [price, setPrice] = useState<string | null>(null);
+  const [dd, setDd] = useState<Record<number, { discountPct: string; freezeDays: string }>>({});
   const [code, setCode] = useState('');
   const [pct, setPct] = useState('10');
   const toast = useToast();
+  const plan = p.data?.tiers[0];
+  const monthPrice = Number(price ?? plan?.monthPrice ?? 0);
 
-  const save = async (t: Tier) => {
-    const d = draft[t.id];
+  const savePrice = async () => {
+    if (!plan) return;
     try {
-      await api(`/payment/admin/plans/${t.id}`, { method: 'PATCH', body: { monthPrice: Number(d.monthPrice), credits: Number(d.credits) } });
-      toast(`${t.name} saqlandi — yangi xaridlarga qo'llanadi`);
-      setDraft(({ [t.id]: _, ...rest }) => rest);
+      await api(`/payment/admin/plans/${plan.id}`, { method: 'PATCH', body: { monthPrice } });
+      toast('Obuna narxi saqlandi — yangi xaridlarga qo\'llanadi');
+      setPrice(null);
+      p.reload();
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    }
+  };
+  const saveDur = async (m: number) => {
+    const d = dd[m];
+    try {
+      await api(`/payment/admin/durations/${m}`, { method: 'PATCH', body: { discountPct: Number(d.discountPct), freezeDays: Number(d.freezeDays) } });
+      toast(`${m} oylik muddat saqlandi`);
+      setDd(({ [m]: _, ...rest }) => rest);
       p.reload();
     } catch (e) {
       toast((e as Error).message, 'bad');
@@ -51,57 +65,50 @@ export function Plans() {
 
   return (
     <Page>
-      <PageHeader title="Tariflar va promo kodlar" />
+      <PageHeader title="Obuna va promo kodlar" sub="Mijoz obunani bir marta to'laydi; obuna davomida har joyda o'sha joyning chegirmasi (Joylar bo'limida) ishlaydi" />
 
       <Glass pad={0} style={{ overflow: 'hidden' }}>
-        <PanelHead title="Tariflar" sub="Oylik narx va har 30 kunda beriladigan kirish" />
-        {p.data ? (
-          <table className="t">
-            <thead><tr><th>Tarif</th><th>Oylik narx, so'm</th><th>Kirish / oy</th><th className="r">1 kirish narxi</th><th className="r">Sotilgan</th><th /></tr></thead>
-            <tbody>
-              {p.data.tiers.map((t) => {
-                const d = draft[t.id];
-                const price = Number(d?.monthPrice ?? t.monthPrice);
-                const cr = Number(d?.credits ?? t.credits);
-                return (
-                  <tr key={t.id}>
-                    <td style={{ fontWeight: 600 }}>{t.name}</td>
-                    <td><input className="input num" style={{ width: 150 }} inputMode="numeric" value={d?.monthPrice ?? t.monthPrice} onChange={(e) => setDraft({ ...draft, [t.id]: { monthPrice: e.target.value.replace(/\D/g, ''), credits: d?.credits ?? String(t.credits) } })} aria-label={`${t.name} narxi`} /></td>
-                    <td><input className="input num" style={{ width: 90 }} inputMode="numeric" value={d?.credits ?? t.credits} onChange={(e) => setDraft({ ...draft, [t.id]: { credits: e.target.value.replace(/\D/g, ''), monthPrice: d?.monthPrice ?? String(t.monthPrice) } })} aria-label={`${t.name} kirishlari`} /></td>
-                    <td className="r num">{cr ? som(price / cr) : '—'}</td>
-                    <td className="r num">{fin.data?.byTier[t.id] ?? 0}</td>
-                    <td className="r">{d && <Button small onClick={() => save(t)}>Saqlash</Button>}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : <div style={{ padding: 20 }}><Skeleton h={140} /></div>}
+        <PanelHead title="Joyla obuna" sub={fin.data ? `${fin.data.activeAbonements} ta faol obunachi · obunadan tushum ${som(fin.data.subscriptionRevenue)}` : 'Oylik bazaviy narx'} />
+        {plan ? (
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '16px 20px', flexWrap: 'wrap' }}>
+            <span style={{ fontWeight: 600 }}>Oylik narx, so'm</span>
+            <input className="input num" style={{ width: 160 }} inputMode="numeric" value={price ?? plan.monthPrice} onChange={(e) => setPrice(e.target.value.replace(/\D/g, ''))} aria-label="Oylik narx" />
+            {price !== null && <Button small onClick={savePrice} disabled={monthPrice < 10000}>Saqlash</Button>}
+            <span className="muted" style={{ fontSize: 13 }}>Kartadan avtomatik yechilmaydi — muddat tugagach mijoz o'zi yangilaydi.</span>
+          </div>
+        ) : <div style={{ padding: 20 }}><Skeleton h={60} /></div>}
       </Glass>
 
       <div className="g-2">
         <Glass pad={0} style={{ overflow: 'hidden' }}>
-          <PanelHead title="Muddatlar" sub="Uzoqroq muddat — kattaroq chegirma va imtiyozlar" />
+          <PanelHead title="Muddatlar" sub="Uzoqroq muddat — arzonroq oylik narx" />
           {p.data ? (
             <table className="t">
-              <thead><tr><th>Muddat</th><th className="r">Chegirma</th><th className="r">Muzlatish</th><th className="r">Mehmon</th><th>Bo'lib to'lash</th></tr></thead>
+              <thead><tr><th>Muddat</th><th className="r">Chegirma, %</th><th className="r">Muzlatish, kun</th><th className="r">Jami narx</th><th className="r">Sotilgan</th><th /></tr></thead>
               <tbody>
-                {p.data.durations.map((d) => (
-                  <tr key={d.months}>
-                    <td className="num" style={{ fontWeight: 500 }}>{d.months} oy</td>
-                    <td className="r num">{d.discount ? `−${Math.round(d.discount * 100)}%` : <span className="dim">—</span>}</td>
-                    <td className="r num">{d.freezeDays ? `${d.freezeDays} kun` : <span className="dim">—</span>}</td>
-                    <td className="r num">{d.guests || <span className="dim">—</span>}</td>
-                    <td>{d.installment ? <Badge tone="ok">Mumkin</Badge> : <span className="dim">Yo'q</span>}</td>
-                  </tr>
-                ))}
+                {p.data.durations.map((d) => {
+                  const e = dd[d.months];
+                  const pc = Number(e?.discountPct ?? Math.round(d.discount * 100));
+                  const total = Math.round((monthPrice * d.months * (100 - pc)) / 100 / 1000) * 1000;
+                  const set = (k: 'discountPct' | 'freezeDays', v: string) => setDd({ ...dd, [d.months]: { discountPct: e?.discountPct ?? String(Math.round(d.discount * 100)), freezeDays: e?.freezeDays ?? String(d.freezeDays), [k]: v.replace(/\D/g, '').slice(0, 2) } });
+                  return (
+                    <tr key={d.months}>
+                      <td className="num" style={{ fontWeight: 500 }}>{d.months} oy</td>
+                      <td className="r"><input className="input num" style={{ width: 64, textAlign: 'right' }} inputMode="numeric" value={e?.discountPct ?? Math.round(d.discount * 100)} onChange={(x) => set('discountPct', x.target.value)} aria-label={`${d.months} oy chegirmasi`} /></td>
+                      <td className="r"><input className="input num" style={{ width: 64, textAlign: 'right' }} inputMode="numeric" value={e?.freezeDays ?? d.freezeDays} onChange={(x) => set('freezeDays', x.target.value)} aria-label={`${d.months} oy muzlatish`} /></td>
+                      <td className="r num">{som(total)}</td>
+                      <td className="r num">{fin.data?.byMonths?.[d.months] ?? 0}</td>
+                      <td className="r">{e && <Button small onClick={() => saveDur(d.months)} disabled={pc > 50}>Saqlash</Button>}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           ) : <div style={{ padding: 20 }}><Skeleton h={160} /></div>}
         </Glass>
 
         <Glass pad={0} style={{ overflow: 'hidden' }}>
-          <PanelHead title="Promo kodlar" sub="Abonement xaridida chegirma beradi" />
+          <PanelHead title="Promo kodlar" sub="Obuna xaridida chegirma beradi" />
           <form onSubmit={(e) => { e.preventDefault(); addPromo(); }} style={{ display: 'flex', gap: 8, padding: '14px 20px', borderBottom: '1px solid var(--line)', alignItems: 'center' }}>
             <input className="input" placeholder="Kod, masalan BAHOR25" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 16))} aria-label="Promo kod" />
             <select className="input" value={pct} onChange={(e) => setPct(e.target.value)} style={{ width: 96 }} aria-label="Chegirma foizi">
