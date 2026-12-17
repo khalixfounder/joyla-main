@@ -167,7 +167,7 @@ table.t td.r, table.t th.r { text-align: right; }
   .shell .side-text, .shell .nav-group, .shell .nav-item span, .shell .nav-item .count { display: none; }
   .shell .nav-item { justify-content: center; padding: 9px 0; }
   .shell .side-brand, .shell .side-foot { justify-content: center; padding-left: 0; padding-right: 0; }
-  .shell .side-foot .avatar { display: none; }
+  .shell .side-foot { flex-direction: column; gap: 8px !important; }
   .topbar { padding: 10px 20px; }
   .content { padding: 20px 20px 48px; }
 }
@@ -191,7 +191,7 @@ table.t td.r, table.t th.r { text-align: right; }
 .kpi-label { display: flex; align-items: center; gap: 10px; }
 
 /* Jadval paneli torayganda sahifa emas, faqat jadval o'zi suriladi */
-.glass:has(> table.t) { overflow-x: auto; }
+.glass:has(> table.t) { overflow-x: auto !important; }
 .glass > table.t td { overflow-wrap: anywhere; }
 @media (max-width: 1100px) { .kpi-cell:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 /* grid bolalari keng diagramma tufayli kengayib ketmasin — ichkarida o'zi suriladi */

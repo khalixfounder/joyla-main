@@ -137,7 +137,7 @@ export function Coins() {
                         <td className="muted num" style={{ whiteSpace: 'nowrap', fontSize: 13 }}>{dt(r.at)}</td>
                         <td style={{ whiteSpace: 'nowrap' }}>{name(r.userId)}</td>
                         <td><Badge tone={k[1]}>{k[0]}</Badge></td>
-                        <td className="muted" style={{ fontSize: 13, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.reason}</td>
+                        <td className="muted" style={{ fontSize: 13, minWidth: 120 }}>{r.reason}</td>
                         <td className="r num" style={{ fontWeight: 600, color: r.amount > 0 ? 'var(--ok)' : 'var(--text)' }}>{r.amount > 0 ? '+' : ''}{r.amount}</td>
                       </tr>
                     );
