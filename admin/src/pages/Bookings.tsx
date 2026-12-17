@@ -1,4 +1,5 @@
-import { Download, Search, XCircle } from 'lucide-react';
+import { Download, FileSpreadsheet, Search, XCircle } from 'lucide-react';
+import { downloadCsv, downloadXlsx, type Col } from '../xlsx';
 import { useMemo, useState } from 'react';
 import { api, dt, som, useApi } from '../api';
 import { Badge, Button, Drawer, Empty, Facts, Glass, Page, PageHeader, Segmented, Skeleton, bookingTone, useToast } from '../ui';
@@ -51,14 +52,43 @@ export function Bookings() {
   const members = rows.filter((b) => b.member && !DEAD.includes(b.status)).length;
   const money = rows.filter((b) => b.payment === 'card' && !DEAD.includes(b.status)).reduce((s, b) => s + b.amount, 0);
 
-  const exportCsv = () => {
-    const head = ['Raqam', 'Mijoz', 'Telefon', 'Joy', 'Xona', 'Boshlanish', 'Tugash', "To'lov", "So'm", 'Chegirma %', 'Holat'];
-    const body = sorted.map((b) => [b.number, name(b), phone(b), b.venueName, b.roomName, b.start, b.end, b.payment === 'coins' ? 'coin' : b.payment === 'credit' ? 'kirish' : 'karta', b.amount, b.discount ?? 0, bookingTone[b.status]?.[0] ?? b.status]);
-    const csv = [head, ...body].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `joyla-bronlar-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+  const RANGE: Record<Range, string> = { today: 'Bugun', tomorrow: 'Ertaga', week: '7 kun', all: 'Barcha davr' };
+  const cols: Col<Booking>[] = [
+    { title: '№', value: (b) => String(b.number), width: 8 },
+    { title: 'Mijoz', value: name },
+    { title: 'Telefon', value: phone, width: 17 },
+    { title: 'Joy', value: (b) => b.venueName },
+    { title: 'Xona', value: (b) => b.roomName },
+    { title: 'Boshlanish', value: (b) => b.start, type: 'datetime' },
+    { title: 'Tugash', value: (b) => b.end, type: 'datetime' },
+    { title: "To'lov", value: (b) => (b.payment === 'coins' ? 'Coin' : 'Karta'), width: 10 },
+    { title: "Kirish narxi (so'm)", value: (b) => (b.payment === 'card' ? b.fullAmount ?? b.amount : null), type: 'money', sum: true },
+    { title: 'Chegirma', value: (b) => b.discount || null, type: 'pct' },
+    { title: "To'langan (so'm)", value: (b) => (b.payment === 'card' ? b.amount : null), type: 'money', sum: true },
+    { title: 'Obunachi', value: (b) => (b.member ? 'Ha' : ''), type: 'status', tone: (b) => (b.member ? 'plum' : 'dim'), width: 11 },
+    { title: 'Holat', value: (b) => bookingTone[b.status]?.[0] ?? b.status, type: 'status', tone: (b) => bookingTone[b.status]?.[1] },
+  ];
+  const file = `joyla-bronlar-${new Date().toISOString().slice(0, 10)}`;
+  const venueName = venue ? venues.data?.find((v) => v.id === venue)?.name : undefined;
+  const exportXlsx = () => {
+    const live = rows.filter((b) => !DEAD.includes(b.status));
+    const paid = live.filter((b) => b.payment === 'card');
+    const saved = paid.reduce((s, b) => s + Math.max(0, (b.fullAmount ?? b.amount) - b.amount), 0);
+    downloadXlsx(file, [{ name: 'Bronlar', title: 'Joyla — Bronlar hisoboti', subtitle: [RANGE[range], venueName ?? 'Barcha joylar'].join('  ·  '), cols, rows: sorted }], {
+      title: 'Bronlar — xulosa',
+      items: [
+        ['Davr', RANGE[range]],
+        ['Joy', venueName ?? 'Barcha joylar'],
+        ['Jami bronlar', rows.length, 'int'],
+        ['Faol / bajarilgan bronlar', live.length, 'int'],
+        ['Bekor / rad / muddati o\'tgan', rows.length - live.length, 'int'],
+        ['Obunachilar bronlari', members, 'int'],
+        ['Obunachilar ulushi', live.length ? Math.round((members / live.length) * 100) : 0, 'pct'],
+        ["Karta orqali tushum (so'm)", money, 'money'],
+        ["O'rtacha chek (so'm)", paid.length ? Math.round(money / paid.length) : 0, 'money'],
+        ["Mijozlar tejagani (so'm)", saved, 'money'],
+      ],
+    });
   };
 
   return (
@@ -66,7 +96,10 @@ export function Bookings() {
       <PageHeader
         title="Bronlar"
         sub={list.data ? `${rows.length} ta bron · ${members} tasi obunachi · ${som(money)} karta orqali` : 'Yuklanmoqda…'}
-        right={<Button kind="ghost" icon={Download} onClick={exportCsv} disabled={!rows.length}>CSV yuklab olish</Button>}
+        right={<>
+          <Button icon={FileSpreadsheet} onClick={exportXlsx} disabled={!rows.length}>Excel yuklab olish</Button>
+          <Button kind="ghost" icon={Download} onClick={() => downloadCsv(file, cols, sorted)} disabled={!rows.length}>CSV</Button>
+        </>}
       />
       <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
         <Segmented<Range> value={range} onChange={setRange} items={[

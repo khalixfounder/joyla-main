@@ -1,4 +1,5 @@
-import { Ban, CheckCircle2, Download, Search, Send } from 'lucide-react';
+import { Ban, CheckCircle2, Download, FileSpreadsheet, Search, Send } from 'lucide-react';
+import { downloadCsv, downloadXlsx, type Col } from '../xlsx';
 import { useEffect, useMemo, useState } from 'react';
 import type { LiveEvent } from '../api';
 import { ago, api, dt, som, useApi } from '../api';
@@ -57,14 +58,40 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
   const today = rows.filter((r) => new Date(r.createdAt).toDateString() === new Date().toDateString()).length;
   const revenue = rows.reduce((s, r) => s + (r.money?.paid ?? 0), 0);
 
-  const exportCsv = () => {
-    const head = ['Ism', 'Telefon', 'Shahar', "Ro'yxatdan o'tgan", 'Oxirgi kirish', 'Obuna', 'Bronlar', "To'langan (so'm)", 'Karta', 'Holat'];
-    const body = list.map((r) => [r.name, r.phone, r.city ?? '', r.createdAt, r.lastLoginAt ?? '', r.hasAb ? `${r.money!.abonement!.months} oy` : '', r.usage?.bookings ?? 0, r.money?.paid ?? 0, r.money?.cards.map((c) => `${c.brand} ${c.mask}`).join('; ') ?? '', r.status]);
-    const csv = [head, ...body].map((l) => l.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
-    a.download = `joyla-mijozlar-${new Date().toISOString().slice(0, 10)}.csv`;
-    a.click();
+  const cols: Col<Row>[] = [
+    { title: 'Ism', value: (r) => r.name },
+    { title: 'Telefon', value: (r) => r.phone, width: 17 },
+    { title: 'Shahar', value: (r) => r.city, width: 14 },
+    { title: "Ro'yxatdan o'tgan", value: (r) => r.createdAt, type: 'date' },
+    { title: 'Oxirgi kirish', value: (r) => r.lastLoginAt, type: 'datetime' },
+    { title: 'Obuna', value: (r) => (r.hasAb ? `${r.money!.abonement!.months} oy` : 'Yo\'q'), type: 'status', tone: (r) => (r.hasAb ? 'plum' : 'dim'), width: 11 },
+    { title: 'Obuna tugashi', value: (r) => (r.hasAb ? r.money!.abonement!.end : null), type: 'date' },
+    { title: 'Bronlar', value: (r) => r.usage?.bookings ?? 0, type: 'int', sum: true, width: 10 },
+    { title: 'Kelmagan', value: (r) => r.usage?.noShow ?? 0, type: 'int', sum: true, width: 11 },
+    { title: "To'lovlar soni", value: (r) => r.money?.payments ?? 0, type: 'int', sum: true },
+    { title: "To'langan (so'm)", value: (r) => r.money?.paid ?? 0, type: 'money', sum: true },
+    { title: 'Kartalar', value: (r) => r.money?.cards.map((c) => `${c.brand} ${c.mask}`).join(', ') },
+    { title: 'Holat', value: (r) => (r.status === 'active' ? 'Faol' : r.status === 'blocked' ? 'Bloklangan' : r.status), type: 'status', tone: (r) => (r.status === 'active' ? 'ok' : 'bad'), width: 13 },
+  ];
+  const file = `joyla-mijozlar-${new Date().toISOString().slice(0, 10)}`;
+  const exportXlsx = () => {
+    const paidList = list.filter((r) => (r.money?.paid ?? 0) > 0);
+    const total = list.reduce((s, r) => s + (r.money?.paid ?? 0), 0);
+    const ab = list.filter((r) => r.hasAb).length;
+    downloadXlsx(file, [{ name: 'Mijozlar', title: 'Joyla — Mijozlar ro\'yxati', subtitle: q ? `Qidiruv: “${q}”` : undefined, cols, rows: list }], {
+      title: 'Mijozlar — xulosa',
+      items: [
+        ['Mijozlar (ro\'yxatda)', list.length, 'int'],
+        ['Bugun ro\'yxatdan o\'tgan', today, 'int'],
+        ['Faol obunachilar', ab, 'int'],
+        ['Obunachilar ulushi', list.length ? Math.round((ab / list.length) * 100) : 0, 'pct'],
+        ['To\'lov qilgan mijozlar', paidList.length, 'int'],
+        ["Jami to'lov (so'm)", total, 'money'],
+        ["Bir mijozdan o'rtacha (so'm)", paidList.length ? Math.round(total / paidList.length) : 0, 'money'],
+        ['Jami bronlar', list.reduce((s, r) => s + (r.usage?.bookings ?? 0), 0), 'int'],
+        ['Bloklanganlar', list.filter((r) => r.status === 'blocked').length, 'int'],
+      ],
+    });
   };
 
   const loading = !users.data;
@@ -73,7 +100,10 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
       <PageHeader
         title="Mijozlar"
         sub={loading ? 'Yuklanmoqda…' : `${rows.length} ta mijoz · bugun ${today} ta yangi · ${counts.ab} ta faol obunachi · jami to'lov ${som(revenue)}`}
-        right={<Button kind="ghost" icon={Download} onClick={exportCsv} disabled={!list.length}>CSV yuklab olish</Button>}
+        right={<>
+          <Button icon={FileSpreadsheet} onClick={exportXlsx} disabled={!list.length}>Excel yuklab olish</Button>
+          <Button kind="ghost" icon={Download} onClick={() => downloadCsv(file, cols, list)} disabled={!list.length}>CSV</Button>
+        </>}
       />
       <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
         <Segmented<Filter>

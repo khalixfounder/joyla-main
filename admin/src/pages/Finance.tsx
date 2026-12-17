@@ -1,4 +1,5 @@
-import { CheckCircle2, RotateCcw, Send, Undo2 } from 'lucide-react';
+import { CheckCircle2, FileSpreadsheet, RotateCcw, Send, Undo2 } from 'lucide-react';
+import { downloadXlsx, type Col } from '../xlsx';
 import { useState } from 'react';
 import { api, compact, dt, som, useApi } from '../api';
 import { Badge, Button, Segmented, Donut, ErrorNote, Glass, KpiStrip, Modal, Page, PageHeader, PanelHead, Skeleton, txTone, useToast, Empty } from '../ui';
@@ -15,6 +16,40 @@ export function Finance() {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
   const f = fin.data;
+
+  const KIND: Record<string, string> = { '': 'Barcha turlar', abonement: 'Obuna', booking: 'Bron', refund: 'Qaytarish' };
+  const exportTx = () => {
+    const list = txs.data ?? [];
+    const cols: Col<Tx>[] = [
+      { title: 'ID', value: (t) => t.id, type: 'mono', width: 18 },
+      { title: 'Turi', value: (t) => kindLabel[t.kind] ?? t.kind, width: 15 },
+      { title: 'Provayder', value: (t) => t.providerName, width: 13 },
+      { title: "Summa (so'm)", value: (t) => (t.kind === 'refund' ? -t.amount : t.amount), type: 'money', sum: true },
+      { title: "Provayder haqi (so'm)", value: (t) => t.providerFee ?? 0, type: 'money', sum: true },
+      { title: 'Holat', value: (t) => txTone[t.status]?.[0] ?? t.status, type: 'status', tone: (t) => txTone[t.status]?.[1] },
+      { title: 'Yaratilgan', value: (t) => t.createdAt, type: 'datetime' },
+      { title: "To'langan", value: (t) => t.paidAt, type: 'datetime' },
+      { title: 'Mijoz ID', value: (t) => t.userId, type: 'mono', width: 18 },
+    ];
+    const ok = list.filter((t) => t.status === 'success' && t.kind !== 'refund');
+    const refunds = list.filter((t) => t.kind === 'refund' && t.status === 'success');
+    const gross = ok.reduce((s, t) => s + t.amount, 0);
+    const back = refunds.reduce((s, t) => s + t.amount, 0);
+    downloadXlsx(`joyla-tolovlar-${new Date().toISOString().slice(0, 10)}`, [{ name: 'Tranzaksiyalar', title: "Joyla — To'lovlar", subtitle: KIND[kind] ?? kind, cols, rows: list }], {
+      title: "To'lovlar — xulosa",
+      items: [
+        ['Tranzaksiyalar', list.length, 'int'],
+        ['Muvaffaqiyatli to\'lovlar', ok.length, 'int'],
+        ["Tushum (so'm)", gross, 'money'],
+        ["Qaytarilgan (so'm)", back, 'money'],
+        ["Sof tushum (so'm)", gross - back, 'money'],
+        ["Provayderlar haqi (so'm)", ok.reduce((s, t) => s + (t.providerFee ?? 0), 0), 'money'],
+        ['Rad etilgan / muvaffaqiyatsiz', list.filter((t) => t.status === 'failed').length, 'int'],
+        ["Obuna tushumi (so'm)", ok.filter((t) => t.kind === 'abonement' || t.kind === 'renewal').reduce((s, t) => s + t.amount, 0), 'money'],
+        ["Bron tushumi (so'm)", ok.filter((t) => t.kind === 'booking').reduce((s, t) => s + t.amount, 0), 'money'],
+      ],
+    });
+  };
 
   const doRefund = async () => {
     if (!refundTx) return;
@@ -70,7 +105,10 @@ export function Finance() {
       <Glass pad={0}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 20px', borderBottom: '1px solid var(--line)' }}>
           <h3 style={{ fontSize: 14.5, fontWeight: 600 }}>Tranzaksiyalar</h3>
-          <Segmented value={kind} onChange={setKind} items={[['', 'Hammasi'], ['abonement', 'Obuna'], ['booking', 'Bron'], ['refund', 'Qaytarish']]} />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <Segmented value={kind} onChange={setKind} items={[['', 'Hammasi'], ['abonement', 'Obuna'], ['booking', 'Bron'], ['refund', 'Qaytarish']]} />
+            <Button small kind="ghost" icon={FileSpreadsheet} onClick={exportTx} disabled={!txs.data?.length}>Excel</Button>
+          </div>
         </div>
         <table className="t">
           <thead><tr><th>ID</th><th>Turi</th><th>Provayder</th><th>Summa</th><th>Holat</th><th>Vaqt</th><th /></tr></thead>
