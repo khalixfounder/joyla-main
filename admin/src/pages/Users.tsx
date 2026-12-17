@@ -470,7 +470,7 @@ export function AccessModal({ user, onClose, onDone }: { user: { id: string; nam
         </>
       ) : (
         <>
-          <div style={{ marginBottom: 16 }}><Segmented value={tab} onChange={(v) => setTab(v as 'password' | 'phone')} options={[{ value: 'password', label: 'Parolni tiklash' }, { value: 'phone', label: 'Telefonni almashtirish' }]} /></div>
+          <div style={{ marginBottom: 16 }}><Segmented<'password' | 'phone'> value={tab} onChange={setTab} items={[['password', 'Parolni tiklash'], ['phone', 'Telefonni almashtirish']]} /></div>
           <Field label={tab === 'phone' ? 'Hozirgi telefon' : 'Telefon'}><input className="input num" value={user?.phone ?? ''} disabled /></Field>
           {tab === 'phone' && <Field label="Yangi telefon raqami"><input className="input num" inputMode="tel" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>}
           <Field label="Yangi vaqtinchalik parol">

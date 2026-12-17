@@ -160,7 +160,7 @@ export function Clients({ query = '', feed, isOwner = false }: { query?: string;
   );
 }
 
-function ClientDrawer({ row, onClose, onChanged, onMoney, isOwner }: { isOwner: boolean; row: Row | null; onClose: () => void; onChanged: () => void; onMoney: () => void }) {
+function ClientDrawer({ row, onClose, onChanged, isOwner }: { isOwner: boolean; row: Row | null; onClose: () => void; onChanged: () => void; onMoney: () => void }) {
   const bookings = useApi<Booking[]>(row ? `/booking/admin/bookings?userId=${row.id}` : null);
   const txs = useApi<Tx[]>(row ? `/payment/admin/transactions?userId=${row.id}` : null);
   const toast = useToast();
