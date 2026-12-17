@@ -150,7 +150,10 @@ setInterval(sweep, 10_000);
 
 // ---------- Yaratish ----------
 async function createBooking(u, body, idemKey) {
-  if (idemKey && db.data.idem[idemKey]) return find(db.data.idem[idemKey]);
+  // kalit foydalanuvchiga bog'lanadi; bekor/muddati o'tgan bron qayta ishlatilmaydi
+  if (idemKey) idemKey = `${u.sub}:${idemKey}`;
+  const prev = idemKey && db.data.idem[idemKey] && db.data.bookings.find((x) => x.id === db.data.idem[idemKey]);
+  if (prev && prev.userId === u.sub && ['hold', 'confirmed', 'checked_in'].includes(prev.status)) return prev;
   const { roomId, payment } = body;
   const hours = Math.max(1, Math.min(12, Number(body.hours) || 1));
   const start = new Date(body.start);

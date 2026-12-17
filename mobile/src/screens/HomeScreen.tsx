@@ -195,7 +195,7 @@ function AbonementCard() {
       <T style={{ color: 'rgba(255,255,255,0.7)', fontFamily: font.medium, fontSize: 12, marginTop: 10 }}>Tejaganingiz</T>
       <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 32, lineHeight: 38 }}>{som(saved)}</T>
       <View style={{ marginTop: 10 }}>
-        <Progress value={frac} color={colors.accent} height={6} />
+        <Progress value={1 - frac} color={colors.accent} height={6} track="rgba(255,255,255,0.18)" />
       </View>
       <T style={{ color: 'rgba(255,255,255,0.75)', fontSize: 12, marginTop: 8, fontFamily: font.regular }}>
         {frozen ? `Muzlatilgan: ${dateLabel(new Date(a.frozenUntil!))} gacha` : `${dateLabel(new Date(a.end))} gacha · har joyda 10–50% chegirma`}

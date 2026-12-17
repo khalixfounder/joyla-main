@@ -214,6 +214,13 @@ export function Header({ title, right }: { title?: string; right?: React.ReactNo
   );
 }
 
+/** Keng ekranda (planshet/kompyuter) kontentni o'qish kengligida markazga oladi */
+export function WideFrame({ children, max = 720 }: { children: React.ReactNode; max?: number }) {
+  const { width } = useWindowDimensions();
+  if (width <= max + 40) return <>{children}</>;
+  return <View style={{ flex: 1, width: '100%', maxWidth: max, alignSelf: 'center' }}>{children}</View>;
+}
+
 export function Screen({
   children,
   header,

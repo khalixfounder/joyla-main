@@ -10,7 +10,7 @@ import * as ImageManipulator from 'expo-image-manipulator';
 import { Input, ListItem, SectionTitle, Segment, ToggleRow } from '../components/more';
 import { VenueCard } from '../components/VenueCard';
 import { AddCardSheet } from '../components/AddCardSheet';
-import { Badge, Button, Card, Chip, Empty, Header, IconName, Row, Screen, T } from '../components/ui';
+import { Badge, Button, Card, Chip, Empty, Header, IconName, Row, Screen, T, WideFrame } from '../components/ui';
 import { ChatMsg, Lang, Notice } from '../data/types';
 import { venues } from '../data/venues';
 import { isActive, priceFor } from '../logic/abonement';
@@ -311,7 +311,7 @@ export function ChatScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}><WideFrame>
       <View style={s.aiHead}>
         <Pressable onPress={nav.pop} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
         <AiAvatar size={42} />
@@ -425,7 +425,7 @@ export function ChatScreen() {
           </View>
         </KeyboardAvoidingView>
       </LinearGradient>
-    </SafeAreaView>
+    </WideFrame></SafeAreaView>
   );
 }
 

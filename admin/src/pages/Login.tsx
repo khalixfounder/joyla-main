@@ -46,7 +46,7 @@ export function Login({ onDone }: { onDone: () => void }) {
     <div style={{ height: '100%', display: 'grid', placeItems: 'center', padding: 24 }}>
       <div style={{ width: 380 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 28 }}>
-          <img src="/favicon.svg" alt="Joyla" width={36} height={36} style={{ borderRadius: 10 }} />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="Joyla" width={36} height={36} style={{ borderRadius: 10 }} />
           <div style={{ lineHeight: 1.2 }}>
             <div style={{ fontWeight: 600, fontSize: 16 }}>Joyla</div>
             <div className="muted" style={{ fontSize: 12.5 }}>Boshqaruv paneli</div>

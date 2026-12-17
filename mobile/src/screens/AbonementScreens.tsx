@@ -86,7 +86,7 @@ export function AbonementScreen() {
             </View>
           </Row>
           <View style={{ marginTop: 10 }}>
-            <Progress value={1 - left / totalDays} color={colors.accent} height={6} />
+            <Progress value={left / totalDays} color={colors.accent} height={6} track="rgba(255,255,255,0.18)" />
           </View>
           <T style={{ color: 'rgba(255,255,255,0.8)', fontSize: 12, marginTop: 8, fontFamily: font.regular }}>
             {frozen ? `Muzlatilgan: ${dateLabel(new Date(a.frozenUntil!))} gacha. Chegirma vaqtincha ishlamaydi.` : `Hamkor joylarda 10–50% chegirma · ${counted.length} ta chegirmali bron`}

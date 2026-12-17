@@ -270,7 +270,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           guestsGifted: w.abonement?.guests ?? [],
           lots: w.lots.map((l) => ({ id: l.id, amount: l.amount, remaining: l.left, expiresAt: l.expiresAt, source: 'period' as const })),
           ledger: [...w.ledger].reverse(),
-          bookings: bk.bookings.map((b) => ({ ...b, reviewed: s.bookings.find((x) => x.id === b.id)?.reviewed })),
+          bookings: [
+            // sync so'rovidan keyin yaratilgan bronlar eskirgan javob bilan o'chib ketmasin
+            ...s.bookings.filter((x) => !bk.bookings.some((b) => b.id === x.id) && Date.now() - new Date(x.createdAt ?? 0).getTime() < 60_000),
+            ...bk.bookings.map((b) => ({ ...b, reviewed: s.bookings.find((x) => x.id === b.id)?.reviewed })),
+          ],
           score: bk.score,
           coins: coinWallet?.balance ?? s.coins,
           payments: mapPayments(tx),

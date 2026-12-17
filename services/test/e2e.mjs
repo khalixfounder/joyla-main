@@ -69,6 +69,17 @@ async function cardBook(body, token) {
 }
 const noCr = await req('POST', '/booking/bookings', { roomId: 'chust-m4', start: nextHour(3), hours: 1, payment: 'credit' }, ct);
 ok(noCr.status === 400 && noCr.code === 'no_credits', 'kirish paketlari (kredit) endi ishlatilmaydi');
+// Idempotentlik kaliti foydalanuvchiga bog'langan: boshqa mijoz birovning bronini ololmaydi
+{
+  const ct2 = await login('+99894' + String(Math.floor(1e6 + Math.random() * 9e6)), 'client');
+  const key = { 'idempotency-key': 'same-key-' + phone };
+  const body = { roomId: 'chust-m4', start: new Date(Date.now() + 20 * 60e3).toISOString(), hours: 1, payment: 'card' };
+  const a = await req('POST', '/booking/bookings', body, ct, key);
+  const bb = await req('POST', '/booking/bookings', body, ct2, key);
+  ok(a.status === 'hold' && bb.id !== a.id && bb.clientPhone !== a.clientPhone, 'idempotentlik kaliti boshqa mijozga birovning bronini qaytarmaydi');
+  await req('POST', `/booking/bookings/${a.id}/cancel`, null, ct);
+  if (bb.id) await req('POST', `/booking/bookings/${bb.id}/cancel`, null, ct2);
+}
 // Obunasiz: to'liq narx
 const b1 = await cardBook({ roomId: 'chust-m4', start: new Date(Date.now() + 10 * 60e3).toISOString(), hours: 1 }, ct);
 ok(b1.status === 'confirmed' && !b1.member && b1.discount === 0 && b1.amount === b1.fullAmount && b1.amount > 0, `obunasiz bron: to'liq narx ${b1.amount} so'm`);

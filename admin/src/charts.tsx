@@ -65,7 +65,7 @@ export function DonutChart({ data, size = 168, thickness = 22, centerLabel, cent
             const off = -acc;
             acc += len;
             return (
-              <circle key={d.label} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={d.color ?? seriesColor(i)}
+              <circle key={`${d.label}-${i}`} cx={size / 2} cy={size / 2} r={r} fill="none" stroke={d.color ?? seriesColor(i)}
                 strokeWidth={hover === i ? thickness + 4 : thickness} strokeDasharray={`${dash} ${C - dash}`} strokeDashoffset={off}
                 transform={`rotate(-90 ${size / 2} ${size / 2})`} style={{ transition: 'stroke-width .15s, opacity .15s', opacity: hover == null || hover === i ? 1 : 0.35, cursor: 'default' }}
                 onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} />
@@ -83,7 +83,7 @@ export function DonutChart({ data, size = 168, thickness = 22, centerLabel, cent
       </div>
       <div className="donut-legend">
         {data.map((d, i) => (
-          <div key={d.label} className="legend-row" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} data-on={hover === i || undefined}>
+          <div key={`${d.label}-${i}`} className="legend-row" onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)} data-on={hover === i || undefined}>
             <span className="sw" style={{ background: d.color ?? seriesColor(i) }} />
             <span className="lbl">{d.label}</span>
             <span className="num val">{format(d.value)}</span>
@@ -139,8 +139,8 @@ export function LineChart({ data, height = 240, format = String, color = SERIES[
               <stop offset="1" stopColor={color} stopOpacity={0} />
             </linearGradient>
           </defs>
-          {ticks.map((t) => (
-            <g key={t}>
+          {ticks.map((t, ti) => (
+            <g key={ti}>
               <line x1={padL} x2={W - padR} y1={y(t)} y2={y(t)} stroke={t ? '#efedf2' : '#d6d2dc'} />
               <text x={padL - 8} y={y(t)} dy="0.32em" textAnchor="end" className="axis">{short(t)}</text>
             </g>
@@ -262,7 +262,7 @@ export function RankBars({ data, format = String, color = SERIES[0] }: { data: {
   return (
     <div style={{ display: 'grid', gap: 12 }}>
       {data.map((d, i) => (
-        <div key={d.label} style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr) auto', gap: 10, alignItems: 'center' }}>
+        <div key={`${d.label}-${i}`} style={{ display: 'grid', gridTemplateColumns: '20px minmax(0, 1fr) auto', gap: 10, alignItems: 'center' }}>
           <span className="dim num" style={{ fontSize: 12 }}>{i + 1}</span>
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 13, marginBottom: 5 }}>

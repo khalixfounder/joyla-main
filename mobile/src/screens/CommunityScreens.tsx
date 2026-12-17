@@ -8,7 +8,7 @@ import { api } from '../api';
 import { Input, Progress, Segment, Sheet, Toast, useToast } from '../components/more';
 import { Avatar, GroupAvatar, LevelBadge, NameLine, PostCard, StatPill } from '../components/social';
 import { StoriesBar } from '../components/Stories';
-import { Button, Card, Empty, Header, Row, Screen, T } from '../components/ui';
+import { Button, Card, Empty, Header, Row, Screen, T, WideFrame } from '../components/ui';
 import { photoUri } from '../components/VenueMedia';
 import { pickImage } from '../logic/images';
 import { ago, hhmm, som } from '../logic/rules';
@@ -51,7 +51,7 @@ export function CommunityScreen() {
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top']}><WideFrame>
       <View style={{ paddingHorizontal: space(2), paddingTop: space(1) }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <View>
@@ -80,7 +80,7 @@ export function CommunityScreen() {
       <PeopleSheet visible={people} onClose={() => setPeople(false)} />
       {me && !me.usernameSet && <Onboarding me={me} />}
       <Toast text={toast} />
-    </SafeAreaView>
+    </WideFrame></SafeAreaView>
   );
 }
 
@@ -262,7 +262,7 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
   const joined = info ? info.joined : true;
   const isGroup = info?.type === 'group';
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}><WideFrame>
       <View style={s.roomHead}>
         <Pressable onPress={nav.pop} hitSlop={10} style={s.backBtn}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
         <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }} onPress={() => (info?.type === 'direct' && info.peer ? nav.push({ name: 'user', id: info.peer.userId }) : setMembers(true))}>
@@ -399,7 +399,7 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
         )}
       </Sheet>
       <Toast text={toast} />
-    </SafeAreaView>
+    </WideFrame></SafeAreaView>
   );
 }
 

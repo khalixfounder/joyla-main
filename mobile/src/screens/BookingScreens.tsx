@@ -109,9 +109,15 @@ export function PaymentScreen({ bookingId }: { bookingId: string }) {
         </T>
         <Divider />
         <Row style={{ justifyContent: 'space-between' }}>
-          <T v="small">Narx (hamkor ro'yxat narxi)</T>
-          <T v="smallStrong">{som(b.amount)}</T>
+          <T v="small">Kirish narxi</T>
+          <T v="smallStrong">{som(b.fullAmount ?? b.amount)}</T>
         </Row>
+        {!!b.discount && (b.fullAmount ?? 0) > b.amount && (
+          <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
+            <T v="small">Obuna chegirmasi (−{b.discount}%)</T>
+            <T v="smallStrong" style={{ color: colors.free }}>−{som((b.fullAmount ?? 0) - b.amount)}</T>
+          </Row>
+        )}
         <Row style={{ justifyContent: 'space-between', marginTop: 4 }}>
           <T v="small">Xizmat haqi</T>
           <T v="smallStrong">0 so'm</T>

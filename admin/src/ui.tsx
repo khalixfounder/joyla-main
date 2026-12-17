@@ -224,8 +224,8 @@ export function Bars({ data }: { data: { label: string; value: number }[]; heigh
   const max = Math.max(1, ...data.map((d) => d.value));
   return (
     <div style={{ display: 'grid', gap: 10, alignContent: 'start' }}>
-      {data.map((d) => (
-        <div key={d.label} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 170px) 1fr 40px', gap: 12, alignItems: 'center', fontSize: 13 }}>
+      {data.map((d, i) => (
+        <div key={`${d.label}-${i}`} style={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 170px) 1fr 40px', gap: 12, alignItems: 'center', fontSize: 13 }}>
           <span className="muted" style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d.label}</span>
           <div style={{ height: 8, background: '#efedf2', borderRadius: 2 }}>
             <div style={{ width: `${(d.value / max) * 100}%`, height: '100%', background: 'var(--plum)', borderRadius: 2 }} />
@@ -245,11 +245,11 @@ export function Donut({ data, center }: { data: { label: string; value: number }
     <div style={{ display: 'grid', gap: 14, width: '100%' }}>
       {center && <div>{center}</div>}
       <div style={{ display: 'flex', height: 10, borderRadius: 3, overflow: 'hidden', background: '#efedf2', gap: 2 }}>
-        {data.map((d, i) => <div key={d.label} title={`${d.label}: ${Math.round((d.value / total) * 100)}%`} style={{ width: `${(d.value / total) * 100}%`, background: shareColors[i % shareColors.length] }} />)}
+        {data.map((d, i) => <div key={`${d.label}-${i}`} title={`${d.label}: ${Math.round((d.value / total) * 100)}%`} style={{ width: `${(d.value / total) * 100}%`, background: shareColors[i % shareColors.length] }} />)}
       </div>
       <div style={{ display: 'grid', gap: 8 }}>
         {data.map((d, i) => (
-          <div key={d.label} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
+          <div key={`${d.label}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13 }}>
             <span style={{ width: 8, height: 8, borderRadius: 2, background: shareColors[i % shareColors.length] }} />
             <span style={{ flex: 1 }} className="muted">{d.label}</span>
             <span className="num" style={{ fontWeight: 500 }}>{Math.round((d.value / total) * 100)}%</span>

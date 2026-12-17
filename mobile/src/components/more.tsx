@@ -246,9 +246,9 @@ export function Segment<K extends string>({ items, value, onChange }: { items: [
   );
 }
 
-export function Progress({ value, color = colors.primary, height = 8 }: { value: number; color?: string; height?: number }) {
+export function Progress({ value, color = colors.primary, height = 8, track = colors.border }: { value: number; color?: string; height?: number; track?: string }) {
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: colors.border, overflow: 'hidden' }}>
+    <View style={{ height, borderRadius: height, backgroundColor: track, overflow: 'hidden' }}>
       <View style={{ height, width: `${Math.max(0, Math.min(100, value * 100))}%`, backgroundColor: color, borderRadius: height }} />
     </View>
   );
@@ -306,7 +306,7 @@ export function useToast(): [string | null, (t: string) => void] {
 const s = StyleSheet.create({
   otp: { marginTop: space(2), height: 60, borderRadius: radius.input, borderWidth: 1.5, borderColor: colors.border, backgroundColor: colors.bg, textAlign: 'center', letterSpacing: 10, fontSize: 24, fontFamily: font.semibold, color: colors.text },
   backdrop: { flex: 1, backgroundColor: 'rgba(26,18,32,0.45)' },
-  sheet: { backgroundColor: colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space(3), paddingBottom: space(5) },
+  sheet: { width: '100%', maxWidth: 640, alignSelf: 'center', backgroundColor: colors.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: space(3), paddingBottom: space(5) },
   grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2, backgroundColor: colors.border, marginBottom: space(2), marginTop: -8 },
   input: {
     height: 52,

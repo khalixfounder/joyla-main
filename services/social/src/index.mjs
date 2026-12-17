@@ -280,7 +280,7 @@ const gameView = (g, viewer) => {
   return {
     id: g.id, chatId: g.chatId, title: g.title, question: g.question, options: g.options, reward: g.reward, endsAt: g.endsAt, createdAt: g.createdAt,
     answered: mine ? mine.i : null, correct: mine || over ? g.answer : null, players: Object.keys(g.answers).length,
-    winners: g.winners.slice(0, 10).map(brief), over,
+    winners: g.winners.slice(0, 10).map((p) => brief(p.userId)), over,
   };
 };
 function postSystem(c, text, kind = 'system', extra = {}) {
@@ -864,7 +864,7 @@ serve({
         messages: D().messages.filter((m) => m.userId !== 'system').length, posts: D().posts.filter((p) => !p.hidden).length,
         likes: D().posts.reduce((s, p) => s + p.likes.length, 0), games: D().games.length, gamePlays: D().games.reduce((s, g) => s + Object.keys(g.answers).length, 0),
         stars: profiles.reduce((s, p) => s + p.stars, 0), openReports: D().reports.filter((r) => r.status === 'open').length, days,
-        top: Object.values(D().profiles).sort((a, b) => b.stars - a.stars).slice(0, 10).map(brief),
+        top: Object.values(D().profiles).sort((a, b) => b.stars - a.stars).slice(0, 10).map((p) => brief(p.userId)),
       };
     }],
     ['GET', '/admin/groups', (ctx) => {
