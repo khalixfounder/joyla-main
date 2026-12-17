@@ -271,10 +271,10 @@ export function SectionTitle({ title, action, onAction }: { title: string; actio
 
 export function IconBtn({ icon, onPress, badge, dark }: { icon: IconName; onPress: () => void; badge?: number; dark?: boolean }) {
   return (
-    <Pressable onPress={onPress} style={[s.round, dark && { backgroundColor: 'rgba(255,255,255,0.15)' }]} hitSlop={6}>
+    <Pressable onPress={onPress} style={({ pressed }) => [s.round, dark && { backgroundColor: 'rgba(255,255,255,0.15)', borderColor: 'rgba(255,255,255,0.28)', shadowOpacity: 0 }, pressed && { transform: [{ scale: 0.94 }] }]} hitSlop={6}>
       <Ionicons name={icon} size={20} color={dark ? colors.white : colors.primary} />
       {!!badge && (
-        <View style={[s.badge, { position: 'absolute', top: -2, right: -2 }]}>
+        <View style={[s.badge, { position: 'absolute', top: -4, right: -4, marginRight: 0, borderWidth: 2, borderColor: colors.white, minWidth: 22, height: 22, borderRadius: 11 }]}>
           <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 10 }}>{badge > 9 ? '9+' : badge}</T>
         </View>
       )}
@@ -325,6 +325,6 @@ const s = StyleSheet.create({
   segment: { flexDirection: 'row', backgroundColor: colors.white, borderRadius: 999, padding: 4, borderWidth: 1, borderColor: colors.border },
   segItem: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
   segActive: { backgroundColor: colors.primary },
-  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECE6F0', alignItems: 'center', justifyContent: 'center', shadowColor: '#3B1046', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   toast: { position: 'absolute', bottom: 110, alignSelf: 'center', backgroundColor: colors.text, paddingHorizontal: 18, paddingVertical: 12, borderRadius: 999 },
 });

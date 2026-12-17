@@ -77,7 +77,7 @@ export function HomeScreen() {
 
       {upcoming && <UpcomingCard b={upcoming} />}
 
-      <Row gap={10} style={{ marginTop: space(2) }}>
+      <Row gap={10} style={{ marginTop: space(2), alignItems: 'stretch' }}>
         <Pressable onPress={() => nav.goTab('search', { stamp: Date.now(), onlyFree: false, mapMode: true })} style={[s.bigTile, { backgroundColor: '#EAF4FF' }]}>
           <Ionicons name="map" size={24} color="#1F5FA8" />
           <T v="bodyStrong" style={{ marginTop: 8 }}>Xarita</T>

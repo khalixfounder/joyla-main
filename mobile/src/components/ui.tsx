@@ -345,7 +345,7 @@ const styles = StyleSheet.create({
   },
   badge: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8, height: 24, borderRadius: 999, alignSelf: 'flex-start' },
   header: { height: 52, flexDirection: 'row', alignItems: 'center', paddingHorizontal: space(1) },
-  iconBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
+  iconBtn: { width: 40, height: 40, borderRadius: 20, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECE6F0', alignItems: 'center', justifyContent: 'center', shadowColor: '#3B1046', shadowOpacity: 0.07, shadowRadius: 8, shadowOffset: { width: 0, height: 3 }, elevation: 2 },
   footer: {
     padding: space(2),
     paddingBottom: space(3),

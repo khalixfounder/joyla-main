@@ -106,7 +106,7 @@ function MeCard({ me, onClaim }: { me: Me; onClaim: () => void }) {
           {next ? `Keyingi darajagacha ${next - me.stars} ⭐` : 'Eng yuqori daraja!'}
         </Text>
       </View>
-      <Row gap={8} style={{ marginTop: 10 }}>
+      <Row gap={8} style={{ marginTop: 10, alignItems: 'stretch' }}>
         <StatPill icon="star" value={me.stars} label="yulduz" color="#F2C94C" onPress={() => nav.push({ name: 'coins' })} />
         <StatPill icon="logo-bitcoin" value={me.coins} label={`coin ≈ ${som(me.coins * 500)}`} color="#F2C94C" onPress={() => nav.push({ name: 'coins' })} />
         <StatPill icon="people" value={me.followers} label="obunachi" color={colors.accent} onPress={() => nav.push({ name: 'user', id: me.userId })} />
@@ -1034,7 +1034,7 @@ export function CoinsScreen() {
 }
 
 const s = StyleSheet.create({
-  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
+  round: { width: 42, height: 42, borderRadius: 21, backgroundColor: colors.white, borderWidth: 1, borderColor: '#ECE6F0', alignItems: 'center', justifyContent: 'center', shadowColor: '#3B1046', shadowOpacity: 0.08, shadowRadius: 10, shadowOffset: { width: 0, height: 4 }, elevation: 2 },
   meCard: { marginTop: space(1.5), borderRadius: 20, padding: 14 },
   daily: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: '#F2C94C', paddingHorizontal: 10, height: 32, borderRadius: 999 },
   chatRow: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: space(2), paddingVertical: 11 },

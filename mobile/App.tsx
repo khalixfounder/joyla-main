@@ -224,8 +224,9 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  tabbar: { backgroundColor: 'rgba(255,255,255,0.97)', borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#E4DEE8', paddingTop: 7, shadowColor: '#3B1046', shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: -4 }, elevation: 8 },
-  tabRow: { flexDirection: 'row', width: '100%', maxWidth: 620, alignSelf: 'center' },
+  // suzuvchi kapsula: oq, yumaloq, yumshoq binafsha soya
+  tabbar: { backgroundColor: colors.bg, paddingHorizontal: 12, paddingTop: 6 },
+  tabRow: { flexDirection: 'row', width: '100%', maxWidth: 560, alignSelf: 'center', backgroundColor: colors.white, borderRadius: 28, borderWidth: 1, borderColor: '#EEE8F1', paddingVertical: 8, paddingHorizontal: 4, shadowColor: '#3B1046', shadowOpacity: 0.1, shadowRadius: 22, shadowOffset: { width: 0, height: 8 }, elevation: 10 },
   tab: { flex: 1, alignItems: 'center' },
   tabIconBox: { width: 48, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   tabIconBg: { flex: 1, borderRadius: 16, shadowColor: '#6A1A77', shadowOpacity: 0.35, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
