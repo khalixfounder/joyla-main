@@ -39,6 +39,20 @@ export function Profile() {
   const [saving, setSaving] = useState(false);
   const [draft, setDraft] = useState<{ image?: string; text: string; bg: string }>({ text: '', bg: BGS[0] });
   const [posting, setPosting] = useState(false);
+  const [pw, setPw] = useState({ cur: '', next: '', again: '' });
+  const [pwBusy, setPwBusy] = useState(false);
+  const changePw = async () => {
+    setPwBusy(true);
+    try {
+      await api('/auth/password', { method: 'POST', body: { current: pw.cur, next: pw.next } });
+      setPw({ cur: '', next: '', again: '' });
+      toast('Parol yangilandi');
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    } finally {
+      setPwBusy(false);
+    }
+  };
   const avatarIn = useRef<HTMLInputElement>(null);
   const storyIn = useRef<HTMLInputElement>(null);
 
@@ -121,6 +135,18 @@ export function Profile() {
                 <button className="btn btn-primary" disabled={!dirty || saving || form.name.trim().length < 2} onClick={save}>{saving ? 'Saqlanmoqda…' : 'Saqlash'}</button>
               </div>
             </div>
+          </Glass>
+          <Glass pad={0}>
+            <PanelHead title="Parolni o'zgartirish" />
+            <form style={{ padding: 20, display: 'grid', gap: 14 }} onSubmit={(e) => (e.preventDefault(), changePw())}>
+              <Field label="Joriy parol"><input className="input" type="password" autoComplete="current-password" value={pw.cur} onChange={(e) => setPw({ ...pw, cur: e.target.value })} /></Field>
+              <Field label="Yangi parol (kamida 6 belgi)"><input className="input" type="password" autoComplete="new-password" value={pw.next} onChange={(e) => setPw({ ...pw, next: e.target.value })} /></Field>
+              <Field label="Yangi parolni takrorlang"><input className="input" type="password" autoComplete="new-password" value={pw.again} onChange={(e) => setPw({ ...pw, again: e.target.value })} /></Field>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                <span style={{ color: 'var(--bad)', fontSize: 13 }}>{pw.again && pw.next !== pw.again ? 'Parollar mos emas' : ''}</span>
+                <button className="btn btn-primary" type="submit" disabled={pwBusy || !pw.cur || pw.next.length < 6 || pw.next !== pw.again}>{pwBusy ? 'Saqlanmoqda…' : 'Parolni saqlash'}</button>
+              </div>
+            </form>
           </Glass>
         </div>
 
