@@ -1,3 +1,4 @@
+import { CardGrid } from '../components/CardGrid';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Animated, FlatList, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -593,12 +594,12 @@ export function SavedScreen() {
             text={tab === 'fav' ? 'Joy kartasidagi ♡ ni bosing.' : 'Band joyda "Joy bo\'shasa xabar bering" ni bosing — bo\'shashi bilan Telegram\'ga xabar keladi.'}
           />
         ) : (
-          list.map((v) => (
+          <CardGrid>{list.map((v) => (
             <View key={v.id}>
               <VenueCard venue={v} />
               {tab === 'wait' && <Button title="Ro'yxatdan chiqish" kind="ghost" onPress={() => toggleWaitlist(v.id)} />}
             </View>
-          ))
+          ))}</CardGrid>
         )}
       </View>
     </Screen>

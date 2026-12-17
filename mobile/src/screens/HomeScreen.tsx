@@ -1,3 +1,4 @@
+import { CardGrid } from '../components/CardGrid';
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -136,11 +137,11 @@ export function HomeScreen() {
       )}
 
       <SectionTitle title="Siz uchun tavsiya" action="Hammasi" onAction={() => nav.goTab('search', {})} />
-      <View style={{ gap: space(1.5) }}>
+      <CardGrid>
         {recs.map((v) => (
           <VenueCard key={v.id} venue={v} />
         ))}
-      </View>
+      </CardGrid>
 
       <SectionTitle title="Bugun bo'sh" action="Xaritada" onAction={() => nav.goTab('search', { onlyFree: true })} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginHorizontal: -space(2) }} contentContainerStyle={{ paddingHorizontal: space(2), gap: space(1.5) }}>

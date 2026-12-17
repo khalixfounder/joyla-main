@@ -1,3 +1,4 @@
+import { CardGrid } from '../components/CardGrid';
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
@@ -267,7 +268,7 @@ export function SearchScreen() {
               }
             />
           ) : (
-            results.map(({ v, a, free }) => (
+            <CardGrid>{results.map(({ v, a, free }) => (
               <View key={v.id}>
                 <VenueCard venue={v} />
                 {when && free.length > 0 && (
@@ -297,7 +298,7 @@ export function SearchScreen() {
                   </Pressable>
                 )}
               </View>
-            ))
+            ))}</CardGrid>
           )}
         </ScrollView>
       )}
