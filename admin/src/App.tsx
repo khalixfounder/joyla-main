@@ -3,7 +3,7 @@ import type { LucideIcon } from 'lucide-react';
 import { BarChart3, Building2, CalendarCheck2, Coins as CoinsIcon, CreditCard, Gem, LayoutDashboard, LogOut, MessageSquare, MessagesSquare, ScrollText, Search, ShieldCheck, UserRound, Wallet } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import type { LiveEvent } from './api';
-import { api, session, useLive } from './api';
+import { API, api, session, useLive } from './api';
 import { Analytics } from './pages/Analytics';
 import { Audit } from './pages/Audit';
 import { Bookings } from './pages/Bookings';
@@ -15,11 +15,12 @@ import { Finance, Payouts } from './pages/Finance';
 import { Login } from './pages/Login';
 import { Messages } from './pages/Messages';
 import { Plans } from './pages/Plans';
+import { Profile } from './pages/Profile';
 import { UsersPage } from './pages/Users';
 import { Venues } from './pages/Venues';
 import { ToastProvider, useToast } from './ui';
 
-type PageId = 'dashboard' | 'analytics' | 'clients' | 'finance' | 'payouts' | 'venues' | 'bookings' | 'users' | 'plans' | 'messages' | 'audit' | 'community' | 'coins';
+type PageId = 'profile' | 'dashboard' | 'analytics' | 'clients' | 'finance' | 'payouts' | 'venues' | 'bookings' | 'users' | 'plans' | 'messages' | 'audit' | 'community' | 'coins';
 const nav: { group?: string; items: { id: PageId; label: string; icon: LucideIcon }[] }[] = [
   { items: [{ id: 'dashboard', label: 'Umumiy holat', icon: LayoutDashboard }, { id: 'analytics', label: 'Analitika', icon: BarChart3 }, { id: 'clients', label: 'Mijozlar', icon: UserRound }, { id: 'bookings', label: 'Bronlar', icon: CalendarCheck2 }, { id: 'messages', label: 'Xabarlar', icon: MessageSquare }] },
   { group: 'Pul', items: [{ id: 'finance', label: 'To\'lovlar', icon: Wallet }, { id: 'payouts', label: 'Hamkorlarga to\'lov', icon: CreditCard }, { id: 'plans', label: 'Tariflar va promo', icon: Gem }, { id: 'coins', label: 'Coinlar', icon: CoinsIcon }] },
@@ -27,7 +28,7 @@ const nav: { group?: string; items: { id: PageId; label: string; icon: LucideIco
   { group: 'Hamjamiyat', items: [{ id: 'community', label: 'Guruhlar va lenta', icon: MessagesSquare }] },
   { group: 'Nazorat', items: [{ id: 'audit', label: 'Audit jurnali', icon: ScrollText }] },
 ];
-const pages = new Set(nav.flatMap((g) => g.items.map((i) => i.id)));
+const pages = new Set<string>([...nav.flatMap((g) => g.items.map((i) => i.id)), 'profile']);
 
 // Brauzerlarda uz-UZ sana formati to'liq emas — qo'lda
 const UZ_DAYS = ['Yakshanba', 'Dushanba', 'Seshanba', 'Chorshanba', 'Payshanba', 'Juma', 'Shanba'];
@@ -40,6 +41,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   const initial = location.hash.slice(1) as PageId;
   const [page, setPage] = useState<PageId>(pages.has(initial) ? initial : 'dashboard');
   const [me, setMe] = useState<Me | null>(null);
+  const [avatar, setAvatar] = useState<string | undefined>();
   const [feed, setFeed] = useState<LiveEvent[]>([]);
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
@@ -53,6 +55,10 @@ function Shell({ onLogout }: { onLogout: () => void }) {
   useEffect(() => {
     api<Me>('/auth/me').then(setMe).catch(() => {});
   }, []);
+  // profil sahifasida rasm almashtirilsa, chapdagi avatar ham yangilanadi
+  useEffect(() => {
+    api<{ avatar?: string }>('/social/me').then((p) => setAvatar(p.avatar ? API + p.avatar : undefined)).catch(() => {});
+  }, [page]);
   useEffect(() => {
     location.hash = page;
     document.querySelector('main')?.scrollTo(0, 0);
@@ -74,6 +80,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     audit: <Audit />,
     community: <Community />,
     coins: <Coins />,
+    profile: <Profile />,
   };
 
   return (
@@ -101,8 +108,8 @@ function Shell({ onLogout }: { onLogout: () => void }) {
           ))}
         </nav>
         <div className="side-foot" style={{ borderTop: '1px solid var(--line)', padding: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-          <span className="avatar" style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, background: 'var(--plum-soft)', color: 'var(--plum)', display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: 13 }}>{me?.name?.[0] ?? 'A'}</span>
-          <div className="side-text" style={{ flex: 1, minWidth: 0, lineHeight: 1.25 }}>
+          <button onClick={() => setPage('profile')} title="Profil" aria-label="Profil" className="avatar" style={{ width: 32, height: 32, borderRadius: 16, flexShrink: 0, background: 'var(--plum-soft)', color: 'var(--plum)', display: 'grid', placeItems: 'center', fontWeight: 600, fontSize: 13, overflow: 'hidden', outline: page === 'profile' ? '2px solid var(--plum)' : 'none', outlineOffset: 2 }}>{avatar ? <img src={avatar} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} /> : me?.name?.[0] ?? 'A'}</button>
+          <div className="side-text" onClick={() => setPage('profile')} style={{ flex: 1, minWidth: 0, lineHeight: 1.25, cursor: 'pointer' }}>
             <div style={{ fontSize: 13, fontWeight: 500, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{me?.name ?? '…'}</div>
             <div className="muted" style={{ fontSize: 12 }}>{me?.adminRole === 'finance' ? 'Moliya' : 'Bosh administrator'}</div>
           </div>

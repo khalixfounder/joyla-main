@@ -429,5 +429,25 @@ const pt0 = pt;
   ok((await req('DELETE', '/auth/admin/admins/u_admin', null, at)).status === 400, 'super adminni o\'chirib bo\'lmaydi');
 }
 
+// --- Hamkor va admin profili + storislar ---
+{
+  const ptp = await login('+998901112233', 'partner');
+  const atp = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
+  const pm = await req('GET', '/social/me', null, ptp);
+  ok(pm.status === 200 && pm.staff === 'partner' && pm.verified, 'hamkor profili ochiladi (rasmiy belgi bilan)');
+  const am = await req('PATCH', '/social/me', { bio: 'Joyla jamoasi' }, atp);
+  ok(am.status === 200 && am.bio === 'Joyla jamoasi' && am.staff === 'admin', 'admin profilini tahrirladi');
+  const px = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  ok(!!(await req('PATCH', '/social/me', { avatar: px }, ptp)).avatar, 'hamkor profil rasmini almashtirdi');
+  const ps = await req('POST', '/social/stories', { text: 'Bugun 20% chegirma!', bg: '#7C2086' }, ptp);
+  ok(ps.status === 201 && (ps.award?.coins ?? 0) === 0, 'hamkor storis joyladi (coin berilmaydi)');
+  const seen = (await req('GET', '/social/stories', null, ct))._.find((g) => g.user.userId === pm.userId);
+  ok(seen && seen.user.staff === 'partner', 'mijoz hamkor storisini ko\'radi');
+  ok((await req('POST', `/social/stories/${ps.id}/reply`, { text: 'salom' }, ct)).code === 'no_reply', 'rasmiy storisga javob yozilmaydi');
+  const lb = (await req('GET', '/social/leaderboard', null, ct))._.top;
+  ok(!lb.some((u) => u.staff), 'hamkor va adminlar reytingga kirmaydi');
+  ok((await req('DELETE', `/social/stories/${ps.id}`, null, ptp)).status === 200, 'hamkor storisini o\'chirdi');
+}
+
 console.log(`\n${pass} o'tdi, ${fail} xato`);
 process.exit(fail ? 1 : 0);

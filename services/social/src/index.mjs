@@ -136,8 +136,11 @@ D().stories ||= [];
 // ---------- Yordamchilar ----------
 const day = () => new Date(Date.now() + 5 * 3600e3).toISOString().slice(0, 10); // Toshkent kuni
 const isUsername = (s) => /^[a-z0-9_.]{3,20}$/.test(s);
-async function profileOf(userId, name) {
+async function profileOf(userId, name, role) {
   let p = D().profiles[userId];
+  // Hamkor va adminlar ham profil/storis yuritadi: rasmiy belgi bilan, reyting va coinlarsiz
+  const staff = role === 'partner' || role === 'admin' ? role : undefined;
+  if (p && staff && p.role !== staff) { p.role = staff; db.save(); }
   if (!p) {
     let display = name;
     if (!display) {
@@ -147,7 +150,7 @@ async function profileOf(userId, name) {
     const tr = String(display || '').toLowerCase().replace(/o'|oʻ/g, 'o').replace(/g'|gʻ/g, 'g').replace(/sh/g, 'sh').replace(/[^a-z0-9]/g, '').slice(0, 14);
     let base = tr.length >= 3 && !/^(mijoz|joyla)/.test(tr) ? tr : 'user' + userId.replace(/[^a-z0-9]/gi, '').slice(-5).toLowerCase();
     while (Object.values(D().profiles).some((x) => x.username === base)) base += Math.floor(Math.random() * 10);
-    p = D().profiles[userId] = { userId, username: base, name: display || 'Joyla foydalanuvchisi', bio: '', interests: [], stars: 0, followers: [], following: [], usernameSet: false, createdAt: nowIso() };
+    p = D().profiles[userId] = { userId, username: base, name: display || 'Joyla foydalanuvchisi', bio: '', interests: [], stars: 0, followers: [], following: [], usernameSet: false, createdAt: nowIso(), ...(staff ? { role: staff } : {}) };
     db.save();
   }
   return p;
@@ -156,7 +159,7 @@ const P = (id) => D().profiles[id];
 const brief = (id) => {
   const p = P(id);
   if (!p) return { userId: id, username: 'deleted', name: 'Foydalanuvchi', stars: 0, level: level(0) };
-  return { userId: p.userId, username: p.username, name: p.name, avatar: p.avatar, stars: p.stars, level: level(p.stars), verified: p.stars >= 500 };
+  return { userId: p.userId, username: p.username, name: p.name, avatar: p.avatar, stars: p.stars, level: level(p.stars), verified: !!p.role || p.stars >= 500, ...(p.role ? { staff: p.role } : {}) };
 };
 const fullProfile = (p, viewer) => ({
   ...brief(p.userId), bio: p.bio, interests: p.interests, followers: p.followers.length, following: p.following.length,
@@ -178,7 +181,7 @@ function saveImage(data, prefix) {
 /** Yulduz va coin berish. Ijtimoiy coinlar kuniga cheklangan (spamga qarshi); o'yin va tashrif — cheklovsiz. */
 function award(userId, stars, coins, reason, { capped = true } = {}) {
   const p = P(userId);
-  if (!p || p.demo || p.blocked) return { stars: 0, coins: 0 };
+  if (!p || p.demo || p.blocked || p.role) return { stars: 0, coins: 0 };
   const d = day();
   if (p.daily?.day !== d) p.daily = { day: d, coins: 0, msgStars: 0 };
   p.stars += stars;
@@ -329,19 +332,19 @@ serve({
 
     // --- Profil ---
     ['GET', '/me', async (ctx) => {
-      const u = requireUser(ctx, 'client');
-      const p = await profileOf(u.sub, u.name);
+      const u = requireUser(ctx, 'client', 'partner', 'admin');
+      const p = await profileOf(u.sub, u.name, u.role);
       // Ism ro'yxatdan o'tishdan keyin kiritiladi: hamjamiyatda o'zgartirilmagan bo'lsa, asosiy profildan olamiz
       if (!p.nameCustom) {
         const au = await call(env.AUTH_URL, `/internal/users/${u.sub}`, { timeout: 1500 }).catch(() => null);
         if (au?.name && au.name !== p.name) { p.name = au.name; db.save(); }
       }
-      const coins = await call(env.PAYMENT_URL, `/internal/coins/${u.sub}`, { timeout: 1500 }).catch(() => ({ balance: 0 }));
+      const coins = p.role ? { balance: 0 } : await call(env.PAYMENT_URL, `/internal/coins/${u.sub}`, { timeout: 1500 }).catch(() => ({ balance: 0 }));
       return { ...fullProfile(p, u.sub), coins: coins.balance, dailyClaimed: p.dailyClaim === day(), rules: RULES, levels: LEVELS };
     }],
     ['PATCH', '/me', async (ctx) => {
-      const u = requireUser(ctx, 'client');
-      const p = await profileOf(u.sub, u.name);
+      const u = requireUser(ctx, 'client', 'partner', 'admin');
+      const p = await profileOf(u.sub, u.name, u.role);
       const b = ctx.body;
       if (b.username !== undefined) {
         const un = String(b.username).trim().toLowerCase().replace(/^@/, '');
@@ -357,7 +360,7 @@ serve({
       else if (b.avatar) p.avatar = saveImage(b.avatar, 'av');
       db.save();
       // Qiziqishlarga mos rasmiy guruhlarga avtomatik qo'shamiz
-      if (Array.isArray(b.interests)) for (const c of D().chats) if (c.official && p.interests.includes(c.interest) && !c.members.includes(u.sub)) c.members.push(u.sub);
+      if (Array.isArray(b.interests) && !p.role) for (const c of D().chats) if (c.official && p.interests.includes(c.interest) && !c.members.includes(u.sub)) c.members.push(u.sub);
       db.save();
       return fullProfile(p, u.sub);
     }],
@@ -423,7 +426,7 @@ serve({
     }],
     ['GET', '/leaderboard', (ctx) => {
       const u = requireUser(ctx);
-      const list = Object.values(D().profiles).filter((p) => !p.blocked).sort((a, b) => b.stars - a.stars);
+      const list = Object.values(D().profiles).filter((p) => !p.blocked && !p.role).sort((a, b) => b.stars - a.stars);
       return { top: list.slice(0, 50).map((p, i) => ({ ...brief(p.userId), rank: i + 1 })), me: list.findIndex((p) => p.userId === u.sub) + 1 };
     }],
 
@@ -655,8 +658,8 @@ serve({
       }).sort((a, b) => rank(a.user.userId) - rank(b.user.userId) || Number(a.allSeen) - Number(b.allSeen) || b.lastAt.localeCompare(a.lastAt));
     }],
     ['POST', '/stories', async (ctx) => {
-      const u = requireUser(ctx, 'client');
-      const me = await profileOf(u.sub, u.name);
+      const u = requireUser(ctx, 'client', 'partner', 'admin');
+      const me = await profileOf(u.sub, u.name, u.role);
       if (me.blocked) throw forbidden('Hisobingiz hamjamiyatda cheklangan');
       const text = String(ctx.body.text || '').trim().slice(0, 300);
       if (!ctx.body.image && text.length < 1) throw bad('Rasm yoki matn qo\'shing');
@@ -696,6 +699,7 @@ serve({
       const text = String(ctx.body.text || '').trim().slice(0, 1000);
       if (!text) throw bad('Javob bo\'sh');
       if (x.userId === u.sub) throw bad('O\'z storisingizga javob yozib bo\'lmaydi');
+      if (P(x.userId)?.role) throw bad('Rasmiy storisga javob yozib bo\'lmaydi — joy sahifasidan bog\'laning', 'no_reply');
       let c = D().chats.find((y) => y.type === 'direct' && y.members.includes(u.sub) && y.members.includes(x.userId));
       if (!c) { c = { id: uid('dm_'), type: 'direct', members: [u.sub, x.userId], ownerId: u.sub, admins: [], createdAt: nowIso(), lastAt: nowIso() }; D().chats.push(c); }
       const m = { id: uid('m_'), chatId: c.id, userId: u.sub, text, kind: 'text', reactions: {}, story: { id: x.id, image: x.image, text: x.text.slice(0, 80), bg: x.bg }, at: nowIso() };
@@ -864,7 +868,7 @@ serve({
         messages: D().messages.filter((m) => m.userId !== 'system').length, posts: D().posts.filter((p) => !p.hidden).length,
         likes: D().posts.reduce((s, p) => s + p.likes.length, 0), games: D().games.length, gamePlays: D().games.reduce((s, g) => s + Object.keys(g.answers).length, 0),
         stars: profiles.reduce((s, p) => s + p.stars, 0), openReports: D().reports.filter((r) => r.status === 'open').length, days,
-        top: Object.values(D().profiles).sort((a, b) => b.stars - a.stars).slice(0, 10).map((p) => brief(p.userId)),
+        top: Object.values(D().profiles).filter((p) => !p.role).sort((a, b) => b.stars - a.stars).slice(0, 10).map((p) => brief(p.userId)),
       };
     }],
     ['GET', '/admin/groups', (ctx) => {

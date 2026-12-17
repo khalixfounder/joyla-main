@@ -5,7 +5,7 @@ import { useApp } from './AppStore';
 
 // Hamjamiyat holati: social-servis (profil, chatlar) + payment-servisdagi coin balansi.
 export interface Level { name: string; index: number; next: number | null; from: number }
-export interface Brief { userId: string; username: string; name: string; avatar?: string; stars: number; level: Level; verified?: boolean }
+export interface Brief { userId: string; username: string; name: string; avatar?: string; stars: number; level: Level; verified?: boolean; staff?: 'partner' | 'admin' }
 export interface Profile extends Brief {
   bio: string; interests: string[]; followers: number; following: number; isFollowing: boolean; followsYou: boolean; posts: number; usernameSet: boolean; rank: number; createdAt: string;
 }

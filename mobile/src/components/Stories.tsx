@@ -48,7 +48,7 @@ export function StoriesBar() {
         {others.map((u) => (
           <Pressable key={u.user.userId} onPress={() => setOpen(list.indexOf(u))} style={s.item}>
             <Ring seen={u.allSeen}><Avatar user={u.user} size={60} /></Ring>
-            <Text style={[s.name, !u.allSeen && { color: colors.text, fontFamily: font.semibold }]} numberOfLines={1}>{u.user.name.split(' ')[0]}</Text>
+            <Text style={[s.name, !u.allSeen && { color: colors.text, fontFamily: font.semibold }]} numberOfLines={1}>{u.user.staff ? `✓ ${u.user.name}` : u.user.name.split(' ')[0]}</Text>
           </Pressable>
         ))}
       </ScrollView>
@@ -173,7 +173,7 @@ function StoryViewer({ list, start, onClose }: { list: StoryUser[]; start: numbe
               <Pressable style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flex: 1 }} onPress={() => { onClose(); nav.push({ name: 'user', id: u.user.userId }); }}>
                 <Avatar user={u.user} size={36} />
                 <View>
-                  <Text style={s.headName}>{u.mine ? 'Sizning storisingiz' : u.user.name}</Text>
+                  <Text style={s.headName}>{u.mine ? 'Sizning storisingiz' : u.user.name}{!u.mine && u.user.staff ? '  ✓' : ''}</Text>
                   <Text style={s.headTime}>{ago(st.at)}</Text>
                 </View>
               </Pressable>
@@ -195,6 +195,15 @@ function StoryViewer({ list, start, onClose }: { list: StoryUser[]; start: numbe
                 <Text style={{ color: '#fff', fontFamily: font.semibold }}>{st.likes}</Text>
               </Pressable>
             ) : (
+              u.user.staff ? (
+              <View style={[s.replyRow, { justifyContent: 'space-between' }]}>
+                <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
+                  <Ionicons name="shield-checkmark" size={18} color="#fff" />
+                  <Text style={{ color: '#fff', fontFamily: font.semibold, fontSize: 14 }} numberOfLines={1}>{u.user.staff === 'admin' ? 'Joyla rasmiy storisi' : 'Hamkor storisi · joy sahifasidan bron qiling'}</Text>
+                </View>
+                <Pressable onPress={like} style={s.roundBtn}><Ionicons name={st.liked ? 'heart' : 'heart-outline'} size={28} color={st.liked ? '#FF3B5C' : '#fff'} /></Pressable>
+              </View>
+              ) : (
               <View style={s.replyRow}>
                 <TextInput value={reply} onChangeText={setReply} onFocus={() => setPaused(true)} onBlur={() => !reply && setPaused(false)} onSubmitEditing={sendReply} placeholder={`${u.user.name.split(' ')[0]}ga javob yozing…`} placeholderTextColor="rgba(255,255,255,0.6)" style={s.replyInput} returnKeyType="send" />
                 {reply.trim() ? (
@@ -203,6 +212,7 @@ function StoryViewer({ list, start, onClose }: { list: StoryUser[]; start: numbe
                   <Pressable onPress={like} style={s.roundBtn}><Ionicons name={st.liked ? 'heart' : 'heart-outline'} size={28} color={st.liked ? '#FF3B5C' : '#fff'} /></Pressable>
                 )}
               </View>
+              )
             )}
           </KeyboardAvoidingView>
         </SafeAreaView>

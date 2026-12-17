@@ -8,6 +8,7 @@ import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-cont
 import { ReportsScreen } from './src/screens/Reports';
 import { LoginScreen } from './src/screens/Login';
 import { PendingScreen } from './src/screens/Pending';
+import { ProfileScreen } from './src/screens/Profile';
 import { ApplyScreen } from './src/screens/Apply';
 import { BranchesScreen } from './src/screens/Branches';
 import { ScanScreen } from './src/screens/Scan';
@@ -25,13 +26,14 @@ if (typeof document !== 'undefined' && !document.getElementById('joyla-web-css')
   document.head.appendChild(st);
 }
 
-type Tab = 'today' | 'scan' | 'schedule' | 'finance' | 'branches';
+type Tab = 'today' | 'scan' | 'schedule' | 'finance' | 'branches' | 'profile';
 const tabs: { id: Tab; label: string; icon: Icon; on: Icon }[] = [
   { id: 'today', label: 'Bugun', icon: 'today-outline', on: 'today' },
   { id: 'schedule', label: 'Jadval', icon: 'grid-outline', on: 'grid' },
   { id: 'scan', label: 'Skaner', icon: 'qr-code-outline', on: 'qr-code' },
   { id: 'finance', label: 'Hisobot', icon: 'stats-chart-outline', on: 'stats-chart' },
   { id: 'branches', label: 'Filiallar', icon: 'business-outline', on: 'business' },
+  { id: 'profile', label: 'Profil', icon: 'person-circle-outline', on: 'person-circle' },
 ];
 
 function TabBar({ tab, onChange }: { tab: Tab; onChange: (t: Tab) => void }) {
@@ -85,6 +87,7 @@ function Main() {
         {tab === 'schedule' && <ScheduleScreen />}
         {tab === 'finance' && <ReportsScreen />}
         {tab === 'branches' && <BranchesScreen />}
+        {tab === 'profile' && <ProfileScreen />}
       </Animated.View>
       <TabBar tab={tab} onChange={go} />
     </View>
@@ -105,7 +108,7 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  barWrap: { position: 'absolute', left: 16, right: 16, maxWidth: 560, marginHorizontal: 'auto', borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: c.line, shadowColor: '#16121A', shadowOpacity: 0.08, shadowRadius: 30, shadowOffset: { width: 0, height: 10 } },
+  barWrap: { position: 'absolute', left: 16, right: 16, maxWidth: 620, marginHorizontal: 'auto', borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: c.line, shadowColor: '#16121A', shadowOpacity: 0.08, shadowRadius: 30, shadowOffset: { width: 0, height: 10 } },
   bar: { flexDirection: 'row', padding: 6, backgroundColor: c.white },
   pill: { position: 'absolute', top: 6, bottom: 6, left: 6, borderRadius: 22, backgroundColor: c.plumSoft },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 9 },
