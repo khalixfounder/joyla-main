@@ -100,7 +100,7 @@ export function DonutChart({ data, size = 168, thickness = 22, centerLabel, cent
 function niceTop(max: number) {
   const raw = max / 4 || 1;
   const p = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? p * 10;
+  const step = Math.max(1, [1, 2, 2.5, 5, 10].map((m) => m * p).find((s) => s >= raw) ?? p * 10); // sonlar butun — kasr qadam takroriy yozuv beradi
   return { step, top: Math.ceil(max / step) * step || step * 4 };
 }
 
@@ -109,7 +109,7 @@ export function LineChart({ data, height = 240, format = String, color = SERIES[
 }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   const [hover, setHover] = useState<number | null>(null);
-  const padL = 56, padR = 12, padT = 12, padB = 26;
+  const padL = 56, padR = 22, padT = 12, padB = 26;
   const W = Math.max(0, w), H = height;
   const iw = W - padL - padR, ih = H - padT - padB;
   const { step, top } = niceTop(Math.max(0, ...data.map((d) => d.value)));

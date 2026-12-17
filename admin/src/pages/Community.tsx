@@ -97,7 +97,7 @@ function OverviewTab() {
         { icon: Gamepad2, label: "O'yinlar", value: d.games, foot: `${d.gamePlays} ta javob` },
         { icon: Flag, label: 'Ochiq shikoyatlar', value: d.openReports, delta: d.openReports ? { text: 'ko\'rib chiqing', good: false } : { text: 'toza', good: true } },
       ]} />
-      <div className="g-2" style={{ gridTemplateColumns: 'minmax(0, 1.6fr) minmax(0, 1fr)' }}>
+      <div className="g-main">
         <Glass pad={0}>
           <PanelHead title="Xabarlar, 14 kun" sub="Guruh va shaxsiy chatlar (tizim xabarlarisiz)" />
           <div style={{ padding: 16 }}><LineChart data={d.days.map((x) => ({ label: label(x.day), value: x.messages }))} unit="xabar" /></div>

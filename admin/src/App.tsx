@@ -110,7 +110,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
         </div>
       </aside>
 
-      <main style={{ overflowY: 'auto', minWidth: 0 }}>
+      <main style={{ overflowY: 'auto', overflowX: 'hidden', minWidth: 0 }}>
         <header className="topbar">
           <form onSubmit={(e) => { e.preventDefault(); setSearch(q.trim()); setPage('clients'); }}>
             <Search size={15} className="dim" style={{ position: 'absolute', left: 11, top: 11 }} />
