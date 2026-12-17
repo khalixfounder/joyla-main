@@ -24,7 +24,7 @@ import {
   SavedScreen,
   SettingsScreen,
 } from './src/screens/AccountScreens';
-import { AuthScreen } from './src/screens/AuthScreen';
+import { AuthScreen, SetPasswordScreen, usePasswordCheck } from './src/screens/AuthScreen';
 import { BookingScreen } from './src/screens/BookingScreen';
 import { BookingDetailScreen, BookingsScreen, ConfirmedScreen, PaymentScreen, ReviewScreen } from './src/screens/BookingScreens';
 import { HomeScreen } from './src/screens/HomeScreen';
@@ -111,10 +111,12 @@ function Router() {
   const { user, ready, bookings } = useApp();
   const social = useSocial();
   const nav = useNav();
+  const pw = usePasswordCheck(user?.need ? user.phone : undefined);
 
   if (!ready) return <Splash />;
   // Onboarding tugamaguncha (ehtiyoj tanlanmagan) — kirish ekrani
   if (!user || !user.need) return <AuthScreen />;
+  if (pw.state !== 'ok') return <SetPasswordScreen mode={pw.state} onDone={pw.done} />;
 
   const r = nav.route;
   switch (r.name) {

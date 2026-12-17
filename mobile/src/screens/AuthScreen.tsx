@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, IconName, Row, T } from '../components/ui';
-import { ADMIN_URL } from '../api';
+import { ADMIN_URL, api } from '../api';
 import { useApp } from '../store/AppStore';
 import { colors, font, radius, size, space } from '../theme';
 
@@ -481,3 +481,57 @@ const s = StyleSheet.create({
   genderOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   stepIcon: { width: 40, height: 40, borderRadius: 12, backgroundColor: colors.primarySoft, alignItems: 'center', justifyContent: 'center' },
 });
+
+/** Kirib turgan, lekin paroli yo'q (yoki admin vaqtinchalik parol bergan) mijozni aniqlaydi */
+export function usePasswordCheck(phone?: string) {
+  const [state, setState] = useState<'ok' | 'set' | 'change'>('ok');
+  useEffect(() => {
+    if (!phone) return setState('ok');
+    let alive = true;
+    api<{ hasPassword?: boolean; mustChangePassword?: boolean }>('/auth/me')
+      .then((me) => alive && setState(me.mustChangePassword ? 'change' : me.hasPassword === false ? 'set' : 'ok'))
+      .catch(() => {});
+    return () => { alive = false; };
+  }, [phone]);
+  return { state, done: () => setState('ok') };
+}
+
+export function SetPasswordScreen({ mode, onDone }: { mode: 'set' | 'change'; onDone: () => void }) {
+  const { setPassword, logout } = useApp();
+  const [cur, setCur] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const ok = (mode === 'set' || cur.length > 0) && next.length >= 6 && next === again;
+  const save = async () => {
+    setLoading(true);
+    setErr(null);
+    const r = await setPassword(next, mode === 'change' ? cur : undefined);
+    setLoading(false);
+    if (!r.ok) return setErr(r.error);
+    onDone();
+  };
+  const fields: [string, string, (t: string) => void, string][] = [
+    ...(mode === 'change' ? [['cur', cur, setCur, 'Vaqtinchalik parol'] as [string, string, (t: string) => void, string]] : []),
+    ['next', next, setNext, 'Yangi parol (kamida 6 belgi)'],
+    ['again', again, setAgain, 'Parolni takrorlang'],
+  ];
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center', padding: space(3), width: '100%', maxWidth: 480, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <T v="h1">{mode === 'change' ? 'Yangi parol' : 'Parol qo\'ying'}</T>
+        {fields.map(([k, v, set, ph], i) => (
+          <View key={k} style={s.inputRow}>
+            <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} style={{ marginRight: 8 }} />
+            <TextInput value={v} onChangeText={set} placeholder={ph} placeholderTextColor={colors.textMuted} secureTextEntry autoComplete={k === 'cur' ? 'current-password' : 'new-password'} autoFocus={i === 0} onSubmitEditing={() => ok && save()} style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
+          </View>
+        ))}
+        {!!again && next !== again && <T v="small" style={{ color: colors.danger, marginTop: 8 }}>Parollar mos emas</T>}
+        {err && <T v="small" style={{ color: colors.danger, marginTop: 8 }}>{err}</T>}
+        <Button title="Saqlash" onPress={save} disabled={!ok} loading={loading} style={{ marginTop: space(2) }} />
+        <Button title="Chiqish" kind="ghost" onPress={logout} />
+      </ScrollView>
+    </SafeAreaView>
+  );
+}
