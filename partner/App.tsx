@@ -105,7 +105,7 @@ export default function App() {
 }
 
 const s = StyleSheet.create({
-  barWrap: { position: 'absolute', left: 16, right: 16, borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: c.line, shadowColor: '#16121A', shadowOpacity: 0.08, shadowRadius: 30, shadowOffset: { width: 0, height: 10 } },
+  barWrap: { position: 'absolute', left: 16, right: 16, maxWidth: 560, marginHorizontal: 'auto', borderRadius: 28, overflow: 'hidden', borderWidth: 1, borderColor: c.line, shadowColor: '#16121A', shadowOpacity: 0.08, shadowRadius: 30, shadowOffset: { width: 0, height: 10 } },
   bar: { flexDirection: 'row', padding: 6, backgroundColor: c.white },
   pill: { position: 'absolute', top: 6, bottom: 6, left: 6, borderRadius: 22, backgroundColor: c.plumSoft },
   tab: { flex: 1, alignItems: 'center', paddingVertical: 9 },

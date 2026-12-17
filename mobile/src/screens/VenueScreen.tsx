@@ -48,14 +48,10 @@ export function VenueScreen({ venueId }: { venueId: string }) {
     >
       <View>
         <Gallery venue={v} height={240} />
-        <View pointerEvents="none" style={{ position: 'absolute', left: 12, top: 12 }}>
+        <View pointerEvents="none" style={{ position: 'absolute', left: 12, top: 12, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <KindChip kind={v.kind} dark />
+          {!!v.discount && <DiscountTag value={v.discount} />}
         </View>
-        {!!v.discount && (
-          <View pointerEvents="none" style={{ position: 'absolute', left: 12, bottom: 14 }}>
-            <DiscountTag value={v.discount} />
-          </View>
-        )}
       </View>
       <Row style={{ marginTop: space(2), justifyContent: 'space-between', alignItems: 'flex-start' }}>
         <View style={{ flex: 1 }}>

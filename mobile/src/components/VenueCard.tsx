@@ -22,14 +22,11 @@ export function VenueCard({ venue, compact }: { venue: Venue; compact?: boolean 
     <Card onPress={() => nav.push({ name: 'venue', venueId: venue.id })} style={[{ padding: 0 }, compact && { width: 260 }]}>
       <View style={{ padding: 8 }}>
         <VenueCover venue={venue} height={compact ? 110 : 150} />
-        <View style={{ position: 'absolute', left: 18, top: 18, flexDirection: 'row', gap: 6 }}>
+        <View style={{ position: 'absolute', left: 18, top: 18, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
           <KindChip kind={venue.kind} dark />
+          {/* chegirma tepada: pastki chapda muqovadagi joy nomini yopib qo'yardi */}
+          {!!venue.discount && <DiscountTag value={venue.discount} size="sm" />}
         </View>
-        {!!venue.discount && (
-          <View style={{ position: 'absolute', left: 18, bottom: 18 }}>
-            <DiscountTag value={venue.discount} />
-          </View>
-        )}
         <Pressable onPress={() => toggleFavorite(venue.id)} hitSlop={10} style={{ position: 'absolute', top: 18, right: 18, width: 34, height: 34, borderRadius: 17, backgroundColor: 'rgba(255,255,255,0.92)', alignItems: 'center', justifyContent: 'center' }}>
           <Ionicons name={fav ? 'heart' : 'heart-outline'} size={18} color={fav ? colors.danger : colors.text} />
         </Pressable>

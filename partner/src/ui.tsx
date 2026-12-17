@@ -86,12 +86,12 @@ export function Screen({ kicker, title, right, children, scroll = true, refresh 
   return (
     <SafeAreaView style={{ flex: 1 }} edges={['top']}>
       {scroll ? (
-        <ScrollView contentContainerStyle={{ padding: sp(2.5), paddingBottom: 120 }} showsVerticalScrollIndicator={false} refreshControl={refresh} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ padding: sp(2.5), paddingBottom: 120, width: '100%', maxWidth: 1080, alignSelf: 'center' }} showsVerticalScrollIndicator={false} refreshControl={refresh} keyboardShouldPersistTaps="handled">
           {head}
           {children}
         </ScrollView>
       ) : (
-        <View style={{ flex: 1, padding: sp(2.5) }}>
+        <View style={{ flex: 1, padding: sp(2.5), width: '100%', maxWidth: 1080, alignSelf: 'center' }}>
           {head}
           {children}
         </View>

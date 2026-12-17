@@ -194,3 +194,5 @@ table.t td.r, table.t th.r { text-align: right; }
 .glass:has(> table.t) { overflow-x: auto; }
 .glass > table.t td { overflow-wrap: anywhere; }
 @media (max-width: 1100px) { .kpi-cell:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+/* grid bolalari keng diagramma tufayli kengayib ketmasin — ichkarida o'zi suriladi */
+.g-main > *, .g-2 > *, .g-3 > *, .g-4 > *, .glass { min-width: 0; }
