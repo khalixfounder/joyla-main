@@ -470,5 +470,55 @@ const pt0 = pt;
   ok(last.status === 402 && last.code === 'no_coins' && (await coinsOf()) < 2, 'coin tugasa storis qo\'yilmaydi (402)');
 }
 
+// --- Hamkor: admin raqam + parol bilan qo'shadi, parol bilan kirish, unutdim (SMS) ---
+{
+  const at2 = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
+  const pp = '+99877' + String(Math.floor(1e6 + Math.random() * 9e6));
+  const v = await req('POST', '/venue/admin/venues', { name: 'Parol test ' + pp.slice(-4), address: 'Test ko\'chasi 1', kind: 'coworking' }, at2);
+  const np = await req('POST', '/auth/admin/partners', { phone: pp, name: 'Test hamkor', password: 'Vaqt123', venueIds: [v.id] }, at2);
+  ok(np.id && np.existing === false && np.hasPassword && np.mustChangePassword && np.venueIds.includes(v.id), 'admin yangi hamkorni raqam va vaqtinchalik parol bilan qo\'shdi');
+  const v2 = await req('POST', '/venue/admin/venues', { name: 'Parol test 2 ' + pp.slice(-4), address: 'Test ko\'chasi 2', kind: 'library', partnerId: np.partnerId }, at2);
+  const again = await req('POST', '/auth/admin/partners', { phone: pp, venueIds: [v2.id] }, at2);
+  ok(again.existing === true && again.venueIds.length === 2 && again.partnerId === np.partnerId, 'shu raqamga ikkinchi joy — o\'sha hamkorga filial bo\'lib qo\'shildi');
+  ok((await req('POST', '/auth/check', { phone: pp, app: 'partner' })).method === 'password', 'hamkor ilovasi parol so\'raydi');
+  ok((await req('POST', '/auth/check', { phone: pp })).method === 'otp', 'boshqa ilovalarda hamkor uchun parol so\'ralmaydi');
+  ok((await req('POST', '/auth/login', { phone: pp, password: 'Vaqt123' })).status === 403, 'hamkor paroli admin kirishida ishlamaydi');
+  ok((await req('POST', '/auth/login', { phone: pp, password: 'xato12', app: 'partner' })).status === 403, 'noto\'g\'ri parol rad etildi');
+  const pl = await req('POST', '/auth/login', { phone: pp, password: 'Vaqt123', app: 'partner' });
+  ok(pl.token && pl.user.role === 'partner' && pl.user.mustChangePassword, 'hamkor parol bilan kirdi, parolni almashtirish so\'raladi');
+  await req('POST', '/auth/otp/request', { phone: pp, app: 'partner' });
+  ok((await req('POST', '/auth/otp/verify', { phone: pp, app: 'partner', code: '1234' })).code === 'password_required', 'parolli hamkor SMS bilan to\'g\'ridan-to\'g\'ri kira olmaydi');
+  ok((await req('POST', '/auth/password', { current: 'xato12', next: 'Yangi1234' }, pl.token)).status === 403, 'joriy parol noto\'g\'ri bo\'lsa almashtirilmaydi');
+  const ch = await req('POST', '/auth/password', { current: 'Vaqt123', next: 'Yangi1234' }, pl.token);
+  ok(ch.ok && !ch.user.mustChangePassword, 'hamkor o\'z parolini qo\'ydi');
+  ok((await req('POST', '/auth/login', { phone: pp, password: 'Yangi1234', app: 'partner' })).token, 'yangi parol bilan kirish');
+  ok((await req('POST', '/auth/password/reset', { phone: pp, code: '0000', next: 'Tiklandi99' })).status >= 400, 'noto\'g\'ri SMS kod bilan parol tiklanmaydi');
+  const rs = await req('POST', '/auth/password/reset', { phone: pp, code: '1234', next: 'Tiklandi99' });
+  ok(rs.token && rs.user.role === 'partner', 'parolni unutdim: SMS kod bilan yangi parol qo\'yildi');
+  ok((await req('POST', '/auth/login', { phone: pp, password: 'Tiklandi99', app: 'partner' })).token, 'tiklangan parol bilan kirish');
+  const ar = await req('POST', `/auth/admin/users/${np.id}/password`, { password: 'Admin777' }, at2);
+  ok(ar.mustChangePassword && (await req('POST', '/auth/login', { phone: pp, password: 'Admin777', app: 'partner' })).token, 'admin hamkor parolini yangiladi');
+  ok((await req('POST', '/auth/admin/partners', { phone: phone, password: 'Vaqt123' }, at2)).status === 400, 'mijoz raqami hamkor qilib berilmaydi');
+}
+
+// --- Komissiyani faqat bosh administrator belgilaydi ---
+{
+  const own = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
+  const ap = '+99878' + String(Math.floor(1e6 + Math.random() * 9e6));
+  await req('POST', '/auth/admin/admins', { phone: ap, name: 'Oddiy admin', password: 'Admin12345' }, own);
+  const sub = (await req('POST', '/auth/login', { phone: ap, password: 'Admin12345' })).token;
+  const v0 = (await req('GET', '/venue/admin/venues', null, own))._[0];
+  const r1 = await req('PATCH', `/venue/admin/venues/${v0.id}`, { commission: { credit: 0.3, card: 0.25 } }, sub);
+  ok(r1.status === 403, 'oddiy admin komissiyani o\'zgartira olmaydi');
+  const r2 = await req('PATCH', `/venue/admin/venues/${v0.id}`, { commission: v0.commission, discount: v0.discount }, sub);
+  ok(r2.id === v0.id && !r2.error, 'oddiy admin komissiyaga tegmasdan boshqa maydonlarni saqlay oladi');
+  const r3 = await req('PATCH', `/venue/admin/venues/${v0.id}`, { commission: { credit: 0.25, card: 0.18 } }, own);
+  ok(r3.commission.credit === 0.25 && r3.commission.card === 0.18, 'bosh administrator komissiyani belgiladi (25% / 18%)');
+  ok((await req('POST', '/venue/admin/venues', { name: 'Kom test ' + ap.slice(-4), address: 'X', commission: { credit: 0.1, card: 0.1 } }, sub)).status === 403, 'oddiy admin yangi joyga komissiya qo\'ya olmaydi');
+  const nv = await req('POST', '/venue/admin/venues', { name: 'Kom test2 ' + ap.slice(-4), address: 'X', commission: { credit: 0.12, card: 0.1 } }, own);
+  ok(nv.commission?.credit === 0.12, 'bosh administrator yangi joyni komissiya bilan qo\'shdi');
+  await req('PATCH', `/venue/admin/venues/${v0.id}`, { commission: v0.commission }, own);
+}
+
 console.log(`\n${pass} o'tdi, ${fail} xato`);
 process.exit(fail ? 1 : 0);

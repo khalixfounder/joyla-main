@@ -6,7 +6,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ReportsScreen } from './src/screens/Reports';
-import { LoginScreen } from './src/screens/Login';
+import { LoginScreen, SetPasswordScreen } from './src/screens/Login';
 import { PendingScreen } from './src/screens/Pending';
 import { ProfileScreen } from './src/screens/Profile';
 import { ApplyScreen } from './src/screens/Apply';
@@ -76,6 +76,7 @@ function Main() {
   };
   if (!ready) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.orchid} /></View>;
   if (!user) return <LoginScreen />;
+  if (user.mustChangePassword) return <SetPasswordScreen />;
   if (user.status === 'draft' || user.status === 'rejected') return <ApplyScreen />;
   if (user.status === 'pending' || (loaded && venues.length === 0)) return <PendingScreen />;
   if (!venue) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}><ActivityIndicator color={c.orchid} /></View>;

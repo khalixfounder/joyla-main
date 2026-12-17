@@ -25,7 +25,7 @@ export class HttpError extends Error {
 }
 export const bad = (m, code = 'bad_request') => new HttpError(400, m, code);
 export const notFound = (m = 'Topilmadi') => new HttpError(404, m, 'not_found');
-export const forbidden = (m = 'Ruxsat yo\'q') => new HttpError(403, m, 'forbidden');
+export const forbidden = (m = 'Ruxsat yo\'q', code = 'forbidden') => new HttpError(403, m, code);
 
 export const uid = (p = '') => p + crypto.randomBytes(6).toString('hex');
 export const nowIso = () => new Date().toISOString();

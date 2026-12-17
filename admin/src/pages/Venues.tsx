@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import { BadgeCheck, BookOpen, Briefcase, Building2, Coffee, CupSoda, Dumbbell, ImagePlus, Pause, Percent, Play, Plus, Search, Settings2, Star, Trash2, Upload, X } from 'lucide-react';
+import { BadgeCheck, BookOpen, Copy, RefreshCw, Briefcase, Building2, Coffee, CupSoda, Dumbbell, ImagePlus, Pause, Percent, Play, Plus, Search, Settings2, Star, Trash2, Upload, X } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { API, api, som, useApi } from '../api';
 import { Badge, Button, Empty, ErrorNote, Field, Glass, Modal, Page, PageHeader, Segmented, Skeleton, useToast } from '../ui';
@@ -42,7 +42,7 @@ function compress(file: File, max = 1600): Promise<string> {
   });
 }
 
-export function Venues() {
+export function Venues({ isOwner = false }: { isOwner?: boolean }) {
   const vs = useApi<Venue[]>('/venue/admin/venues');
   const [editId, setEditId] = useState<string | null>(null);
   const [creating, setCreating] = useState(false);
@@ -142,15 +142,15 @@ export function Venues() {
         {!vs.data && <div style={{ padding: 20 }}><Skeleton h={280} /></div>}
         {vs.data && !list.length && <Empty text="Bu filtrda joy yo'q" />}
       </Glass>
-      <EditVenue v={edit} onClose={() => setEditId(null)} onChanged={vs.reload} onSave={async (body) => edit && (await patch(edit, body, 'Saqlandi')) && setEditId(null)} />
-      <CreateVenue open={creating} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); vs.reload(); setEditId(id); }} />
+      <EditVenue isOwner={isOwner} v={edit} onClose={() => setEditId(null)} onChanged={vs.reload} onSave={async (body) => edit && (await patch(edit, body, 'Saqlandi')) && setEditId(null)} />
+      <CreateVenue isOwner={isOwner} open={creating} onClose={() => setCreating(false)} onCreated={(id) => { setCreating(false); vs.reload(); setEditId(id); }} />
     </Page>
   );
 }
 
 type Tab = 'info' | 'photos' | 'price';
 
-function EditVenue({ v, onClose, onSave, onChanged }: { v: Venue | null; onClose: () => void; onSave: (b: Record<string, unknown>) => void; onChanged: () => void }) {
+function EditVenue({ v, onClose, onSave, onChanged, isOwner }: { isOwner: boolean; v: Venue | null; onClose: () => void; onSave: (b: Record<string, unknown>) => void; onChanged: () => void }) {
   const [tab, setTab] = useState<Tab>('info');
   const [f, setF] = useState<Record<string, string>>({});
   const [kind, setKind] = useState<Kind>('coworking');
@@ -282,8 +282,8 @@ function EditVenue({ v, onClose, onSave, onChanged }: { v: Venue | null; onClose
                   </div>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 14, marginTop: 18 }}>
-                  <Field label="Komissiya: kirish, %"><input className="input" value={credit} onChange={(e) => setCredit(e.target.value)} /></Field>
-                  <Field label="Komissiya: karta, %"><input className="input" value={card} onChange={(e) => setCard(e.target.value)} /></Field>
+                  <Field label={isOwner ? 'Komissiya: kirish, %' : 'Komissiya: kirish, % · bosh admin'}><input className="input num" inputMode="numeric" disabled={!isOwner} value={credit} onChange={(e) => setCredit(e.target.value.replace(/\D/g, '').slice(0, 2))} /></Field>
+                  <Field label={isOwner ? 'Komissiya: karta, %' : 'Komissiya: karta, % · bosh admin'}><input className="input num" inputMode="numeric" disabled={!isOwner} value={card} onChange={(e) => setCard(e.target.value.replace(/\D/g, '').slice(0, 2))} /></Field>
                   <Field label="30 kunlik tashrif limiti"><input className="input" value={limit} onChange={(e) => setLimit(e.target.value)} /></Field>
                 </div>
               </>
@@ -414,12 +414,25 @@ function Photos({ v, onChanged }: { v: Venue; onChanged: () => void }) {
   );
 }
 
-function CreateVenue({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (id: string) => void }) {
+export const genPassword = () => {
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789';
+  const r = crypto.getRandomValues(new Uint32Array(8));
+  return Array.from(r, (n) => abc[n % abc.length]).join('');
+};
+
+function CreateVenue({ open, onClose, onCreated, isOwner }: { open: boolean; isOwner: boolean; onClose: () => void; onCreated: (id: string) => void }) {
   const empty = { name: '', partner: '', district: '', address: '', hours: '09:00–21:00' };
   const [f, setF] = useState(empty);
   const [kind, setKind] = useState<Kind>('coworking');
+  const [phone, setPhone] = useState('+998 ');
+  const [password, setPassword] = useState(genPassword);
+  const [credit, setCredit] = useState('20');
+  const [card, setCard] = useState('15');
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState<{ id: string; phone: string; password?: string; existing: boolean } | null>(null);
   const toast = useToast();
+  const phoneOk = phone.replace(/\D/g, '').length === 12;
+  const reset = () => { setF(empty); setPhone('+998 '); setPassword(genPassword()); setCredit('20'); setCard('15'); setDone(null); };
   const submit = async () => {
     setBusy(true);
     try {
@@ -429,16 +442,38 @@ function CreateVenue({ open, onClose, onCreated }: { open: boolean; onClose: () 
           : kind === 'cafe'
             ? [{ name: 'Ish stoli', type: 'hotdesk', capacity: 1, seats: 12, price: 60000 }, { name: 'Uchrashuv xonasi', type: 'meeting', capacity: 4, price: 70000 }]
             : [{ name: 'Hot desk', type: 'hotdesk', capacity: 1, seats: 20, price: 120000 }, { name: 'Meeting room', type: 'meeting', capacity: 6, price: 90000 }];
-      const v = await api<Venue>('/venue/admin/venues', { method: 'POST', body: { ...f, kind, rooms } });
-      toast('Joy qo\'shildi — endi rasm va ma\'lumotlarni to\'ldiring');
-      setF(empty);
-      onCreated(v.id);
+      const p = await api<{ partnerId: string; existing: boolean; passwordSet: boolean }>('/auth/admin/partners', { method: 'POST', body: { phone, name: f.partner || f.name, password } });
+      const commission = isOwner ? { commission: { credit: Number(credit) / 100, card: Number(card) / 100 } } : {};
+      const v = await api<Venue>('/venue/admin/venues', { method: 'POST', body: { ...f, kind, rooms, partnerId: p.partnerId, phone, ...commission } });
+      await api('/auth/admin/partners', { method: 'POST', body: { phone, venueIds: [v.id] } });
+      setDone({ id: v.id, phone: phone.trim(), password: p.passwordSet ? password : undefined, existing: p.existing });
     } catch (e) {
       toast((e as Error).message, 'bad');
     } finally {
       setBusy(false);
     }
   };
+  const copy = (t: string) => { navigator.clipboard?.writeText(t); toast('Nusxalandi'); };
+  const finish = () => { if (done) onCreated(done.id); reset(); };
+  if (done) {
+    const text = `JoySpace Hamkor\nTelefon: ${done.phone}${done.password ? `\nVaqtinchalik parol: ${done.password}` : ''}`;
+    return (
+      <Modal open={open} onClose={finish} title="Joy qo'shildi">
+        <div className="glass" style={{ padding: 16, display: 'grid', gap: 10, marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Telefon</span><b className="num">{done.phone}</b></div>
+          {done.password ? (
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}><span className="muted">Vaqtinchalik parol</span><b className="num" style={{ letterSpacing: 1 }}>{done.password}</b></div>
+          ) : (
+            <div className="muted">{done.existing ? 'Mavjud hamkorga yangi filial sifatida biriktirildi' : ''}</div>
+          )}
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10 }}>
+          <Button kind="ghost" icon={Copy} onClick={() => copy(text)}>Nusxalash</Button>
+          <Button onClick={finish}>Tayyor</Button>
+        </div>
+      </Modal>
+    );
+  }
   return (
     <Modal open={open} onClose={onClose} title="Yangi joy">
       <Field label="Turi">
@@ -453,12 +488,30 @@ function CreateVenue({ open, onClose, onCreated }: { open: boolean; onClose: () 
           })}
         </div>
       </Field>
-      {([['name', 'Nomi'], ['partner', 'Hamkor / tashkilot'], ['district', 'Tuman'], ['address', 'Manzil'], ['hours', 'Ish vaqti']] as const).map(([k, l]) => (
+      {([['name', 'Nomi'], ['partner', 'Hamkor / tashkilot']] as const).map(([k, l]) => (
         <Field key={k} label={l}><input className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>
       ))}
+      <div className="g-2" style={{ gap: 12 }}>
+        <Field label="Hamkor telefon raqami"><input className="input num" inputMode="tel" autoComplete="off" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+        <Field label="Vaqtinchalik parol">
+          <div style={{ display: 'flex', gap: 8 }}>
+            <input className="input num" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value.trim())} />
+            <Button kind="ghost" icon={RefreshCw} onClick={() => setPassword(genPassword())} aria-label="Yangi parol yaratish" />
+          </div>
+        </Field>
+      </div>
+      {([['district', 'Tuman'], ['address', 'Manzil'], ['hours', 'Ish vaqti']] as const).map(([k, l]) => (
+        <Field key={k} label={l}><input className="input" value={f[k]} onChange={(e) => setF({ ...f, [k]: e.target.value })} /></Field>
+      ))}
+      {isOwner && (
+        <div className="g-2" style={{ gap: 12 }}>
+          <Field label="Komissiya: kirish, %"><input className="input num" inputMode="numeric" value={credit} onChange={(e) => setCredit(e.target.value.replace(/\D/g, '').slice(0, 2))} /></Field>
+          <Field label="Komissiya: karta, %"><input className="input num" inputMode="numeric" value={card} onChange={(e) => setCard(e.target.value.replace(/\D/g, '').slice(0, 2))} /></Field>
+        </div>
+      )}
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
         <Button kind="ghost" onClick={onClose}>Bekor</Button>
-        <Button icon={Plus} loading={busy} disabled={!f.name || !f.address} onClick={submit}>Qo'shish</Button>
+        <Button icon={Plus} loading={busy} disabled={!f.name || !f.address || !phoneOk || password.length < 6 || +credit > 50 || +card > 50} onClick={submit}>Qo'shish</Button>
       </div>
     </Modal>
   );

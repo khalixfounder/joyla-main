@@ -72,7 +72,7 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     clients: <Clients query={search} feed={feed} />,
     finance: <Finance />,
     payouts: <Payouts />,
-    venues: <Venues />,
+    venues: <Venues isOwner={me?.adminRole === 'owner'} />,
     bookings: <Bookings />,
     users: <UsersPage isOwner={me?.adminRole === 'owner'} />,
     plans: <Plans />,

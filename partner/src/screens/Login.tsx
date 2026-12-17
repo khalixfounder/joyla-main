@@ -8,10 +8,13 @@ import { useSession } from '../store';
 import { c, f, sp } from '../theme';
 import { Button, Glass, Input, T } from '../ui';
 
-/** Kirish: istalgan raqam → SMS kod → ichkariga. Yangi raqam bo'lsa ilova ichida ariza ochiladi. */
+let tempPassword = '';
+
 export function LoginScreen() {
   const { signIn } = useSession();
-  const [step, setStep] = useState<'phone' | 'code' | 'password'>('phone');
+  const [step, setStep] = useState<'phone' | 'code' | 'password' | 'reset'>('phone');
+  const [role, setRole] = useState<'admin' | 'partner'>('partner');
+  const [next, setNext] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('+998 ');
   const [code, setCode] = useState('');
@@ -25,8 +28,8 @@ export function LoginScreen() {
     setBusy(true);
     setErr(null);
     try {
-      const chk = await api<{ method: 'password' | 'otp' }>('/auth/check', { method: 'POST', body: { phone } });
-      if (chk.method === 'password') { setPassword(''); setStep('password'); return; }
+      const chk = await api<{ method: 'password' | 'otp'; role?: 'admin' | 'partner' }>('/auth/check', { method: 'POST', body: { phone, app: 'partner' } });
+      if (chk.method === 'password') { setRole(chk.role ?? 'admin'); setPassword(''); setStep('password'); return; }
       await api('/auth/otp/request', { method: 'POST', body: { phone, app: 'partner' } });
       setStep('code');
       setTimeout(() => codeRef.current?.focus(), 300);
@@ -50,10 +53,43 @@ export function LoginScreen() {
     }
   };
 
+  const forgot = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api('/auth/otp/request', { method: 'POST', body: { phone, app: 'partner' } });
+      setCode('');
+      setNext('');
+      setStep('reset');
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  const reset = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await api<{ token: string; user: User }>('/auth/password/reset', { method: 'POST', body: { phone, code, next } });
+      await signIn(r.token, r.user);
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const adminLogin = async () => {
     setBusy(true);
     setErr(null);
     try {
+      if (role === 'partner') {
+        const p = await api<{ token: string; user: User }>('/auth/login', { method: 'POST', body: { phone, password, app: 'partner' } });
+        tempPassword = password;
+        await signIn(p.token, p.user);
+        return;
+      }
       const r = await api<{ token: string }>('/auth/login', { method: 'POST', body: { phone, password } });
       const url = `${ADMIN_URL}#t=${encodeURIComponent(r.token)}`;
       if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.href = url;
@@ -91,6 +127,21 @@ export function LoginScreen() {
                   </Pressable>
                   <Input label={`${phone} · parol`} value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" autoFocus onSubmitEditing={() => password && adminLogin()} />
                   <Button title="Kirish" icon="lock-open-outline" loading={busy} disabled={!password} onPress={adminLogin} />
+                  {role === 'partner' && (
+                    <Pressable onPress={forgot} disabled={busy} accessibilityRole="button" hitSlop={8} style={{ alignSelf: 'center', marginTop: 14, padding: 4 }}>
+                      <Text style={{ fontFamily: f.s, fontSize: 14, color: c.plum }}>Parolni unutdim</Text>
+                    </Pressable>
+                  )}
+                </>
+              ) : step === 'reset' ? (
+                <>
+                  <Pressable onPress={() => { setStep('password'); setErr(null); }} accessibilityRole="button" accessibilityLabel="Orqaga" hitSlop={10} style={{ flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: 2, paddingVertical: 6, paddingRight: 10, marginBottom: 8, marginLeft: -4 }}>
+                    <Ionicons name="chevron-back" size={20} color={c.text} />
+                    <Text style={{ fontFamily: f.s, fontSize: 14, color: c.text }}>Orqaga</Text>
+                  </Pressable>
+                  <Input label={`${phone} · SMS kod`} value={code} onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" autoComplete="sms-otp" autoFocus />
+                  <Input label="Yangi parol" value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password" onSubmitEditing={() => code.length === 4 && next.length >= 6 && reset()} />
+                  <Button title="Saqlash va kirish" icon="checkmark" loading={busy} disabled={code.length !== 4 || next.length < 6} onPress={reset} />
                 </>
               ) : (
                 <>
@@ -122,6 +173,47 @@ export function LoginScreen() {
           </Rise>
         </ScrollView>
       </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+/** Admin bergan vaqtinchalik parol bilan birinchi kirishda o'z parolini qo'yadi */
+export function SetPasswordScreen({ current }: { current?: string }) {
+  const { refresh, signOut } = useSession();
+  const [cur, setCur] = useState(current ?? tempPassword);
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const ok = cur && next.length >= 6 && next === again;
+  const save = async () => {
+    setBusy(true);
+    setErr(null);
+    try {
+      await api('/auth/password', { method: 'POST', body: { current: cur, next } });
+      await refresh();
+    } catch (e) {
+      setErr((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <SafeAreaView style={{ flex: 1 }}>
+      <ScrollView contentContainerStyle={{ flexGrow: 1, padding: sp(3), justifyContent: 'center', width: '100%', maxWidth: 480, alignSelf: 'center' }} keyboardShouldPersistTaps="handled">
+        <T v="hero" style={{ marginBottom: sp(2.5) }}>Yangi parol</T>
+        <Glass>
+          <Input label="Vaqtinchalik parol" value={cur} onChangeText={setCur} secureTextEntry autoComplete="current-password" />
+          <Input label="Yangi parol (kamida 6 belgi)" value={next} onChangeText={setNext} secureTextEntry autoComplete="new-password" />
+          <Input label="Yangi parolni takrorlang" value={again} onChangeText={setAgain} secureTextEntry autoComplete="new-password" onSubmitEditing={() => ok && save()} />
+          {!!again && next !== again && <T v="small" style={{ color: c.bad, marginBottom: 10 }}>Parollar mos emas</T>}
+          <Button title="Saqlash" icon="checkmark" loading={busy} disabled={!ok} onPress={save} />
+          {err && <T v="small" style={{ color: c.bad, marginTop: 12 }}>{err}</T>}
+        </Glass>
+        <Pressable onPress={signOut} accessibilityRole="button" style={{ alignSelf: 'center', marginTop: 18, padding: 6 }}>
+          <Text style={{ fontFamily: f.s, fontSize: 14, color: c.muted }}>Chiqish</Text>
+        </Pressable>
+      </ScrollView>
     </SafeAreaView>
   );
 }

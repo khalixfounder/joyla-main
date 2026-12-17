@@ -35,6 +35,13 @@ const publicVenue = (v) => {
   const { commission, ...rest } = v;
   return rest;
 };
+function commissionFrom(a, cm) {
+  if (!cm) return { credit: 0.2, card: 0.15 };
+  if (a.adminRole !== 'owner') throw forbidden('Komissiyani faqat bosh administrator belgilaydi');
+  const c = Number(cm.credit), k = Number(cm.card);
+  if (!(c >= 0 && c <= 0.5 && k >= 0 && k <= 0.5)) throw bad('Komissiya 0–50% oralig\'ida');
+  return { credit: c, card: k };
+}
 const venue = (id) => {
   const v = db.data.venues.find((x) => x.id === id);
   if (!v) throw notFound('Joy topilmadi');
@@ -240,6 +247,9 @@ serve({
       if (b.commission) {
         const c = Number(b.commission.credit), k = Number(b.commission.card);
         if (!(c >= 0 && c <= 0.5 && k >= 0 && k <= 0.5)) throw bad('Komissiya 0–50% oralig\'ida');
+        const changed = Math.abs(c - (v.commission?.credit ?? 0)) > 1e-9 || Math.abs(k - (v.commission?.card ?? 0)) > 1e-9;
+        if (changed && a.adminRole !== 'owner') throw forbidden('Komissiyani faqat bosh administrator o\'zgartiradi');
+        if (changed) emit('venue', { type: 'venue.commission', venueId: v.id, title: 'Komissiya o\'zgardi', body: `${v.name}: kirish ${Math.round(c * 100)}%, karta ${Math.round(k * 100)}%`, actor: a.sub });
         v.commission = { credit: c, card: k };
       }
       if (b.discount !== undefined) {
@@ -325,7 +335,7 @@ serve({
         id, partner: b.partner || 'Yangi hamkor', partnerId: b.partnerId || uid('p_'), name: b.name, district: b.district || '', address: b.address, landmark: b.landmark || '', lat: b.lat || 41.31, lng: b.lng || 69.28,
         hours: b.hours || '09:00–18:00', open24: !!b.open24, phone: b.phone || '', rating: 0, reviews: 0, verified: false, source: 'manual', autoConfirm: true, monthlyLimit: 10,
         kind: KINDS.includes(b.kind) ? b.kind : 'coworking', discount: 10, discountSet: true, photos: [],
-        features: b.features || [], description: b.description || '', color: b.color || '#7C2086', rooms, status: 'pending', commission: { credit: 0.2, card: 0.15 }, createdAt: nowIso(),
+        features: b.features || [], description: b.description || '', color: b.color || '#7C2086', rooms, status: 'pending', commission: commissionFrom(a, b.commission), createdAt: nowIso(),
       };
       db.data.venues.push(v);
       db.save();

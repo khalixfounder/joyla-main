@@ -1,8 +1,8 @@
-import { Ban, Building2, CheckCircle2, KeyRound, Trash2, UserPlus, XCircle } from 'lucide-react';
+import { Ban, Building2, CheckCircle2, Copy, KeyRound, RefreshCw, Trash2, UserPlus, XCircle } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { api, dt, useApi } from '../api';
 import { Badge, Button, Drawer, Empty, Facts, Field, Glass, Modal, Page, PageHeader, Segmented, Skeleton, useToast } from '../ui';
-import type { Venue } from './Venues';
+import { genPassword, type Venue } from './Venues';
 
 interface Application { company: string; venueName: string; kind: string; district: string; address: string; hours?: string; seats?: number; submittedAt: string }
 interface User { id: string; name: string; phone: string; role: string; status: string; partnerId?: string; venueIds?: string[]; createdAt: string; lastLoginAt?: string; adminRole?: string; application?: Application; reviewNote?: string }
@@ -22,6 +22,7 @@ export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
   const [approve, setApprove] = useState<User | null>(null);
   const [reject, setReject] = useState<User | null>(null);
   const [manage, setManage] = useState<User | null>(null);
+  const [pwFor, setPwFor] = useState<User | null>(null);
   const toast = useToast();
 
   const all = partners.data ?? [];
@@ -100,6 +101,7 @@ export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
                   <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
                     <div style={{ display: 'inline-flex', gap: 8 }}>
                       <Button small kind="ghost" icon={Building2} onClick={() => setManage(u)}>Filiallar</Button>
+                      <Button small kind="ghost" icon={KeyRound} onClick={() => setPwFor(u)}>Parol</Button>
                       {u.status === 'active'
                         ? <Button small kind="danger" icon={Ban} onClick={() => setStatus(u, 'blocked')}>Bloklash</Button>
                         : <Button small kind="ghost" icon={CheckCircle2} onClick={() => setStatus(u, 'active')}>Faollashtirish</Button>}
@@ -157,6 +159,7 @@ export function UsersPage({ isOwner = false }: { isOwner?: boolean }) {
       <ManageVenues user={manage} venues={venues.data ?? []} onClose={() => setManage(null)} onDone={() => { setManage(null); reload(); }} />
       <AddAdmin open={addingAdmin} onClose={() => setAddingAdmin(false)} onDone={() => { setAddingAdmin(false); admins.reload(); }} />
       <EditAdmin user={editAdmin} onClose={() => setEditAdmin(null)} onDone={() => { setEditAdmin(null); admins.reload(); }} />
+      <PartnerPassword user={pwFor} onClose={() => setPwFor(null)} />
       <AddPartner open={adding} venues={venues.data ?? []} onClose={() => setAdding(false)} onDone={() => { setAdding(false); reload(); }} />
     </Page>
   );
@@ -307,12 +310,14 @@ function AddPartner({ open, venues, onClose, onDone }: { open: boolean; venues: 
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('+998 ');
   const [sel, setSel] = useState<string[]>([]);
+  const [password, setPassword] = useState(genPassword);
   const toast = useToast();
   const submit = async () => {
     try {
-      await api('/auth/admin/partners', { method: 'POST', body: { name, phone, venueIds: sel } });
-      toast(`${name} qo'shildi. Hamkor ilovasiga shu raqam bilan kiradi`);
-      setName(''); setPhone('+998 '); setSel([]);
+      const r = await api<{ passwordSet: boolean }>('/auth/admin/partners', { method: 'POST', body: { name, phone, venueIds: sel, password } });
+      if (r.passwordSet) { navigator.clipboard?.writeText(`JoySpace Hamkor\nTelefon: ${phone.trim()}\nVaqtinchalik parol: ${password}`); toast(`${name} qo'shildi · parol nusxalandi: ${password}`); }
+      else toast(`${name}: filiallar biriktirildi`);
+      setName(''); setPhone('+998 '); setSel([]); setPassword(genPassword());
       onDone();
     } catch (e) {
       toast((e as Error).message, 'bad');
@@ -322,10 +327,16 @@ function AddPartner({ open, venues, onClose, onDone }: { open: boolean; venues: 
     <Modal open={open} onClose={onClose} title="Hamkor qo'shish" width={560}>
       <Field label="Ism yoki kompaniya"><input className="input" value={name} onChange={(e) => setName(e.target.value)} /></Field>
       <Field label="Telefon"><input className="input" value={phone} onChange={(e) => setPhone(e.target.value)} /></Field>
+      <Field label="Vaqtinchalik parol">
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className="input num" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value.trim())} />
+          <Button kind="ghost" icon={RefreshCw} onClick={() => setPassword(genPassword())} aria-label="Yangi parol yaratish" />
+        </div>
+      </Field>
       <Field label="Biriktirilgan filiallar"><VenuePicker venues={venues} sel={sel} setSel={setSel} /></Field>
       <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
         <Button kind="ghost" onClick={onClose}>Bekor</Button>
-        <Button icon={UserPlus} disabled={!name || !sel.length} onClick={submit}>Qo'shish</Button>
+        <Button icon={UserPlus} disabled={!name || !sel.length || password.length < 6} onClick={submit}>Qo'shish</Button>
       </div>
     </Modal>
   );
@@ -414,6 +425,51 @@ function EditAdmin({ user, onClose, onDone }: { user: User | null; onClose: () =
           <Button kind="danger" icon={Trash2} disabled={busy} onClick={() => { if (confirm(`${user?.name} o'chirilsinmi?`)) call('DELETE', undefined, "O'chirildi"); }}>O'chirish</Button>
         </div>
         <Button icon={KeyRound} loading={busy} disabled={!!password && password.length < 8} onClick={() => call('PATCH', { adminRole: role, ...(password ? { password } : {}) })}>Saqlash</Button>
+      </div>
+    </Modal>
+  );
+}
+
+function PartnerPassword({ user, onClose }: { user: User | null; onClose: () => void }) {
+  const [password, setPassword] = useState(genPassword);
+  const [done, setDone] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const toast = useToast();
+  const close = () => { setDone(false); setPassword(genPassword()); onClose(); };
+  const text = user ? `JoySpace Hamkor\nTelefon: ${user.phone}\nVaqtinchalik parol: ${password}` : '';
+  const save = async () => {
+    if (!user) return;
+    setBusy(true);
+    try {
+      await api(`/auth/admin/users/${user.id}/password`, { method: 'POST', body: { password } });
+      setDone(true);
+    } catch (e) {
+      toast((e as Error).message, 'bad');
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <Modal open={!!user} onClose={close} title={`Parol · ${user?.name ?? ''}`}>
+      <Field label="Telefon"><input className="input num" value={user?.phone ?? ''} disabled /></Field>
+      <Field label="Yangi vaqtinchalik parol">
+        <div style={{ display: 'flex', gap: 8 }}>
+          <input className="input num" autoComplete="new-password" value={password} disabled={done} onChange={(e) => setPassword(e.target.value.trim())} />
+          {!done && <Button kind="ghost" icon={RefreshCw} onClick={() => setPassword(genPassword())} aria-label="Yangi parol yaratish" />}
+        </div>
+      </Field>
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 8 }}>
+        {done ? (
+          <>
+            <Button kind="ghost" icon={Copy} onClick={() => { navigator.clipboard?.writeText(text); toast('Nusxalandi'); }}>Nusxalash</Button>
+            <Button onClick={close}>Tayyor</Button>
+          </>
+        ) : (
+          <>
+            <Button kind="ghost" onClick={close}>Bekor</Button>
+            <Button icon={KeyRound} loading={busy} disabled={password.length < 6} onClick={save}>Saqlash</Button>
+          </>
+        )}
       </div>
     </Modal>
   );

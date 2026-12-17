@@ -61,7 +61,7 @@ function requireOwner(ctx) {
   if (!me || me.adminRole !== 'owner' || me.status !== 'active') throw forbidden('Faqat super admin uchun', 'owner_only');
   return t;
 }
-const publicUser = (u) => ({ id: u.id, phone: u.phone, name: u.name, firstName: u.firstName, lastName: u.lastName, birthDate: u.birthDate, gender: u.gender, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, email: u.email, city: u.city, avatar: u.avatar, goal: u.goal, status: u.status, hasFace: !!u.face, application: u.application, reviewNote: u.reviewNote, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
+const publicUser = (u) => ({ id: u.id, phone: u.phone, name: u.name, firstName: u.firstName, lastName: u.lastName, birthDate: u.birthDate, gender: u.gender, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, email: u.email, city: u.city, avatar: u.avatar, goal: u.goal, status: u.status, hasFace: !!u.face, application: u.application, hasPassword: !!u.passwordHash, mustChangePassword: !!u.mustChangePassword, reviewNote: u.reviewNote, createdAt: u.createdAt, lastLoginAt: u.lastLoginAt });
 const tokenFor = (u) => signJwt({ sub: u.id, role: u.role, adminRole: u.adminRole, partnerId: u.partnerId, venueIds: u.venueIds, name: u.name });
 
 const checkOtp = (phone, code) => {
@@ -142,7 +142,9 @@ serve({
       const phone = normPhone(body.phone);
       const u = db.data.users.find((x) => x.phone === phone);
       if (u?.status === 'blocked') throw forbidden('Hisob bloklangan. Qo\'llab-quvvatlashga yozing.');
-      return { method: u && u.role === 'admin' ? 'password' : 'otp' };
+      if (u?.role === 'admin') return { method: 'password', role: 'admin' };
+      if (body.app === 'partner' && u?.role === 'partner' && u.passwordHash) return { method: 'password', role: 'partner' };
+      return { method: 'otp' };
     }],
     // --- OTP ---
     ['POST', '/otp/request', async ({ body }) => {
@@ -165,6 +167,7 @@ serve({
       const phone = normPhone(body.phone);
       const app = body.app || 'client';
       if (app === 'admin') throw forbidden('Administratorlar raqam va parol bilan kiradi', 'password_required');
+      if (app === 'partner' && db.data.users.some((x) => x.phone === phone && x.role === 'partner' && x.passwordHash)) throw forbidden('Parol bilan kiring', 'password_required');
       checkOtp(phone, body.code);
       let u = db.data.users.find((x) => x.phone === phone);
       let isNew = false;
@@ -219,10 +222,11 @@ serve({
       return { token: tokenFor(u), user: publicUser(u) };
     }],
 
-    // --- Admin: raqam + parol ---
+    // --- Admin va hamkor: raqam + parol ---
     ['POST', '/login', ({ body }) => {
       const phone = normPhone(body.phone);
-      const u = db.data.users.find((x) => x.phone === phone && x.role === 'admin');
+      const role = body.app === 'partner' ? 'partner' : 'admin';
+      const u = db.data.users.find((x) => x.phone === phone && x.role === role);
       const lock = (db.data.locks ||= {})[phone];
       if (lock && lock.until > Date.now()) throw forbidden(`Juda ko'p urinish. ${Math.ceil((lock.until - Date.now()) / 60000)} daqiqadan keyin qayta urinib ko'ring`, 'locked');
       if (!u || !checkPassword(body.password, u.passwordHash)) {
@@ -235,17 +239,47 @@ serve({
       delete db.data.locks[phone];
       u.lastLoginAt = nowIso();
       db.save();
-      emit('auth', { type: 'admin.login', title: 'Admin kirdi', body: u.name, actor: u.id });
+      if (role === 'admin') emit('auth', { type: 'admin.login', title: 'Admin kirdi', body: u.name, actor: u.id });
       return { token: tokenFor(u), user: publicUser(u) };
     }],
     ['POST', '/password', (ctx) => {
-      const t = requireUser(ctx, 'admin');
+      const t = requireUser(ctx);
       const u = db.data.users.find((x) => x.id === t.sub);
-      if (!u || !checkPassword(ctx.body.current, u.passwordHash)) throw forbidden('Joriy parol noto\'g\'ri');
+      if (!u || !['admin', 'partner'].includes(u.role)) throw forbidden();
+      if (u.passwordHash && !checkPassword(ctx.body.current, u.passwordHash)) throw forbidden('Joriy parol noto\'g\'ri');
       if (String(ctx.body.next || '').length < 6) throw bad('Yangi parol kamida 6 belgi bo\'lsin');
+      if (ctx.body.next === ctx.body.current) throw bad('Yangi parol eskisidan farq qilsin');
       u.passwordHash = hashPassword(ctx.body.next);
+      delete u.mustChangePassword;
       db.save();
-      return { ok: true };
+      return { ok: true, user: publicUser(u) };
+    }],
+    // Hamkor: "Parolni unutdim" — SMS kod + yangi parol
+    ['POST', '/password/reset', ({ body }) => {
+      const phone = normPhone(body.phone);
+      const u = db.data.users.find((x) => x.phone === phone && x.role === 'partner');
+      if (!u) throw notFound('Bu raqamda hamkor topilmadi');
+      if (u.status === 'blocked') throw forbidden('Hisob bloklangan');
+      if (String(body.next || '').length < 6) throw bad('Yangi parol kamida 6 belgi bo\'lsin');
+      checkOtp(phone, body.code);
+      u.passwordHash = hashPassword(body.next);
+      delete u.mustChangePassword;
+      delete (db.data.locks ||= {})[phone];
+      u.lastLoginAt = nowIso();
+      db.save();
+      return { token: tokenFor(u), user: publicUser(u) };
+    }],
+    // Admin hamkorga yangi vaqtinchalik parol beradi
+    ['POST', '/admin/users/:id/password', (ctx) => {
+      const a = requireUser(ctx, 'admin');
+      const u = db.data.users.find((x) => x.id === ctx.params.id && x.role === 'partner');
+      if (!u) throw notFound();
+      if (String(ctx.body.password || '').length < 6) throw bad('Parol kamida 6 belgi bo\'lsin');
+      u.passwordHash = hashPassword(ctx.body.password);
+      u.mustChangePassword = true;
+      db.save();
+      emit('auth', { type: 'partner.password_reset', title: 'Hamkor paroli yangilandi', body: `${u.name} · ${u.phone}`, actor: a.sub });
+      return publicUser(u);
     }],
 
     // --- Profil ---
@@ -377,12 +411,25 @@ serve({
     ['POST', '/admin/partners', (ctx) => {
       const a = requireUser(ctx, 'admin');
       const phone = normPhone(ctx.body.phone);
-      if (db.data.users.some((u) => u.phone === phone)) throw bad('Bu raqam band');
-      const u = { id: uid('u_'), phone, name: ctx.body.name || 'Hamkor menejeri', role: 'partner', partnerId: ctx.body.partnerId || uid('p_'), venueIds: ctx.body.venueIds || [], status: 'active', createdAt: nowIso() };
+      if (phone.length !== 13) throw bad('Telefon raqam noto\'g\'ri');
+      const pw = ctx.body.password ? String(ctx.body.password) : '';
+      if (pw && pw.length < 6) throw bad('Parol kamida 6 belgi bo\'lsin');
+      const venueIds = Array.isArray(ctx.body.venueIds) ? ctx.body.venueIds.map(String) : [];
+      const ex = db.data.users.find((u) => u.phone === phone);
+      if (ex) {
+        if (ex.role !== 'partner') throw bad(ex.role === 'client' ? 'Bu raqam mijoz sifatida ro\'yxatdan o\'tgan' : 'Bu raqam band');
+        ex.venueIds = Array.from(new Set([...(ex.venueIds || []), ...venueIds]));
+        const passwordSet = !!pw && (!ex.passwordHash || !!ctx.body.resetPassword);
+        if (passwordSet) { ex.passwordHash = hashPassword(pw); ex.mustChangePassword = true; }
+        if (['draft', 'pending', 'rejected'].includes(ex.status) && ex.venueIds.length) ex.status = 'active';
+        db.save();
+        return { ...publicUser(ex), existing: true, passwordSet };
+      }
+      const u = { id: uid('u_'), phone, name: ctx.body.name || 'Hamkor menejeri', role: 'partner', partnerId: ctx.body.partnerId || uid('p_'), venueIds, status: 'active', createdAt: nowIso(), ...(pw ? { passwordHash: hashPassword(pw), mustChangePassword: true } : {}) };
       db.data.users.push(u);
       db.save();
       emit('auth', { type: 'partner.created', title: 'Hamkor menejeri qo\'shildi', body: `${u.name} · ${u.phone}`, actor: a.sub });
-      return created(publicUser(u));
+      return created({ ...publicUser(u), existing: false, passwordSet: !!pw });
     }],
 
     // --- Ichki ---
