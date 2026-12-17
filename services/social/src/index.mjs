@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bad, call, created, emit, env, forbidden, notFound, nowIso, requireInternal, requireUser, serve, store, uid } from './lib.mjs';
+import { HttpError, bad, call, created, emit, env, forbidden, notFound, nowIso, requireInternal, requireUser, serve, store, uid } from './lib.mjs';
 
 const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MEDIA = path.join(process.env.DATA_DIR || path.join(dir, 'data'), 'media');
@@ -18,7 +18,17 @@ const level = (stars) => {
   for (let k = 0; k < LEVELS.length; k++) if (stars >= LEVELS[k][0]) i = k;
   return { name: LEVELS[i][1], index: i, next: LEVELS[i + 1]?.[0] ?? null, from: LEVELS[i][0] };
 };
-const RULES = { msgStarsPerDay: 30, socialCoinsPerDay: 60 };
+const RULES = { msgStarsPerDay: 30, socialCoinsPerDay: 60, storyHours: 24, storiesPerWeek: 6, storyCoinPrice: 2 };
+const WEEK = 7 * 864e5;
+/** Mijozning shu haftadagi storislari (o'chirilganlari ham hisoblanadi — o'chirib qayta qo'yish limitni aylanib o'tmaydi) */
+function storyQuota(userId) {
+  const mine = D().stories.filter((x) => x.userId === userId && Date.now() - +new Date(x.at) < WEEK).sort((a, b) => a.at.localeCompare(b.at));
+  const used = mine.length;
+  const free = Math.max(0, RULES.storiesPerWeek - used);
+  // eng eski storis haftadan chiqqanda bepul joy bo'shaydi
+  const nextFreeAt = free > 0 || !mine.length ? null : new Date(+new Date(mine[used - RULES.storiesPerWeek].at) + WEEK).toISOString();
+  return { used, limit: RULES.storiesPerWeek, free, price: RULES.storyCoinPrice, nextFreeAt };
+}
 
 const QUIZ_BANK = [
   ['Toshkentdagi birinchi metro bekati qaysi yili ochilgan?', ['1977', '1985', '1991', '1966'], 0],
@@ -340,7 +350,7 @@ serve({
         if (au?.name && au.name !== p.name) { p.name = au.name; db.save(); }
       }
       const coins = p.role ? { balance: 0 } : await call(env.PAYMENT_URL, `/internal/coins/${u.sub}`, { timeout: 1500 }).catch(() => ({ balance: 0 }));
-      return { ...fullProfile(p, u.sub), coins: coins.balance, dailyClaimed: p.dailyClaim === day(), rules: RULES, levels: LEVELS };
+      return { ...fullProfile(p, u.sub), coins: coins.balance, dailyClaimed: p.dailyClaim === day(), rules: RULES, levels: LEVELS, storyQuota: p.role ? null : storyQuota(u.sub) };
     }],
     ['PATCH', '/me', async (ctx) => {
       const u = requireUser(ctx, 'client', 'partner', 'admin');
@@ -666,11 +676,25 @@ serve({
       const mineToday = D().stories.filter((x) => x.userId === u.sub && Date.now() - +new Date(x.at) < 864e5).length;
       if (mineToday >= 30) throw bad('Kuniga ko\'pi bilan 30 ta storis');
       const bg = /^#[0-9a-f]{6}$/i.test(ctx.body.bg) ? ctx.body.bg : '#7C2086';
-      const x = { id: uid('st_'), userId: u.sub, image: ctx.body.image ? saveImage(ctx.body.image, 'story') : undefined, text, bg, at: nowIso(), expiresAt: new Date(Date.now() + 864e5).toISOString(), views: {}, likes: [] };
+      const id = uid('st_');
+      const image = ctx.body.image ? saveImage(ctx.body.image, 'story') : undefined; // avval rasm tekshiriladi — xato rasm uchun coin yechilmaydi
+      // Haftasiga 6 ta bepul; undan keyin har biri 2 coin (hamkor/admin rasmiy storislari cheklanmaydi)
+      let paid = 0;
+      if (!me.role && storyQuota(u.sub).free === 0) {
+        paid = RULES.storyCoinPrice;
+        try {
+          await call(env.PAYMENT_URL, '/internal/coins/spend', { method: 'POST', body: { userId: u.sub, amount: paid, bookingId: id, reason: 'Qo\'shimcha storis' } });
+        } catch (e) {
+          if (e.code === 'no_coins') throw new HttpError(402, `Bu haftadagi ${RULES.storiesPerWeek} ta bepul storis tugadi. Keyingisi ${paid} coin — coiningiz yetarli emas`, 'no_coins');
+          throw e;
+        }
+      }
+      const x = { id, userId: u.sub, image, text, bg, at: nowIso(), expiresAt: new Date(Date.now() + RULES.storyHours * 3600e3).toISOString(), views: {}, likes: [], ...(paid ? { paidCoins: paid } : {}) };
       D().stories.push(x);
-      const r = award(u.sub, 3, 2, 'Storis');
+      // pullik storis uchun coin qaytarilmaydi (aks holda yechilgan coin qaytib kelardi)
+      const r = award(u.sub, 3, paid ? 0 : 2, 'Storis');
       db.save();
-      return created({ ...storyView(x, u.sub), award: r });
+      return created({ ...storyView(x, u.sub), award: r, paidCoins: paid, quota: me.role ? null : storyQuota(u.sub) });
     }],
     ['POST', '/stories/:id/view', (ctx) => {
       const u = requireUser(ctx);

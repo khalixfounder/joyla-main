@@ -254,6 +254,14 @@ function StoryComposer({ visible, onClose, onDone }: { visible: boolean; onClose
   const [bg, setBg] = useState(BGS[0]);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [quota, setQuota] = useState<{ used: number; limit: number; free: number; price: number; nextFreeAt: string | null } | null>(null);
+  const [coins, setCoins] = useState(0);
+  useEffect(() => {
+    if (!visible) return;
+    api<{ coins: number; storyQuota: typeof quota }>('/social/me').then((m) => { setQuota(m.storyQuota); setCoins(m.coins); }).catch(() => {});
+  }, [visible]);
+  const paid = !!quota && quota.free === 0;
+  const short = paid && coins < quota!.price;
   const reset = () => { setImage(null); setText(''); setErr(null); };
   const publish = async () => {
     setBusy(true);
@@ -288,6 +296,16 @@ function StoryComposer({ visible, onClose, onDone }: { visible: boolean; onClose
               <Text style={[s.headName, { flex: 1, textAlign: 'center' }]}>Yangi storis</Text>
               <View style={{ width: 36 }} />
             </View>
+            {quota && (
+              <View style={s.quota}>
+                <Ionicons name={paid ? 'logo-bitcoin' : 'sparkles'} size={14} color="#fff" />
+                <Text style={s.quotaText}>
+                  {paid
+                    ? `Haftalik ${quota.limit} ta bepul storis tugadi · bu storis ${quota.price} coin (sizda ${coins})`
+                    : `Bu hafta bepul: ${quota.free} / ${quota.limit} qoldi · storis 24 soat turadi`}
+                </Text>
+              </View>
+            )}
             {err && <View style={[s.sent, { backgroundColor: 'rgba(211,58,58,0.92)' }]}><Text style={{ color: '#fff', fontFamily: font.semibold }}>{err}</Text></View>}
           </View>
           <View style={s.composeBar}>
@@ -298,12 +316,12 @@ function StoryComposer({ visible, onClose, onDone }: { visible: boolean; onClose
             {image ? (
               <Pressable onPress={() => setImage(null)} style={s.tool}><Ionicons name="text" size={22} color="#fff" /><Text style={s.toolText}>Matn</Text></Pressable>
             ) : (
-              <View style={{ flexDirection: 'row', gap: 8, flex: 1, justifyContent: 'center' }}>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flex: 1, minWidth: 0 }} contentContainerStyle={{ gap: 8, alignItems: 'center', paddingHorizontal: 4, paddingVertical: 4 }}>
                 {BGS.map((c) => <Pressable key={c} onPress={() => setBg(c)} style={[s.swatch, { backgroundColor: c }, bg === c && { borderColor: '#fff', transform: [{ scale: 1.12 }] }]} />)}
-              </View>
+              </ScrollView>
             )}
-            <Pressable onPress={publish} disabled={busy || (!image && !text.trim())} style={[s.publish, (busy || (!image && !text.trim())) && { opacity: 0.5 }]}>
-              {busy ? <ActivityIndicator color={colors.primary} /> : <><Text style={{ fontFamily: font.bold, color: colors.primary, fontSize: 15 }}>Joylash</Text><Ionicons name="arrow-forward" size={18} color={colors.primary} /></>}
+            <Pressable onPress={publish} disabled={busy || short || (!image && !text.trim())} style={[s.publish, (busy || short || (!image && !text.trim())) && { opacity: 0.5 }]}>
+              {busy ? <ActivityIndicator color={colors.primary} /> : <><Text style={{ fontFamily: font.bold, color: colors.primary, fontSize: 15 }}>{paid ? `Joylash · ${quota!.price} coin` : 'Joylash'}</Text><Ionicons name="arrow-forward" size={18} color={colors.primary} /></>}
             </Pressable>
           </View>
         </SafeAreaView>
@@ -331,15 +349,17 @@ const s = StyleSheet.create({
   captionText: { color: '#fff', fontFamily: font.medium, fontSize: 16, lineHeight: 22, textAlign: 'center' },
   bigHeart: { position: 'absolute', alignSelf: 'center', top: '38%' },
   sent: { position: 'absolute', alignSelf: 'center', top: 74, flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: 14, paddingVertical: 8, borderRadius: 20, backgroundColor: 'rgba(20,20,20,0.8)' },
+  quota: { position: 'absolute', top: 64, alignSelf: 'center', flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.42)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 999, maxWidth: '92%' },
+  quotaText: { color: '#fff', fontFamily: font.semibold, fontSize: 12.5 },
   replyRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 10 },
   replyInput: { flex: 1, height: 46, borderRadius: 23, borderWidth: 1, borderColor: 'rgba(255,255,255,0.45)', paddingHorizontal: 18, color: '#fff', fontFamily: font.medium, fontSize: 15 },
   roundBtn: { width: 46, height: 46, alignItems: 'center', justifyContent: 'center' },
   mineBar: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 18, paddingVertical: 16 },
   viewersSheet: { backgroundColor: colors.white, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 34 },
   composeHead: { position: 'absolute', top: 12, left: 8, right: 8, flexDirection: 'row', alignItems: 'center' },
-  composeBar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingVertical: 12 },
-  tool: { alignItems: 'center', gap: 3, minWidth: 64 },
+  composeBar: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 12 },
+  tool: { alignItems: 'center', gap: 3, minWidth: 56 },
   toolText: { color: '#fff', fontFamily: font.medium, fontSize: 11.5 },
   swatch: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, borderColor: 'transparent' },
-  publish: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', paddingHorizontal: 18, height: 44, borderRadius: 22, marginLeft: 'auto' },
+  publish: { flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: '#fff', paddingHorizontal: 16, height: 44, borderRadius: 22, marginLeft: 'auto', flexShrink: 0 },
 });

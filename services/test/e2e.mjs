@@ -449,5 +449,26 @@ const pt0 = pt;
   ok((await req('DELETE', `/social/stories/${ps.id}`, null, ptp)).status === 200, 'hamkor storisini o\'chirdi');
 }
 
+// --- Storis: 24 soat, haftasiga 6 ta bepul, keyin har biri 2 coin ---
+{
+  const sc = await login('+99895' + String(Math.floor(1e6 + Math.random() * 9e6)), 'client');
+  const coinsOf = async () => (await req('GET', '/social/me', null, sc)).coins;
+  const q0 = (await req('GET', '/social/me', null, sc)).storyQuota;
+  ok(q0 && q0.free === 6 && q0.price === 2, 'storis kvotasi: haftasiga 6 ta bepul, keyin 2 coin');
+  let firstId = null;
+  for (let i = 0; i < 6; i++) { const r = await req('POST', '/social/stories', { text: `Storis ${i + 1}` }, sc); firstId ??= r.id; if (r.status !== 201 || r.paidCoins) ok(false, `bepul storis #${i + 1}`); }
+  const st = (await req('GET', '/social/stories', null, sc))._.find((g) => g.mine).items[0];
+  ok(Math.abs(+new Date(st.expiresAt) - +new Date(st.at) - 24 * 3600e3) < 5000, 'storis 24 soatda o\'chadi');
+  await req('DELETE', `/social/stories/${firstId}`, null, sc);
+  ok((await req('GET', '/social/me', null, sc)).storyQuota.free === 0, 'o\'chirilgan storis ham haftalik limitga kiradi');
+  const before = await coinsOf();
+  const p7 = await req('POST', '/social/stories', { text: 'Pullik storis' }, sc);
+  const after = await coinsOf();
+  ok(p7.status === 201 && p7.paidCoins === 2 && before - after === 2, `7-storis 2 coin (${before} → ${after})`);
+  let last;
+  for (let i = 0; i < 40; i++) { last = await req('POST', '/social/stories', { text: 'yana' }, sc); if (last.status !== 201) break; }
+  ok(last.status === 402 && last.code === 'no_coins' && (await coinsOf()) < 2, 'coin tugasa storis qo\'yilmaydi (402)');
+}
+
 console.log(`\n${pass} o'tdi, ${fail} xato`);
 process.exit(fail ? 1 : 0);
