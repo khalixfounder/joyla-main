@@ -55,7 +55,7 @@ export function CommunityScreen() {
       <View style={{ paddingHorizontal: space(2), paddingTop: space(1) }}>
         <Row style={{ justifyContent: 'space-between' }}>
           <View>
-            <T v="caption">Joyla hamjamiyati</T>
+            <T v="caption">JoySpace hamjamiyati</T>
             <T v="h1">Hamjamiyat</T>
           </View>
           <Row gap={10}>

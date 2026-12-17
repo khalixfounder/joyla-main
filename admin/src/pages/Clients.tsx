@@ -13,7 +13,7 @@ interface Row extends User { money?: Money; usage?: Usage; hasAb: boolean }
 interface Booking { id: string; number: number; venueName: string; roomName: string; start: string; end: string; status: string; payment: string; credits?: number; amount?: number }
 interface Tx { id: string; kind: string; amount: number; providerName?: string; status: string; createdAt: string }
 
-const tierName: Record<string, string> = { joyla: 'Joyla obuna', start: 'Start', pro: 'Pro', business: 'Business' };
+const tierName: Record<string, string> = { joyla: 'JoySpace obuna', start: 'Start', pro: 'Pro', business: 'Business' };
 const kindName: Record<string, string> = { abonement: 'Obuna', booking: 'Bron', upgrade: 'Tarif oshirish', refund: 'Qaytarish', renewal: 'Yangilash' };
 type Filter = 'all' | 'ab' | 'noab' | 'card' | 'blocked';
 
@@ -73,12 +73,12 @@ export function Clients({ query = '', feed }: { query?: string; feed: LiveEvent[
     { title: 'Kartalar', value: (r) => r.money?.cards.map((c) => `${c.brand} ${c.mask}`).join(', ') },
     { title: 'Holat', value: (r) => (r.status === 'active' ? 'Faol' : r.status === 'blocked' ? 'Bloklangan' : r.status), type: 'status', tone: (r) => (r.status === 'active' ? 'ok' : 'bad'), width: 13 },
   ];
-  const file = `joyla-mijozlar-${new Date().toISOString().slice(0, 10)}`;
+  const file = `joyspace-mijozlar-${new Date().toISOString().slice(0, 10)}`;
   const exportXlsx = () => {
     const paidList = list.filter((r) => (r.money?.paid ?? 0) > 0);
     const total = list.reduce((s, r) => s + (r.money?.paid ?? 0), 0);
     const ab = list.filter((r) => r.hasAb).length;
-    downloadXlsx(file, [{ name: 'Mijozlar', title: 'Joyla — Mijozlar ro\'yxati', subtitle: q ? `Qidiruv: “${q}”` : undefined, cols, rows: list }], {
+    downloadXlsx(file, [{ name: 'Mijozlar', title: 'JoySpace — Mijozlar ro\'yxati', subtitle: q ? `Qidiruv: “${q}”` : undefined, cols, rows: list }], {
       title: 'Mijozlar — xulosa',
       items: [
         ['Mijozlar (ro\'yxatda)', list.length, 'int'],

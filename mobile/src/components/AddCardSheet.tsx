@@ -91,7 +91,7 @@ export function AddCardSheet({ visible, onClose, onSaved }: { visible: boolean; 
         <LinearGradient colors={grad} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={s.card}>
           <View style={s.blob} />
           <Row style={{ justifyContent: 'space-between' }}>
-            <T style={s.cardLabel}>Joyla · to'lov kartasi</T>
+            <T style={s.cardLabel}>JoySpace · to'lov kartasi</T>
             <T style={s.brand}>{brand ?? 'KARTA'}</T>
           </Row>
           <View style={s.chip} />
@@ -151,7 +151,7 @@ export function AddCardSheet({ visible, onClose, onSaved }: { visible: boolean; 
           <Row style={{ marginTop: space(1.5), alignItems: 'flex-start' }}>
             <Ionicons name="shield-checkmark-outline" size={16} color={colors.free} />
             <T v="caption" style={{ flex: 1 }}>
-              Karta raqami Joyla'da saqlanmaydi — bank token beradi. CVV so'ralmaydi (Uzcard/Humo).
+              Karta raqami JoySpace'da saqlanmaydi — bank token beradi. CVV so'ralmaydi (Uzcard/Humo).
             </T>
           </Row>
           <Button title="SMS kod olish" onPress={sendSms} loading={loading} disabled={!formOk} style={{ marginTop: space(2) }} />

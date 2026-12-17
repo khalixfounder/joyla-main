@@ -42,7 +42,7 @@ export function IncomingCall() {
   return (
     <Modal visible transparent animationType="fade" onRequestClose={decline}>
       <LinearGradient colors={['#2B0059', '#140A1D']} style={s.wrap}>
-        <Text style={s.kicker}>{call.video ? 'Joyla · video qo\'ng\'iroq' : 'Joyla · audio qo\'ng\'iroq'}</Text>
+        <Text style={s.kicker}>{call.video ? 'JoySpace · video qo\'ng\'iroq' : 'JoySpace · audio qo\'ng\'iroq'}</Text>
         <View style={{ alignItems: 'center', justifyContent: 'center', marginTop: 70 }}>
           <Animated.View style={[s.ring, ring(0)]} />
           <Animated.View style={[s.ring, ring(1)]} />

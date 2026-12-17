@@ -115,7 +115,7 @@ export function Profile() {
             <div style={{ padding: 20, display: 'grid', gap: 14 }}>
               <Field label="Ko'rinadigan ism"><input className="input" value={form.name} maxLength={60} onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label="Username"><input className="input" value={form.username} maxLength={20} onChange={(e) => setForm({ ...form, username: e.target.value.replace(/[^a-zA-Z0-9_.]/g, '').toLowerCase() })} /></Field>
-              <Field label="Bio"><textarea className="input" rows={3} value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="Masalan: Joyla jamoasi — savollaringizga javob beramiz" /></Field>
+              <Field label="Bio"><textarea className="input" rows={3} value={form.bio} maxLength={160} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="Masalan: JoySpace jamoasi — savollaringizga javob beramiz" /></Field>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
                 <span className="muted" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13 }}><Phone size={14} /> {auth?.phone ?? '—'}</span>
                 <button className="btn btn-primary" disabled={!dirty || saving || form.name.trim().length < 2} onClick={save}>{saving ? 'Saqlanmoqda…' : 'Saqlash'}</button>

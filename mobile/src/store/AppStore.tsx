@@ -138,7 +138,7 @@ interface ServerEvent {
 
 const kindLabel = (t: ServerTx) =>
   t.kind === 'abonement'
-    ? `Joyla obuna, ${t.meta?.months ?? ''} oy`
+    ? `JoySpace obuna, ${t.meta?.months ?? ''} oy`
     : t.kind === 'booking'
       ? `Bron #${t.meta?.number ?? ''}`
       : t.kind === 'upgrade'
@@ -458,7 +458,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const s0 = ref.current;
     const ticket = s0.ticket ?? 2000 + Math.floor(Math.random() * 7000);
     commit({ ...s0, ticket, chat: [...s0.chat, { id: uid(), from: 'me', text, at: now().toISOString() }] });
-    // Joyla AI: foydalanuvchi holatini bilib, darhol javob beradi
+    // JoySpace AI: foydalanuvchi holatini bilib, darhol javob beradi
     const st = ref.current;
     const r = assistantReply(text, { name: st.user?.name?.split(' ')[0], abonement: st.abonement, balance: lotBalance(st.lots), bookings: st.bookings });
     setTimeout(() => {

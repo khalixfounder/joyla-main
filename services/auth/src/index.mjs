@@ -158,7 +158,7 @@ serve({
       const code = real ? String(crypto.randomInt(1000, 10000)) : DEMO_CODE;
       db.data.otps[phone] = { code, sentAt: Date.now(), attempts: 0 };
       db.save();
-      if (real) await sendSms(phone, `Joyla: tasdiqlash kodi ${code}. Kodni hech kimga bermang.`);
+      if (real) await sendSms(phone, `JoySpace: tasdiqlash kodi ${code}. Kodni hech kimga bermang.`);
       return { sent: true, ttlSec: OTP_TTL / 1000, demo: !real };
     }],
     ['POST', '/otp/verify', ({ body }) => {

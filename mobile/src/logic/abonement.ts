@@ -1,9 +1,9 @@
 import { Abonement, CreditLot, Duration, Tier, TierId } from '../data/types';
 import { DAY, nowMs } from './clock';
 
-// Joyla obunasi: bitta reja, muddat bo'yicha narx. Kirish narxlari joyda belgilanadi,
+// JoySpace obunasi: bitta reja, muddat bo'yicha narx. Kirish narxlari joyda belgilanadi,
 // faol obuna davomida har joyda admin belgilagan chegirma (10–50%) ishlaydi.
-export const PLAN: Tier = { id: 'joyla', name: 'Joyla obuna', monthPrice: 99000, credits: 0, perks: ['Hamkor joylarda 10–50% chegirma'] };
+export const PLAN: Tier = { id: 'joyla', name: 'JoySpace obuna', monthPrice: 99000, credits: 0, perks: ['Hamkor joylarda 10–50% chegirma'] };
 export const tiers: Tier[] = [PLAN];
 
 export const durations: Duration[] = [
@@ -45,7 +45,7 @@ export function promoDiscount(code: string | undefined, ownCode?: string): numbe
   if (!c) return 0;
   if (ownCode && c === ownCode.toUpperCase()) return 0;
   if (c === 'CSPACE') return 15;
-  if (c === 'JOYLA10' || /^JOY-[A-Z0-9]{4}$/.test(c)) return 10;
+  if (c === 'JOYSPACE10' || /^JOY-[A-Z0-9]{4}$/.test(c)) return 10;
   return 0;
 }
 

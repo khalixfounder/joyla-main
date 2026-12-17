@@ -199,7 +199,7 @@ function StoryViewer({ list, start, onClose }: { list: StoryUser[]; start: numbe
               <View style={[s.replyRow, { justifyContent: 'space-between' }]}>
                 <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1 }}>
                   <Ionicons name="shield-checkmark" size={18} color="#fff" />
-                  <Text style={{ color: '#fff', fontFamily: font.semibold, fontSize: 14 }} numberOfLines={1}>{u.user.staff === 'admin' ? 'Joyla rasmiy storisi' : 'Hamkor storisi · joy sahifasidan bron qiling'}</Text>
+                  <Text style={{ color: '#fff', fontFamily: font.semibold, fontSize: 14 }} numberOfLines={1}>{u.user.staff === 'admin' ? 'JoySpace rasmiy storisi' : 'Hamkor storisi · joy sahifasidan bron qiling'}</Text>
                 </View>
                 <Pressable onPress={like} style={s.roundBtn}><Ionicons name={st.liked ? 'heart' : 'heart-outline'} size={28} color={st.liked ? '#FF3B5C' : '#fff'} /></Pressable>
               </View>

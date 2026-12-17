@@ -154,7 +154,7 @@ export function HomeScreen() {
         <Row>
           <Ionicons name="information-circle-outline" size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
-            <T v="bodyStrong">Joyla qanday ishlaydi</T>
+            <T v="bodyStrong">JoySpace qanday ishlaydi</T>
             <T v="caption">Kirishlar, cho'qqi vaqti, bekor qilish qoidalari</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.primary} />
@@ -171,7 +171,7 @@ function AbonementCard() {
     const from = priceFor(12).monthly;
     return (
       <Pressable onPress={() => nav.push({ name: 'buy' })} style={s.abon}>
-        <Badge label={a ? 'Obuna tugagan' : 'Joyla obuna'} icon="diamond" color={colors.primaryDark} bg={colors.accent} />
+        <Badge label={a ? 'Obuna tugagan' : 'JoySpace obuna'} icon="diamond" color={colors.primaryDark} bg={colors.accent} />
         <T style={{ color: colors.white, fontFamily: font.semibold, fontSize: 22, marginTop: 10, lineHeight: 28 }}>Har joyda 50% gacha chegirma</T>
         <T style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.regular, fontSize: 14, marginTop: 4 }}>
           Oyiga {from.toLocaleString('ru-RU')} so'mdan · bir marta to'lov, avtomatik yechilmaydi.
@@ -189,7 +189,7 @@ function AbonementCard() {
   return (
     <Pressable onPress={() => nav.goTab('abonement')} style={s.abon}>
       <Row style={{ justifyContent: 'space-between' }}>
-        <T style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.medium, fontSize: 13 }}>Joyla obuna · {daysLeft(a.end)} kun qoldi</T>
+        <T style={{ color: 'rgba(255,255,255,0.75)', fontFamily: font.medium, fontSize: 13 }}>JoySpace obuna · {daysLeft(a.end)} kun qoldi</T>
         {frozen ? <Badge label="Muzlatilgan" icon="snow-outline" color={colors.primaryDark} bg="#CFE3F2" /> : <Badge label="Faol" icon="checkmark" color={colors.primaryDark} bg={colors.accent} />}
       </Row>
       <T style={{ color: 'rgba(255,255,255,0.7)', fontFamily: font.medium, fontSize: 12, marginTop: 10 }}>Tejaganingiz</T>

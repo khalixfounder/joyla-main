@@ -56,7 +56,7 @@ export function AbonementScreen() {
   const counted = bookings.filter((b) => b.member && !['cancelled', 'rejected', 'expired', 'hold'].includes(b.status));
   const saved = counted.reduce((sum, b) => sum + Math.max(0, (b.fullAmount ?? b.amount) - b.amount), 0);
 
-  const share = () => Share.share({ message: `Joyla — coworking, kutubxona, choyxona va sport joylariga 50% gacha chegirma. Promo kodim ${app.user?.promoCode}: obunaga 10% chegirma.` });
+  const share = () => Share.share({ message: `JoySpace — coworking, kutubxona, choyxona va sport joylariga 50% gacha chegirma. Promo kodim ${app.user?.promoCode}: obunaga 10% chegirma.` });
 
   return (
     <Screen>
@@ -275,7 +275,7 @@ export function BuyScreen(_: { tier?: string }) {
 
   return (
     <Screen
-      header={<Header title="Joyla obuna" />}
+      header={<Header title="JoySpace obuna" />}
       footer={
         <View>
           <Row style={{ justifyContent: 'space-between', marginBottom: 10 }}>
@@ -397,7 +397,7 @@ export function BuyScreen(_: { tier?: string }) {
       </Row>
       <AddCardSheet visible={adding} onClose={() => setAdding(false)} onSaved={(c) => setCardId(c.mask)} />
 
-      <Input label="Promo kod" icon="pricetag-outline" placeholder="Masalan: JOYLA10" autoCapitalize="characters" value={promo} onChangeText={setPromo} />
+      <Input label="Promo kod" icon="pricetag-outline" placeholder="Masalan: JOYSPACE10" autoCapitalize="characters" value={promo} onChangeText={setPromo} />
       {promo.length > 0 && (
         <T v="caption" style={{ marginTop: 6, color: pct ? colors.free : colors.danger }}>
           {pct ? `Promo kod qabul qilindi: −${pct}%` : 'Promo kod topilmadi'}

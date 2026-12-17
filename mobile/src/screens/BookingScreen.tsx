@@ -275,7 +275,7 @@ export function BookingScreen({ roomId, presetStart, presetHours }: { roomId: st
           <Ionicons name="diamond" size={20} color={colors.primary} />
           <View style={{ flex: 1 }}>
             <T v="bodyStrong">Obuna bilan {som(mq.amount)}</T>
-            <T v="caption">{isFrozen(abonement) ? 'Obuna muzlatilgan — chegirma ishlamaydi' : `Joyla obunachilari bu yerda ${mq.discount}% arzon to'laydi`}</T>
+            <T v="caption">{isFrozen(abonement) ? 'Obuna muzlatilgan — chegirma ishlamaydi' : `JoySpace obunachilari bu yerda ${mq.discount}% arzon to'laydi`}</T>
           </View>
           <T v="smallStrong" style={{ color: colors.primary }}>Ulash →</T>
         </Pressable>

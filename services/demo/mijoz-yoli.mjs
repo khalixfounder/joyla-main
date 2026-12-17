@@ -111,7 +111,7 @@ try {
 }
 const b = await req('POST', '/booking/bookings', { roomId: pick.r.id, start: START.toISOString(), hours: HOURS, payment: 'credit' }, T);
 say(`Bron #${b.number}: ${C.g(b.status === 'confirmed' ? 'DARHOL TASDIQLANDI' : b.status)} — hamkor aralashuvisiz`);
-say(`Narx: ${b.discount ? C.d(b.fullCredits + ' kirish → ') : ''}${C.b(b.credits + ' kirish')}${b.discount ? C.y(` (Joyla chegirmasi −${b.discount}%)`) : ''}`);
+say(`Narx: ${b.discount ? C.d(b.fullCredits + ' kirish → ') : ''}${C.b(b.credits + ' kirish')}${b.discount ? C.y(` (JoySpace chegirmasi −${b.discount}%)`) : ''}`);
 w = await req('GET', '/payment/wallet/my', null, T);
 say(`Qolgan balans: ${C.b(w.balance + ' kirish')}`);
 

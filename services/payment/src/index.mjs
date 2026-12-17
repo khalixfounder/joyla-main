@@ -29,7 +29,7 @@ const db = store(dir, () => ({
     { months: 6, discount: 0.15, freezeDays: 21, guests: 2, installment: true },
     { months: 12, discount: 0.25, freezeDays: 30, guests: 2, installment: true },
   ],
-  promos: { CSPACE: 15, JOYLA10: 10 },
+  promos: { CSPACE: 15, JOYSPACE10: 10 },
   abonements: [],
   lots: [],
   ledger: [],
@@ -41,10 +41,14 @@ const db = store(dir, () => ({
 }));
 const D = () => db.data;
 D().coins ||= {};
-// Model: kirish paketlari (kredit) yo'q. Joyla obunasi muddatli, bir marta to'lanadi;
+// Brend: Joyla → JoySpace (saqlangan ma'lumotlar uchun)
+if (D().promos?.JOYLA10 != null && D().promos.JOYSPACE10 == null) { D().promos.JOYSPACE10 = D().promos.JOYLA10; delete D().promos.JOYLA10; }
+for (const t of D().tiers || []) if (t.name === 'Joyla obuna') t.name = 'JoySpace obuna';
+db.save();
+// Model: kirish paketlari (kredit) yo'q. JoySpace obunasi muddatli, bir marta to'lanadi;
 // faol obuna davomida har bir joyda admin belgilagan chegirma (0–50%) ishlaydi.
 if (D().model !== 'discount') {
-  D().tiers = [{ id: 'joyla', name: 'Joyla obuna', monthPrice: 99000 }];
+  D().tiers = [{ id: 'joyla', name: 'JoySpace obuna', monthPrice: 99000 }];
   D().durations = [
     { months: 1, discount: 0, freezeDays: 0, guests: 0, installment: false },
     { months: 3, discount: 0.1, freezeDays: 7, guests: 0, installment: false },
@@ -180,7 +184,7 @@ async function fulfil(tx) {
       status: 'active', total: tx.amount, promo, transactionId: tx.id, createdAt: nowIso(),
     };
     D().abonements.push(a);
-    emit('payment', { type: 'abonement.purchased', userId: tx.userId, title: 'Joyla obunasi faollashdi', body: `${months} oy · ${tx.amount.toLocaleString('ru-RU')} so'm · hamkor joylarda chegirma`, amount: tx.amount });
+    emit('payment', { type: 'abonement.purchased', userId: tx.userId, title: 'JoySpace obunasi faollashdi', body: `${months} oy · ${tx.amount.toLocaleString('ru-RU')} so'm · hamkor joylarda chegirma`, amount: tx.amount });
   } else if (tx.kind === 'upgrade') {
     const a = activeAb(tx.userId);
     if (a) {
@@ -353,7 +357,7 @@ serve({
       const amount = Math.max(1000, p.total - coins * COIN_VALUE);
       const tx = newTx(u.sub, 'abonement', amount, provider, { tier, months: p.dur.months, guests: p.dur.guests, freezeDays: p.dur.freezeDays, promo: p.promoPct ? String(promo).toUpperCase() : undefined, coins: coins || undefined, listPrice: p.total }, ctx.headers['idempotency-key']);
       if (tx.meta.coins && !tx.meta.coinsHeld) {
-        coinMove(u.sub, -tx.meta.coins, 'spend', `Joyla obunasi to'lovi`, tx.id);
+        coinMove(u.sub, -tx.meta.coins, 'spend', `JoySpace obunasi to'lovi`, tx.id);
         tx.meta.coinsHeld = true;
         db.save();
       }
@@ -375,8 +379,8 @@ serve({
       if (tx.status === 'failed') tx.status = 'awaiting_otp';
       return publicTx(await authorizeDemo(tx, ctx.body.code));
     }],
-    ['POST', '/checkout/upgrade', () => { throw bad('Joyla obunasining bitta turi bor', 'not_supported'); }],
-    ['POST', '/abonement/downgrade', () => { throw bad('Joyla obunasining bitta turi bor', 'not_supported'); }],
+    ['POST', '/checkout/upgrade', () => { throw bad('JoySpace obunasining bitta turi bor', 'not_supported'); }],
+    ['POST', '/abonement/downgrade', () => { throw bad('JoySpace obunasining bitta turi bor', 'not_supported'); }],
     ['POST', '/abonement/refund', (ctx) => {
       const u = requireUser(ctx, 'client');
       const a = activeAb(u.sub);
@@ -563,7 +567,7 @@ serve({
       const userId = ctx.params.userId;
       if (amount > 0) {
         D().lots.push({ id: uid('lot_'), userId, amount, left: amount, source: 'admin', grantedAt: nowIso(), expiresAt: new Date(Date.now() + 60 * 86400000).toISOString() });
-        ledger(userId, 'grant', amount, `Joyla: ${reason}`);
+        ledger(userId, 'grant', amount, `JoySpace: ${reason}`);
       } else {
         let need = -amount;
         if (balance(userId) < need) throw bad(`Mijozda faqat ${balance(userId)} kirish bor`);
@@ -573,10 +577,10 @@ serve({
           need -= take;
           if (!need) break;
         }
-        ledger(userId, 'spend', amount, `Joyla: ${reason}`);
+        ledger(userId, 'spend', amount, `JoySpace: ${reason}`);
       }
       db.save();
-      emit('payment', { type: 'credits.granted', userId, title: amount > 0 ? `Joyla sizga +${amount} kirish berdi` : `${-amount} kirish ayirildi`, body: reason, actor: a.sub });
+      emit('payment', { type: 'credits.granted', userId, title: amount > 0 ? `JoySpace sizga +${amount} kirish berdi` : `${-amount} kirish ayirildi`, body: reason, actor: a.sub });
       return { balance: balance(userId) };
     }],
     ['GET', '/admin/promos', (ctx) => {

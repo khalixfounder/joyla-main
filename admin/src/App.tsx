@@ -87,9 +87,9 @@ function Shell({ onLogout }: { onLogout: () => void }) {
     <div className="shell">
       <aside style={{ borderRight: '1px solid var(--line)', background: 'var(--surface)', display: 'flex', flexDirection: 'column', minHeight: 0 }}>
         <div className="side-brand" style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 16px', borderBottom: '1px solid var(--line)' }}>
-          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="Joyla" width={32} height={32} style={{ borderRadius: 9, flexShrink: 0 }} />
+          <img src={`${import.meta.env.BASE_URL}favicon.svg`} alt="JoySpace" width={32} height={32} style={{ borderRadius: 9, flexShrink: 0 }} />
           <div className="side-text" style={{ lineHeight: 1.2 }}>
-            <div style={{ fontWeight: 600, fontSize: 14.5 }}>Joyla</div>
+            <div style={{ fontWeight: 600, fontSize: 14.5 }}>JoySpace</div>
             <div className="muted" style={{ fontSize: 12 }}>Boshqaruv paneli</div>
           </div>
         </div>

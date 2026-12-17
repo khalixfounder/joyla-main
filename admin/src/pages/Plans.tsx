@@ -68,7 +68,7 @@ export function Plans() {
       <PageHeader title="Obuna va promo kodlar" sub="Mijoz obunani bir marta to'laydi; obuna davomida har joyda o'sha joyning chegirmasi (Joylar bo'limida) ishlaydi" />
 
       <Glass pad={0} style={{ overflow: 'hidden' }}>
-        <PanelHead title="Joyla obuna" sub={fin.data ? `${fin.data.activeAbonements} ta faol obunachi · obunadan tushum ${som(fin.data.subscriptionRevenue)}` : 'Oylik bazaviy narx'} />
+        <PanelHead title="JoySpace obuna" sub={fin.data ? `${fin.data.activeAbonements} ta faol obunachi · obunadan tushum ${som(fin.data.subscriptionRevenue)}` : 'Oylik bazaviy narx'} />
         {plan ? (
           <div style={{ display: 'flex', gap: 12, alignItems: 'center', padding: '16px 20px', flexWrap: 'wrap' }}>
             <span style={{ fontWeight: 600 }}>Oylik narx, so'm</span>

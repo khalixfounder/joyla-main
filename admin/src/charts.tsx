@@ -1,7 +1,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 /*
- * Joyla diagrammalari. Rang rollari:
+ * JoySpace diagrammalari. Rang rollari:
  *  - toifa (identity): SERIES tartibi qat'iy, aylantirilmaydi (validatsiyadan o'tgan: plum, ko'k, aqua, sariq, pushti)
  *  - kattalik: bitta binafsha shkala (och → to'q)
  * Har bir rangli belgi yonida matnli yorliq/qiymat bor — rang yolg'iz ma'no tashimaydi.

@@ -69,4 +69,4 @@ const server = http.createServer((req, res) => {
   if (path.extname(rel) && !rel.endsWith('.html')) { res.writeHead(404); return res.end(); }
   serveFile(req, res, path.join(base, 'index.html'), false);
 });
-server.listen(PORT, () => console.log(`Joyla MVP: http://localhost:${PORT}  (hamkor: /partner, admin: /admin)`));
+server.listen(PORT, () => console.log(`JoySpace MVP: http://localhost:${PORT}  (hamkor: /partner, admin: /admin)`));

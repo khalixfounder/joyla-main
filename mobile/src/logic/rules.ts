@@ -314,7 +314,7 @@ export function validateQr(token: string, venueId: string, bookings: Booking[], 
     // Qo'lda kiritish: bron raqami (QR o'qilmasa)
     const n = Number(token.replace('#', ''));
     booking = bookings.find((b) => b.number === n);
-  } else return { ok: false, error: 'Bu Joyla QR kodi emas' };
+  } else return { ok: false, error: 'Bu JoySpace QR kodi emas' };
   if (!booking) return { ok: false, error: 'Bron topilmadi' };
   if (booking.venueId !== venueId) return { ok: false, error: `Bu bron boshqa joyniki: ${venueById(booking.venueId).name}`, booking };
   if (!fresh) return { ok: false, error: 'QR eskirgan (skrinshot?). Mijoz ilovani qayta ochsin', booking };

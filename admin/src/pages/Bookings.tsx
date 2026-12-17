@@ -68,13 +68,13 @@ export function Bookings() {
     { title: 'Obunachi', value: (b) => (b.member ? 'Ha' : ''), type: 'status', tone: (b) => (b.member ? 'plum' : 'dim'), width: 11 },
     { title: 'Holat', value: (b) => bookingTone[b.status]?.[0] ?? b.status, type: 'status', tone: (b) => bookingTone[b.status]?.[1] },
   ];
-  const file = `joyla-bronlar-${new Date().toISOString().slice(0, 10)}`;
+  const file = `joyspace-bronlar-${new Date().toISOString().slice(0, 10)}`;
   const venueName = venue ? venues.data?.find((v) => v.id === venue)?.name : undefined;
   const exportXlsx = () => {
     const live = rows.filter((b) => !DEAD.includes(b.status));
     const paid = live.filter((b) => b.payment === 'card');
     const saved = paid.reduce((s, b) => s + Math.max(0, (b.fullAmount ?? b.amount) - b.amount), 0);
-    downloadXlsx(file, [{ name: 'Bronlar', title: 'Joyla — Bronlar hisoboti', subtitle: [RANGE[range], venueName ?? 'Barcha joylar'].join('  ·  '), cols, rows: sorted }], {
+    downloadXlsx(file, [{ name: 'Bronlar', title: 'JoySpace — Bronlar hisoboti', subtitle: [RANGE[range], venueName ?? 'Barcha joylar'].join('  ·  '), cols, rows: sorted }], {
       title: 'Bronlar — xulosa',
       items: [
         ['Davr', RANGE[range]],

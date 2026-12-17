@@ -199,7 +199,7 @@ async function createBooking(u, body, idemKey) {
   const blocks = await call(env.VENUE_URL, `/internal/blocks?roomId=${encodeURIComponent(roomId)}&from=${start.toISOString()}&to=${end.toISOString()}`);
   if (blocks.length) throw new HttpError(409, 'Hamkor bu vaqtni yopgan', 'slot_blocked');
 
-  // Joyla obunasi faol bo'lsa — joyning obunachilar chegirmasi (admin belgilaydi, 0–50%)
+  // JoySpace obunasi faol bo'lsa — joyning obunachilar chegirmasi (admin belgilaydi, 0–50%)
   const w = await call(env.PAYMENT_URL, `/internal/wallets/${u.sub}`, { timeout: 2000 }).catch(() => null);
   const member = !!(w?.active && !w?.frozen);
   const q = quote(room, start, hours, member ? venue.discount : 0);
@@ -403,7 +403,7 @@ serve({
         b = db.data.bookings.find((x) => x.id === id);
       } else if (/^#?\d{3,7}$/.test(raw)) {
         b = db.data.bookings.find((x) => x.number === Number(raw.replace('#', '')));
-      } else return { ok: false, error: 'Bu Joyla QR kodi emas' };
+      } else return { ok: false, error: 'Bu JoySpace QR kodi emas' };
       if (!b) return { ok: false, error: 'Bron topilmadi' };
       if (b.venueId !== venueId) return { ok: false, error: `Bu bron boshqa filialniki: ${b.venueName}`, booking: b };
       if (ctx.body.preview) {
@@ -433,7 +433,7 @@ serve({
       const a = requireUser(ctx, 'admin');
       const b = find(ctx.params.id);
       if (!['hold', 'pending', 'confirmed'].includes(b.status)) throw bad('Bu bronni bekor qilib bo\'lmaydi');
-      const r = await refund(b, 100, 100, 'Joyla operatori bekor qildi');
+      const r = await refund(b, 100, 100, 'JoySpace operatori bekor qildi');
       set(b, { status: 'cancelled', cancelledBy: 'admin', refundCredits: r.credits, refundAmount: r.amount });
       db.save();
       notifyClient(b, `Bron #${b.number} bekor qilindi`, 'Operator tomonidan. To\'liq qaytarildi.');

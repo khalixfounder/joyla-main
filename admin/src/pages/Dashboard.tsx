@@ -57,7 +57,7 @@ export function Dashboard({ feed, go }: { feed: LiveEvent[]; go: (p: string) => 
                 <tr><td>Mijozlar to'lagan</td><td className="r num">{som(f.revenue)}</td></tr>
                 <tr><td className="muted">To'lov tizimlari komissiyasi</td><td className="r num muted">−{som(f.providerFees)}</td></tr>
                 <tr><td className="muted">Hamkorlar ulushi</td><td className="r num muted">−{som(f.partnerGross - f.commission)}</td></tr>
-                <tr style={{ background: 'var(--subtle)' }}><td style={{ fontWeight: 600 }}>Joyla daromadi</td><td className="r num" style={{ fontWeight: 600 }}>{som(f.commission)}</td></tr>
+                <tr style={{ background: 'var(--subtle)' }}><td style={{ fontWeight: 600 }}>JoySpace daromadi</td><td className="r num" style={{ fontWeight: 600 }}>{som(f.commission)}</td></tr>
                 <tr><td className="muted">Obunalardan tushum</td><td className="r num muted">{som(f.subscriptionRevenue)}</td></tr>
                 <tr><td className="muted">Qaytarilgan to'lovlar</td><td className="r num muted">{f.refundedCount} ta</td></tr>
               </tbody>

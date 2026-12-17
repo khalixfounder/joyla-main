@@ -63,12 +63,12 @@ export function ApplyScreen() {
                     <Text style={{ fontFamily: f.s, fontSize: 14, color: c.text }}>Orqaga</Text>
                   </Pressable>
           <Rise style={{ marginTop: sp(1), marginBottom: sp(3) }}>
-            <Image source={require('../../assets/icon.png')} style={{ width: 52, height: 52, borderRadius: 16, borderWidth: 1, borderColor: c.line }} accessibilityLabel="Joyla" />
+            <Image source={require('../../assets/icon.png')} style={{ width: 52, height: 52, borderRadius: 16, borderWidth: 1, borderColor: c.line }} accessibilityLabel="JoySpace" />
             <T v="h1" style={{ marginTop: sp(2) }}>{user?.status === 'rejected' ? 'Arizani qayta yuborish' : 'Joyingiz haqida'}</T>
             <T v="small" style={{ marginTop: 6 }}>
               {user?.status === 'rejected'
                 ? `Oldingi ariza rad etildi${user.reviewNote ? ': ' + user.reviewNote : ''}. Ma'lumotlarni to'g'rilab qayta yuboring.`
-                : 'Joyla jamoasi arizani tekshirib, kabinetingizni ochib beradi. Shundan so\'ng mijozlar joyingizni ilovada ko\'radi va bron qiladi.'}
+                : 'JoySpace jamoasi arizani tekshirib, kabinetingizni ochib beradi. Shundan so\'ng mijozlar joyingizni ilovada ko\'radi va bron qiladi.'}
             </T>
           </Rise>
           <Rise delay={100}>

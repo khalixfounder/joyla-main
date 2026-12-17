@@ -1,4 +1,4 @@
-// Joyla brendidagi haqiqiy Excel (.xlsx) fayl — qo'shimcha kutubxonasiz.
+// JoySpace brendidagi haqiqiy Excel (.xlsx) fayl — qo'shimcha kutubxonasiz.
 // Sarlavha, binafsha ustun nomlari, yo'l-yo'l qatorlar, so'm/sana formatlari, rangli holatlar,
 // filtrga mos "Jami" qatori, qotirilgan sarlavha, avtofiltr va "Xulosa" varag'i.
 
@@ -104,7 +104,7 @@ function sheetXml<R>(sh: Sheet<R>, index: number): { xml: string; filter?: strin
   const HEAD = 4;
   const rows: string[] = [];
   rows.push(`<row r="1" ht="30" customHeight="1">${strCell('A1', S.title, sh.title)}</row>`);
-  rows.push(`<row r="2" ht="18" customHeight="1">${strCell('A2', S.subtitle, `${sh.subtitle ? sh.subtitle + '  ·  ' : ''}${sh.rows.length} ta yozuv  ·  Yuklab olingan: ${nowLabel()}  ·  Joyla`)}</row>`);
+  rows.push(`<row r="2" ht="18" customHeight="1">${strCell('A2', S.subtitle, `${sh.subtitle ? sh.subtitle + '  ·  ' : ''}${sh.rows.length} ta yozuv  ·  Yuklab olingan: ${nowLabel()}  ·  JoySpace`)}</row>`);
   rows.push(`<row r="${HEAD}" ht="28" customHeight="1">${sh.cols.map((c, i) => strCell(`${colName(i)}${HEAD}`, S.header, c.title)).join('')}</row>`);
   const widths = sh.cols.map((c) => Math.max(c.width ?? defaultWidth[c.type ?? 'text'], Math.min(14, c.title.length + 4)));
   sh.rows.forEach((r, k) => {
@@ -163,7 +163,7 @@ ${filter ? `<autoFilter ref="${filter}"/>` : ''}
 function summaryXml(sm: Summary): string {
   const rows = [
     `<row r="1" ht="30" customHeight="1">${strCell('A1', S.title, sm.title)}</row>`,
-    `<row r="2" ht="18" customHeight="1">${strCell('A2', S.subtitle, `Yuklab olingan: ${nowLabel()}  ·  Joyla`)}</row>`,
+    `<row r="2" ht="18" customHeight="1">${strCell('A2', S.subtitle, `Yuklab olingan: ${nowLabel()}  ·  JoySpace`)}</row>`,
     ...sm.items.map(([label, value, kind], k) => {
       const r = 4 + k;
       const v = typeof value === 'number' ? numCell(`B${r}`, kind === 'pct' ? S.sumPct : S.sumMoney, value) : strCell(`B${r}`, S.sumValue, String(value));
@@ -215,7 +215,7 @@ export function downloadXlsx(fileName: string, sheets: Sheet[], summary?: Summar
   const files: [string, string][] = [
     ['[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${all.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>`],
     ['_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>`],
-    ['docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(sheets[0]?.title ?? 'Joyla')}</dc:title><dc:creator>Joyla</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0, 19)}Z</dcterms:created></cp:coreProperties>`],
+    ['docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>${esc(sheets[0]?.title ?? 'JoySpace')}</dc:title><dc:creator>JoySpace</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${new Date().toISOString().slice(0, 19)}Z</dcterms:created></cp:coreProperties>`],
     ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${all.map((s, i) => `<sheet name="${esc(safe(s.name))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><definedNames>${all.map((s, i) => (s.filter ? `<definedName name="_xlnm._FilterDatabase" localSheetId="${i}" hidden="1">'${esc(safe(s.name))}'!${s.filter.replace(/([A-Z]+)(\d+)/g, '$$$1$$$2')}</definedName><definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${esc(safe(s.name))}'!$4:$4</definedName>` : '')).join('')}</definedNames><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`],
     ['xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${all.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${all.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
     ['xl/styles.xml', STYLES],

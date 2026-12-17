@@ -1,4 +1,4 @@
-# Joyla — mobil ilova (Expo / React Native)
+# JoySpace — mobil ilova (Expo / React Native)
 
 1Fit modelidagi abonement: coworking, meeting room va ofislarni kredit bilan bron qilish. Homiy va birinchi hamkor — C Space.
 
@@ -25,7 +25,7 @@ Muddat: 1 oy (0%), 3 oy (−10%, 14 kun muzlatish, 1 mehmon, muddatli to'lov), 6
 - Har bir joyga 30 kunda tashrif limiti bor. Bir joyga kuniga 1 ta bron, jami kuniga 2 ta bron.
 - Davomat bali: kelsangiz +4, kelmasangiz −15. Bal bir vaqtda nechta faol bron mumkinligini belgilaydi (5, 3 yoki 1).
 - Muzlatish kamida 7 kunga. Mehmon pass bor. Tarifni pro-rata ko'tarish mumkin, pasaytirish keyingi davrdan kuchga kiradi.
-- Avto-yangilanish bor. 14 kun ichida pulni qaytarish mumkin. Promo kodlar: CSPACE, JOYLA10, JOY-XXXX.
+- Avto-yangilanish bor. 14 kun ichida pulni qaytarish mumkin. Promo kodlar: CSPACE, JOYSPACE10, JOY-XXXX.
 - QR kod dinamik, har 30 soniyada yangilanadi. Bekor qilish shkalasi: 24 soatdan oldin to'liq qaytadi, 2 soatdan kam qolganda qaytmaydi.
 
 ## Tuzilma

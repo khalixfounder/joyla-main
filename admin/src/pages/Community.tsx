@@ -152,7 +152,7 @@ function GroupsTab() {
                   <span><span style={{ fontWeight: 500 }}>{x.name}</span>{x.interest && <span className="dim" style={{ fontSize: 12.5 }}> · {x.interest}</span>}</span>
                 </span>
               </td>
-              <td className="muted">{x.owner ? '@' + x.owner.username : 'Joyla'}</td>
+              <td className="muted">{x.owner ? '@' + x.owner.username : 'JoySpace'}</td>
               <td className="r num">{x.members}</td>
               <td className="r num">{x.messages}</td>
               <td className="muted num" style={{ fontSize: 13 }}>{x.lastAt ? ago(x.lastAt) : '—'}</td>

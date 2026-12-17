@@ -72,7 +72,7 @@ export function VenueScreen({ venueId }: { venueId: string }) {
       <Row style={{ marginTop: space(1.5), flexWrap: 'wrap' }}>
         {v.verified && <Badge label="Tasdiqlangan hamkor" icon="shield-checkmark" />}
 <Badge label="Onlayn bron · darhol tasdiq" icon="flash" />
-        {!!v.discount && <Badge label={`Joyla chegirmasi −${v.discount}%`} icon="pricetag" color={colors.primaryDark} bg="#F6E9C8" />}
+        {!!v.discount && <Badge label={`JoySpace chegirmasi −${v.discount}%`} icon="pricetag" color={colors.primaryDark} bg="#F6E9C8" />}
         <Badge label={sourceLabel[v.source]} icon="sync-outline" color={colors.textMuted} bg={colors.busySoft} />
       </Row>
 
@@ -86,7 +86,7 @@ export function VenueScreen({ venueId }: { venueId: string }) {
             <T style={{ color: colors.white, fontFamily: font.bold, fontSize: 18 }}>−{v.discount}%</T>
           </View>
           <View style={{ flex: 1 }}>
-            <T v="bodyStrong">{member ? 'Obunachi narxi qo\'llanadi' : 'Joyla obunachilariga chegirma'}</T>
+            <T v="bodyStrong">{member ? 'Obunachi narxi qo\'llanadi' : 'JoySpace obunachilariga chegirma'}</T>
             <T v="caption">{member ? 'Barcha xonalarga chegirma avtomatik hisoblanadi' : 'Obuna bo\'ling va bu yerda doim arzon kiring'}</T>
           </View>
           {!member && <Ionicons name="chevron-forward" size={18} color={colors.primary} />}

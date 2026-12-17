@@ -35,10 +35,10 @@ export function PendingScreen() {
   const pending = user?.status === 'pending';
   const title = rejected ? 'Ariza rad etildi' : pending ? 'Arizangiz ko\'rib chiqilmoqda' : 'Filial hali biriktirilmagan';
   const text = rejected
-    ? user?.reviewNote || 'Batafsil ma\'lumot uchun Joyla bilan bog\'laning.'
+    ? user?.reviewNote || 'Batafsil ma\'lumot uchun JoySpace bilan bog\'laning.'
     : pending
-      ? 'Joyla jamoasi ma\'lumotlarni tekshiradi va siz bilan bog\'lanadi. Tasdiqlangach, shu yerning o\'zida kabinetingiz ochiladi.'
-      : 'Profilingiz faol, lekin unga hali filial biriktirilmagan. Joyla administratori filialingizni qo\'shgach, u shu yerda paydo bo\'ladi.';
+      ? 'JoySpace jamoasi ma\'lumotlarni tekshiradi va siz bilan bog\'lanadi. Tasdiqlangach, shu yerning o\'zida kabinetingiz ochiladi.'
+      : 'Profilingiz faol, lekin unga hali filial biriktirilmagan. JoySpace administratori filialingizni qo\'shgach, u shu yerda paydo bo\'ladi.';
 
   return (
     <SafeAreaView style={{ flex: 1 }}>

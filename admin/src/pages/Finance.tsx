@@ -35,7 +35,7 @@ export function Finance() {
     const refunds = list.filter((t) => t.kind === 'refund' && t.status === 'success');
     const gross = ok.reduce((s, t) => s + t.amount, 0);
     const back = refunds.reduce((s, t) => s + t.amount, 0);
-    downloadXlsx(`joyla-tolovlar-${new Date().toISOString().slice(0, 10)}`, [{ name: 'Tranzaksiyalar', title: "Joyla — To'lovlar", subtitle: KIND[kind] ?? kind, cols, rows: list }], {
+    downloadXlsx(`joyspace-tolovlar-${new Date().toISOString().slice(0, 10)}`, [{ name: 'Tranzaksiyalar', title: "JoySpace — To'lovlar", subtitle: KIND[kind] ?? kind, cols, rows: list }], {
       title: "To'lovlar — xulosa",
       items: [
         ['Tranzaksiyalar', list.length, 'int'],
@@ -74,7 +74,7 @@ export function Finance() {
       {f ? (
         <KpiStrip items={[
           { label: 'Sof tushum', value: compact(f.revenue), foot: 'qaytarishlar ayirilgan' },
-          { label: 'Joyla komissiyasi', value: compact(f.commission), foot: 'hamkor bronlaridan' },
+          { label: 'JoySpace komissiyasi', value: compact(f.commission), foot: 'hamkor bronlaridan' },
           { label: 'Hamkorlarga qarz', value: compact(f.partnerUnpaid), foot: `${compact(f.paidOut)} o'tkazilgan` },
           { label: 'Obunalardan', value: compact(f.subscriptionRevenue), foot: `${f.activeAbonements} faol obunachi` },
           { label: "To'lov tizimlari komissiyasi", value: compact(f.providerFees), foot: `${f.refundedCount} ta qaytarish` },

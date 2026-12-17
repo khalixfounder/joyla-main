@@ -1,4 +1,4 @@
-# Joyla — ish joyi uchun bitta ilova
+# JoySpace — ish joyi uchun bitta ilova
 
 1Fit uslubidagi kirish-abonementli kovorking bron platformasi. Homiy va birinchi hamkor: C Space.
 

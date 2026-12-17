@@ -127,8 +127,8 @@ export function AuthScreen() {
         <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" bounces={false} showsVerticalScrollIndicator={false}>
         <View style={s.hero}>
           <Row gap={10}>
-            <Image source={require('../../assets/icon.png')} style={s.logo} accessibilityLabel="Joyla" />
-            <T style={{ color: colors.text, fontFamily: font.bold, fontSize: 26 }}>Joyla</T>
+            <Image source={require('../../assets/icon.png')} style={s.logo} accessibilityLabel="JoySpace" />
+            <T style={{ color: colors.text, fontFamily: font.bold, fontSize: 26 }}>JoySpace</T>
           </Row>
           <T style={{ color: colors.text, fontFamily: font.bold, fontSize: 30, marginTop: space(4), lineHeight: 36, letterSpacing: -0.6 }}>
             Ish joyi uchun bitta ilova
@@ -150,7 +150,7 @@ export function AuthScreen() {
               <T v="h1">Qanday ishlaydi</T>
               <View style={{ gap: space(2), marginTop: space(2) }}>
                 {[
-                  ['diamond-outline', 'Joyla obunasini oling', '1, 3, 6 yoki 12 oyga, bir marta to\'lov. Hamkor joylarda 50% gacha chegirma.'],
+                  ['diamond-outline', 'JoySpace obunasini oling', '1, 3, 6 yoki 12 oyga, bir marta to\'lov. Hamkor joylarda 50% gacha chegirma.'],
                   ['map-outline', 'Joy tanlang', 'Coworking, ofis, kutubxona, choyxona, sport — bo\'sh joy real vaqtda.'],
                   ['qr-code-outline', 'QR bilan kiring', 'Qabulxonada QR kodni ko\'rsating. Shartnoma, depozit yo\'q.'],
                 ].map(([icon, title, text], i) => (
@@ -287,7 +287,7 @@ export function AuthScreen() {
           {step === 'partner' && (
             <>
               <T v="h1">Hamkorlik arizasi</T>
-              <T v="small" style={{ marginTop: 4 }}>Joyla jamoasi tekshirib, hamkor kabinetingizni ochib beradi.</T>
+              <T v="small" style={{ marginTop: 4 }}>JoySpace jamoasi tekshirib, hamkor kabinetingizni ochib beradi.</T>
               <NameField label="Ism" value={first} onChange={setFirst} autoFocus contentType="givenName" />
               <NameField label="Familiya" value={last} onChange={setLast} contentType="familyName" />
               <NameField label="Kompaniya nomi" value={company} onChange={setCompany} icon="briefcase-outline" />
@@ -319,7 +319,7 @@ export function AuthScreen() {
               <View style={[s.stepIcon, { width: 56, height: 56, borderRadius: 16 }]}><Ionicons name="checkmark-done" size={28} color={colors.primary} /></View>
               <T v="h1" style={{ marginTop: space(2) }}>Ariza yuborildi</T>
               <T v="small" style={{ marginTop: 6 }}>
-                Joyla jamoasi arizani ko'rib chiqadi. Tasdiqlangach, "Joyla Hamkor" ilovasiga shu raqam bilan kirib, joyingizni boshqarasiz.
+                JoySpace jamoasi arizani ko'rib chiqadi. Tasdiqlangach, "JoySpace Hamkor" ilovasiga shu raqam bilan kirib, joyingizni boshqarasiz.
               </T>
               <Button title="Tushunarli" onPress={() => { logout(); setStep('intro'); }} style={{ marginTop: space(3) }} />
             </>

@@ -99,7 +99,7 @@ function Stats({ top }: { top: React.ReactNode }) {
   }, [bq.data, fq.data, days, now]);
 
   const share = () => r && venue && Share.share({
-    message: `${venue.name} — ${days} kunlik hisobot (Joyla)\nDaromad (sof): ${som(r.rev)}\nBronlar: ${r.bk}\nTashriflar: ${r.visits}\nBand soatlar: ${r.hrs}\nO'rtacha chek: ${som(r.avg)}\nKelmaganlar: ${r.noShowPct}%\nMijozlar: ${r.uniq} (qaytganlar: ${r.repeat})`,
+    message: `${venue.name} — ${days} kunlik hisobot (JoySpace)\nDaromad (sof): ${som(r.rev)}\nBronlar: ${r.bk}\nTashriflar: ${r.visits}\nBand soatlar: ${r.hrs}\nO'rtacha chek: ${som(r.avg)}\nKelmaganlar: ${r.noShowPct}%\nMijozlar: ${r.uniq} (qaytganlar: ${r.repeat})`,
   }).catch(() => {});
 
   return (

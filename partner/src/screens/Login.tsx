@@ -71,8 +71,8 @@ export function LoginScreen() {
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         <ScrollView contentContainerStyle={{ flexGrow: 1, padding: sp(3), paddingBottom: sp(5), justifyContent: 'space-between' }} keyboardShouldPersistTaps="handled">
           <Rise style={{ alignItems: 'center', marginTop: sp(6) }}>
-            <Image source={require('../../assets/icon.png')} style={{ width: 84, height: 84, borderRadius: 24, borderWidth: 1, borderColor: c.line }} accessibilityLabel="Joyla" />
-            <T v="kicker" style={{ marginTop: sp(2.5) }}>Joyla Hamkor</T>
+            <Image source={require('../../assets/icon.png')} style={{ width: 84, height: 84, borderRadius: 24, borderWidth: 1, borderColor: c.line }} accessibilityLabel="JoySpace" />
+            <T v="kicker" style={{ marginTop: sp(2.5) }}>JoySpace Hamkor</T>
             <T v="hero" style={{ textAlign: 'center', marginTop: 8 }}>{'Joyingizni\nboshqaring'}</T>
             <T v="small" style={{ textAlign: 'center', marginTop: 10, maxWidth: 320 }}>Coworking, ofis, kutubxona, choyxona va sport joylari uchun: bronlar, QR kirish, jadval va daromad.</T>
           </Rise>

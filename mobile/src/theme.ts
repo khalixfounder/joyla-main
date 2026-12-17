@@ -1,4 +1,4 @@
-// Joyla vizual tizimi (TZ 21.2) + homiy C Space ranglari
+// JoySpace vizual tizimi (TZ 21.2) + homiy C Space ranglari
 export const colors = {
   primary: '#7C2086',
   primaryDark: '#2B0059',

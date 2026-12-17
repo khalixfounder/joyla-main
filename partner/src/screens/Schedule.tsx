@@ -82,7 +82,7 @@ export function ScheduleScreen() {
         })}
       </ScrollView>
       <Row style={{ flexWrap: 'wrap', marginBottom: sp(2) }} gap={14}>
-        {[['#CDE9D8', "Bo'sh"], [c.orchid, 'Joyla bron'], ['#9A94A2', 'Bloklangan']].map(([col, l]) => (
+        {[['#CDE9D8', "Bo'sh"], [c.orchid, 'JoySpace bron'], ['#9A94A2', 'Bloklangan']].map(([col, l]) => (
           <Row key={l} gap={6}><View style={{ width: 12, height: 12, borderRadius: 4, backgroundColor: col }} /><T v="caption">{l}</T></Row>
         ))}
       </Row>

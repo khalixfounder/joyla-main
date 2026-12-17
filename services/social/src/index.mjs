@@ -90,8 +90,8 @@ function seed() {
   }
   const posts = [
     { id: uid('p_'), userId: 'u_demo_dilnoza', text: 'C Space Park\'dagi yangi meeting room 😍 Yorug\', tinch va Wi-Fi tez. Shu hafta 3 ta mijoz bilan uchrashuv o\'tkazdim.', likes: ['u_demo_jasur', 'u_demo_malika', 'u_demo_sardor'], comments: [{ id: uid('c_'), userId: 'u_demo_jasur', text: 'Haqiqatan zo\'r joy!', at: at(50) }], at: at(70) },
-    { id: uid('p_'), userId: 'u_demo_jasur', text: 'Bugun 6 soat deep work — Pomodoro + coworking = 🔥. Joyla\'da 820 ⭐ yig\'dim, keyingi daraja yaqin!', likes: ['u_demo_dilnoza', 'u_demo_sardor'], comments: [], at: at(160) },
-    { id: uid('p_'), userId: 'u_demo_malika', text: 'IELTS speaking club har payshanba Kitob uyi kutubxonasida. Bepul! Joyla guruhimizga qo\'shiling 📝', likes: ['u_demo_nilufar'], comments: [], at: at(320) },
+    { id: uid('p_'), userId: 'u_demo_jasur', text: 'Bugun 6 soat deep work — Pomodoro + coworking = 🔥. JoySpace\'da 820 ⭐ yig\'dim, keyingi daraja yaqin!', likes: ['u_demo_dilnoza', 'u_demo_sardor'], comments: [], at: at(160) },
+    { id: uid('p_'), userId: 'u_demo_malika', text: 'IELTS speaking club har payshanba Kitob uyi kutubxonasida. Bepul! JoySpace guruhimizga qo\'shiling 📝', likes: ['u_demo_nilufar'], comments: [], at: at(320) },
   ];
   const games = [];
   return { profiles, chats, messages, posts, games, reads: {}, reports: [] };
@@ -102,6 +102,10 @@ const D = () => db.data;
 D().reports ||= [];
 D().reads ||= {};
 D().stories ||= [];
+// Brend: Joyla → JoySpace (saqlangan matnlar)
+for (const p of Object.values(D().profiles || {})) if (p.name === 'Joyla foydalanuvchisi') p.name = 'JoySpace foydalanuvchisi';
+for (const p of D().posts || []) if (typeof p.text === 'string') p.text = p.text.replace(/\bJoyla\b/g, 'JoySpace');
+db.save();
 // Demo storislar: hamjamiyat bo'sh ko'rinmasligi uchun (har ishga tushganda yangilanadi)
 {
   const now = Date.now();
@@ -158,9 +162,9 @@ async function profileOf(userId, name, role) {
       display = u?.name;
     }
     const tr = String(display || '').toLowerCase().replace(/o'|oʻ/g, 'o').replace(/g'|gʻ/g, 'g').replace(/sh/g, 'sh').replace(/[^a-z0-9]/g, '').slice(0, 14);
-    let base = tr.length >= 3 && !/^(mijoz|joyla)/.test(tr) ? tr : 'user' + userId.replace(/[^a-z0-9]/gi, '').slice(-5).toLowerCase();
+    let base = tr.length >= 3 && !/^(mijoz|joyla|joyspace)/.test(tr) ? tr : 'user' + userId.replace(/[^a-z0-9]/gi, '').slice(-5).toLowerCase();
     while (Object.values(D().profiles).some((x) => x.username === base)) base += Math.floor(Math.random() * 10);
-    p = D().profiles[userId] = { userId, username: base, name: display || 'Joyla foydalanuvchisi', bio: '', interests: [], stars: 0, followers: [], following: [], usernameSet: false, createdAt: nowIso(), ...(staff ? { role: staff } : {}) };
+    p = D().profiles[userId] = { userId, username: base, name: display || 'JoySpace foydalanuvchisi', bio: '', interests: [], stars: 0, followers: [], following: [], usernameSet: false, createdAt: nowIso(), ...(staff ? { role: staff } : {}) };
     db.save();
   }
   return p;

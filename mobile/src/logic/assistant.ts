@@ -23,7 +23,7 @@ const dayTime = (iso: string) => {
 };
 
 /**
- * Joyla AI yordamchisi: foydalanuvchi holatini (bronlar, obuna, chegirmalar) bilib javob beradi
+ * JoySpace AI yordamchisi: foydalanuvchi holatini (bronlar, obuna, chegirmalar) bilib javob beradi
  * va kerakli ekranga tugma taklif qiladi. Hal qilib bo'lmaydigan muammo — operatorga uzatiladi.
  */
 export function assistantReply(raw: string, c: Ctx): AssistantReply {
@@ -77,7 +77,7 @@ export function assistantReply(raw: string, c: Ctx): AssistantReply {
     return { text: `Faol bronlaringiz: ${upcoming.slice(0, 3).map((b) => `${venueById(b.venueId).name} — ${dayTime(b.start)}`).join('; ')}.`, actions: upcoming.slice(0, 2).map((b) => ({ label: `#${b.number}`, icon: 'calendar', to: { name: 'booking-detail', bookingId: b.id } })) };
   }
   if (has(t, 'salom', 'assalom', 'hello', 'privet', 'hi')) {
-    return { text: `Assalomu alaykum${c.name ? `, ${c.name}` : ''}! Men Joyla AI yordamchisiman. Bron, chegirmalar, to'lov, yo'l yoki yaqin joylar haqida so'rang — darhol javob beraman.` };
+    return { text: `Assalomu alaykum${c.name ? `, ${c.name}` : ''}! Men JoySpace AI yordamchisiman. Bron, chegirmalar, to'lov, yo'l yoki yaqin joylar haqida so'rang — darhol javob beraman.` };
   }
   if (has(t, 'operator', 'odam', 'jonli', 'shikoyat')) return { text: 'Operatorni ulayapman — 10 daqiqa ichida javob beradi (09:00–22:00).', escalate: true };
   return { text: "Savolingizni to'liq tushunmadim. Operatorga uzatdim — u 10 daqiqada javob beradi. Hozircha quyidagilardan birini tanlashingiz mumkin.", escalate: true };

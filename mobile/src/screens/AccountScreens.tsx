@@ -57,7 +57,7 @@ export function ProfileScreen() {
         <Row>
           <Ionicons name="card" size={22} color={colors.primary} />
           <View style={{ flex: 1 }}>
-            <T v="bodyStrong">{abonement && isActive(abonement) ? 'Joyla obuna' : 'Obuna yo\'q'}</T>
+            <T v="bodyStrong">{abonement && isActive(abonement) ? 'JoySpace obuna' : 'Obuna yo\'q'}</T>
             <T v="caption">{abonement && isActive(abonement) ? `Chegirmalar faol · ${dateLabel(new Date(abonement.end))} gacha` : `50% gacha chegirma · oyiga ${som(priceFor(12).monthly)} dan`}</T>
           </View>
           <Ionicons name="chevron-forward" size={18} color={colors.busy} />
@@ -82,9 +82,9 @@ export function ProfileScreen() {
       </Card>
 
       <Card style={{ marginTop: space(2), padding: 0, paddingVertical: 4 }}>
-        <ListItem icon="chatbubble-ellipses-outline" label="Joyla AI yordamchi" sub="24/7 javob · kerak bo'lsa operator ulanadi" onPress={() => nav.push({ name: 'chat' })} />
+        <ListItem icon="chatbubble-ellipses-outline" label="JoySpace AI yordamchi" sub="24/7 javob · kerak bo'lsa operator ulanadi" onPress={() => nav.push({ name: 'chat' })} />
         <ListItem icon="help-buoy-outline" label="Ko'p so'raladigan savollar" onPress={() => nav.push({ name: 'help' })} />
-        <ListItem icon="information-circle-outline" label="Joyla qanday ishlaydi" onPress={() => nav.push({ name: 'how' })} />
+        <ListItem icon="information-circle-outline" label="JoySpace qanday ishlaydi" onPress={() => nav.push({ name: 'how' })} />
         <ListItem icon="settings-outline" label="Sozlamalar" onPress={() => nav.push({ name: 'settings' })} />
       </Card>
 
@@ -101,7 +101,7 @@ export function ProfileScreen() {
         }
       />
       <T v="caption" style={{ textAlign: 'center' }}>
-        Joyla
+        JoySpace
       </T>
     </Screen>
   );
@@ -245,7 +245,7 @@ export function NotificationsScreen() {
   );
 }
 
-// ================================================================ Chat (TZ 14, ekran 19) — Joyla AI yordamchi
+// ================================================================ Chat (TZ 14, ekran 19) — JoySpace AI yordamchi
 const quickReplies: [string, IconName][] = [
   ['Bronlarim qachon?', 'calendar-outline'],
   ['Bronni bekor qilmoqchiman', 'close-circle-outline'],
@@ -317,7 +317,7 @@ export function ChatScreen() {
         <AiAvatar size={42} />
         <View style={{ flex: 1 }}>
           <Row gap={6}>
-            <T v="bodyStrong">Joyla AI</T>
+            <T v="bodyStrong">JoySpace AI</T>
             <View style={s.aiTag}><T style={{ fontFamily: font.bold, fontSize: 10, color: colors.primary }}>24/7</T></View>
           </Row>
           <Row gap={5}>
@@ -341,7 +341,7 @@ export function ChatScreen() {
                   <Row gap={10}>
                     <View style={s.heroIcon}><Ionicons name="sparkles" size={20} color="#fff" /></View>
                     <View style={{ flex: 1 }}>
-                      <T style={{ fontFamily: font.bold, fontSize: 17, color: '#fff' }}>Salom! Men Joyla AI</T>
+                      <T style={{ fontFamily: font.bold, fontSize: 17, color: '#fff' }}>Salom! Men JoySpace AI</T>
                       <T style={{ fontFamily: font.regular, fontSize: 13, color: 'rgba(255,255,255,0.8)', marginTop: 2 }}>Bronlaringiz va obunangizni bilaman — darhol javob beraman. Murakkab masalada operator ulanadi.</T>
                     </View>
                   </Row>
@@ -378,7 +378,7 @@ export function ChatScreen() {
                   {bot ? <AiAvatar size={28} /> : <View style={s.opAvatar}><T style={{ fontFamily: font.bold, fontSize: 12, color: '#fff' }}>M</T></View>}
                   <View style={{ maxWidth: '84%', flexShrink: 1 }}>
                     <View style={[s.bubble, s.op, { maxWidth: '100%' }]}>
-                      <T v="caption" style={{ marginBottom: 2, color: bot ? colors.primary : '#15834D', fontFamily: font.semibold }}>{bot ? 'Joyla AI' : 'Operator Madina'}</T>
+                      <T v="caption" style={{ marginBottom: 2, color: bot ? colors.primary : '#15834D', fontFamily: font.semibold }}>{bot ? 'JoySpace AI' : 'Operator Madina'}</T>
                       <T v="body" style={{ color: colors.text }}>{item.text}</T>
                       <T v="caption" style={{ color: colors.textMuted, alignSelf: 'flex-end', marginTop: 2 }}>{hhmm(new Date(item.at))}</T>
                     </View>
@@ -412,7 +412,7 @@ export function ChatScreen() {
               <TextInput
                 value={text}
                 onChangeText={setText}
-                placeholder="Joyla AI'dan so'rang…"
+                placeholder="JoySpace AI'dan so'rang…"
                 placeholderTextColor={colors.textMuted}
                 style={s.composerInput}
                 multiline
@@ -431,7 +431,7 @@ export function ChatScreen() {
 
 // ================================================================ FAQ (TZ 14.5)
 const faq: [string, string][] = [
-  ['Joyla obunasi qanday ishlaydi?', '1, 3, 6 yoki 12 oyga bir marta to\'laysiz. Obuna faol bo\'lgan davrda har bir hamkor joyda 10% dan 50% gacha chegirma avtomatik qo\'llanadi.'],
+  ['JoySpace obunasi qanday ishlaydi?', '1, 3, 6 yoki 12 oyga bir marta to\'laysiz. Obuna faol bo\'lgan davrda har bir hamkor joyda 10% dan 50% gacha chegirma avtomatik qo\'llanadi.'],
   ['Obunasiz bron qilsa bo\'ladimi?', 'Ha. Har joyning o\'z kirish narxi bor — karta orqali to\'liq narxda to\'laysiz. Obuna faqat chegirma beradi.'],
   ['Obuna avtomatik yangilanadimi?', 'Yo\'q. Kartadan hech narsa avtomatik yechilmaydi. Muddat tugashidan 3 kun oldin eslatamiz.'],
   ['Bronni qanday bekor qilaman?', '"Bronlar" → bronni oching → "Bronni bekor qilish". 24 soatdan oldin — to\'liq qaytadi, 2 soatdan kam qolganda — qaytmaydi.'],
@@ -623,7 +623,7 @@ export function PaymentsScreen() {
               key={c.id}
               icon="card-outline"
               label={`${c.brand} ${c.mask}`}
-              sub={`${c.exp ? `Muddati ${c.exp} · ` : ''}Token · raqam Joyla'da saqlanmaydi`}
+              sub={`${c.exp ? `Muddati ${c.exp} · ` : ''}Token · raqam JoySpace'da saqlanmaydi`}
               right={
                 <Pressable onPress={() => removeCard(c.id)} hitSlop={8}>
                   <Ionicons name="trash-outline" size={18} color={colors.danger} />

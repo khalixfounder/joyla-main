@@ -62,7 +62,7 @@ export function FinanceBody({ top }: { top?: React.ReactNode }) {
               {[
                 ["Karta bilan to'lovlar", som(d.earnings.filter((e) => e.payment !== 'coins').reduce((s, e) => s + e.gross, 0))],
                 ['Coin bilan kirishlar', som(d.earnings.filter((e) => e.payment === 'coins').reduce((s, e) => s + e.gross, 0))],
-                [`Joyla komissiyasi (${venue ? Math.round(venue.commission.card * 100) : 15}%)`, `−${som(d.summary.commission)}`],
+                [`JoySpace komissiyasi (${venue ? Math.round(venue.commission.card * 100) : 15}%)`, `−${som(d.summary.commission)}`],
               ].map(([k, v], i) => (
                 <Row key={k} style={{ justifyContent: 'space-between', paddingVertical: 8 }}>
                   <T v="small" style={{ flex: 1, color: i === 2 ? c.dim : c.muted }}>{k}</T>
@@ -79,7 +79,7 @@ export function FinanceBody({ top }: { top?: React.ReactNode }) {
           </Rise>
 
           <Section title="O'tkazmalar" />
-          {d.payouts.length === 0 ? <Empty icon="card-outline" title="Hali o'tkazma yo'q" text="Joyla har oyning 5-sanasida yig'ilgan summani o'tkazadi." /> : (
+          {d.payouts.length === 0 ? <Empty icon="card-outline" title="Hali o'tkazma yo'q" text="JoySpace har oyning 5-sanasida yig'ilgan summani o'tkazadi." /> : (
             <Glass style={{ paddingVertical: 6 }}>
               {d.payouts.map((p, i) => (
                 <Row key={p.id} style={{ paddingVertical: 12, borderTopWidth: i ? 1 : 0, borderTopColor: c.line }}>

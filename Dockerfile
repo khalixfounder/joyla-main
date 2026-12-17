@@ -1,4 +1,4 @@
-# Joyla MVP: bitta konteyner — mijoz "/", hamkor "/partner", admin "/admin", API "/api"
+# JoySpace MVP: bitta konteyner — mijoz "/", hamkor "/partner", admin "/admin", API "/api"
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY mobile/package.json mobile/package-lock.json mobile/
