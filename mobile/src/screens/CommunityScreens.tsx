@@ -264,7 +264,7 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}><WideFrame>
       <View style={s.roomHead}>
-        <Pressable onPress={nav.pop} hitSlop={10} style={s.backBtn}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Orqaga" onPress={nav.pop} hitSlop={10} style={s.backBtn}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
         <Pressable style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 10 }} onPress={() => (info?.type === 'direct' && info.peer ? nav.push({ name: 'user', id: info.peer.userId }) : setMembers(true))}>
           {info?.type === 'direct' ? <Avatar user={info.peer} size={40} /> : <GroupAvatar emoji={info?.emoji} color={info?.color} size={40} />}
           <View style={{ flex: 1 }}>
@@ -277,8 +277,8 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
             </T>
           </View>
         </Pressable>
-        {joined && <Pressable accessibilityLabel="Audio qo'ng'iroq" onPress={() => (call ? joinCall() : startCall(false))} hitSlop={6} style={s.headBtn}><Ionicons name="call-outline" size={21} color={colors.primary} /></Pressable>}
-        {joined && <Pressable accessibilityLabel="Video qo'ng'iroq" onPress={() => (call ? joinCall() : startCall(true))} hitSlop={6} style={s.headBtn}><Ionicons name="videocam-outline" size={23} color={colors.primary} /></Pressable>}
+        {joined && <Pressable accessibilityRole="button" accessibilityLabel="Audio qo'ng'iroq" onPress={() => (call ? joinCall() : startCall(false))} hitSlop={6} style={s.headBtn}><Ionicons name="call-outline" size={21} color={colors.primary} /></Pressable>}
+        {joined && <Pressable accessibilityRole="button" accessibilityLabel="Video qo'ng'iroq" onPress={() => (call ? joinCall() : startCall(true))} hitSlop={6} style={s.headBtn}><Ionicons name="videocam-outline" size={23} color={colors.primary} /></Pressable>}
         {joined && isGroup && <Pressable onPress={() => setNewGame(true)} hitSlop={6} style={s.headBtn}><Ionicons name="game-controller-outline" size={22} color={colors.primary} /></Pressable>}
       </View>
       {call && (
@@ -345,7 +345,7 @@ export function ChatRoomScreen({ chatId }: { chatId: string }) {
                   <T v="caption" style={{ color: colors.primary }}>{reply.user?.name}</T>
                   <T v="small" numberOfLines={1}>{reply.text}</T>
                 </View>
-                <Pressable onPress={() => setReply(null)}><Ionicons name="close" size={18} color={colors.textMuted} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={() => setReply(null)}><Ionicons name="close" size={18} color={colors.textMuted} /></Pressable>
               </Row>
             )}
             <Row style={s.composer} gap={8}>
@@ -595,7 +595,7 @@ function ComposeSheet({ visible, onClose, onDone }: { visible: boolean; onClose:
       {img && (
         <View style={{ marginTop: 10 }}>
           <Image source={{ uri: img }} style={{ width: '100%', height: 180, borderRadius: 12 }} />
-          <Pressable onPress={() => setImg(null)} style={s.removeImg}><Ionicons name="close" size={16} color={colors.white} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Rasmni olib tashlash" onPress={() => setImg(null)} style={s.removeImg}><Ionicons name="close" size={16} color={colors.white} /></Pressable>
         </View>
       )}
       {err && <T v="small" style={{ color: colors.danger, marginTop: 8 }}>{err}</T>}

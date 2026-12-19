@@ -310,7 +310,7 @@ export function ChatScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }} edges={['top', 'bottom']}><WideFrame>
       <View style={s.aiHead}>
-        <Pressable onPress={nav.pop} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Orqaga" onPress={nav.pop} hitSlop={10} style={{ padding: 4 }}><Ionicons name="chevron-back" size={24} color={colors.primary} /></Pressable>
         <AiAvatar size={42} />
         <View style={{ flex: 1 }}>
           <Row gap={6}>
@@ -416,7 +416,7 @@ export function ChatScreen() {
                 {...(Platform.OS === 'web' ? ({ onKeyPress: (e: { nativeEvent: { key: string; shiftKey?: boolean }; preventDefault: () => void }) => { if (e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) { e.preventDefault(); send(text); } } } as object) : {})}
               />
             </View>
-            <Pressable accessibilityLabel="Yuborish" onPress={() => send(text)} disabled={!text.trim()} style={{ opacity: text.trim() ? 1 : 0.45 }}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Yuborish" onPress={() => send(text)} disabled={!text.trim()} style={{ opacity: text.trim() ? 1 : 0.45 }}>
               <LinearGradient colors={['#A23BB0', '#6E1B7A']} style={s.send}><Ionicons name="arrow-up" size={20} color={colors.white} /></LinearGradient>
             </Pressable>
           </View>

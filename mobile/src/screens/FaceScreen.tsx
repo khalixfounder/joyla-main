@@ -116,7 +116,7 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#0B0612' }}>
       <Row style={{ padding: space(2), justifyContent: 'space-between' }}>
-        <Pressable onPress={nav.pop} hitSlop={10}><Ionicons name="close" size={26} color={colors.white} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={nav.pop} hitSlop={10}><Ionicons name="close" size={26} color={colors.white} /></Pressable>
         <T style={{ color: colors.white, fontFamily: font.semibold }}>Face-control · #{b.number}</T>
         <View style={{ width: 26 }} />
       </Row>
@@ -158,7 +158,7 @@ export function FaceScreen({ bookingId }: { bookingId: string }) {
         ) : phase === 'error' ? (
           <Button title="Qayta urinish" icon="refresh" onPress={() => { setShot(null); setErr(null); setPhase('camera'); }} />
         ) : (
-          <Pressable accessibilityLabel="Suratga olish" onPress={capture} disabled={live && !perm?.granted} style={[s.shutter, live && !perm?.granted && { opacity: 0.4 }]}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Suratga olish" onPress={capture} disabled={live && !perm?.granted} style={[s.shutter, live && !perm?.granted && { opacity: 0.4 }]}>
             <View style={s.shutterIn} />
           </Pressable>
         )}

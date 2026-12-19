@@ -50,7 +50,7 @@ export function CallScreen({ chatId, video, title }: { chatId: string; video: bo
           onMessage={(e) => { try { if (JSON.parse(e.nativeEvent.data).type === 'joyla-call-ended') done(); } catch {} }}
         />
       )}
-      <Pressable onPress={() => { closed.current = true; nav.pop(); }} hitSlop={12} style={s.min} accessibilityLabel="Kichraytirish">
+      <Pressable accessibilityRole="button" onPress={() => { closed.current = true; nav.pop(); }} hitSlop={12} style={s.min} accessibilityLabel="Kichraytirish">
         <Ionicons name="chevron-down" size={24} color="#fff" />
       </Pressable>
     </View>

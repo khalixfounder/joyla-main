@@ -39,7 +39,14 @@ export function ApplyScreen() {
   const [seats, setSeats] = useState(a?.seats ? String(a.seats) : '');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const ok = name.trim().length >= 3 && company.trim().length >= 2 && venueName.trim().length >= 2 && !!district && address.trim().length >= 5;
+  const missing = [
+    name.trim().length < 3 && 'ism',
+    company.trim().length < 2 && 'kompaniya nomi',
+    venueName.trim().length < 2 && 'joy nomi',
+    !district && 'tuman',
+    address.trim().length < 5 && 'manzil (kamida 5 belgi)',
+  ].filter(Boolean) as string[];
+  const ok = missing.length === 0;
 
   const submit = async () => {
     setBusy(true);
@@ -83,6 +90,7 @@ export function ApplyScreen() {
               <Input label="Manzil" value={address} onChangeText={setAddress} placeholder="Ko'cha, uy, mo'ljal" />
               <Input label="Ish o'rinlari soni" value={seats} onChangeText={(v) => setSeats(v.replace(/\D/g, '').slice(0, 4))} keyboardType="number-pad" placeholder="Taxminan" />
               <Button title="Arizani yuborish" icon="send" loading={busy} disabled={!ok} onPress={submit} />
+              {!ok && <T v="small" style={{ marginTop: 10, textAlign: 'center' }}>To'ldiring: {missing.join(', ')}</T>}
               {err && <T v="small" style={{ color: c.bad, marginTop: 12 }}>{err}</T>}
             </Glass>
             <Button title="Chiqish" kind="ghost" small style={{ marginTop: 12 }} onPress={signOut} />

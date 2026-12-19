@@ -177,8 +177,8 @@ function StoryViewer({ list, start, onClose }: { list: StoryUser[]; start: numbe
                   <Text style={s.headTime}>{ago(st.at)}</Text>
                 </View>
               </Pressable>
-              {u.mine && <Pressable onPress={remove} hitSlop={10} style={s.headBtn}><Ionicons name="trash-outline" size={20} color="#fff" /></Pressable>}
-              <Pressable onPress={onClose} hitSlop={10} style={s.headBtn}><Ionicons name="close" size={26} color="#fff" /></Pressable>
+              {u.mine && <Pressable accessibilityRole="button" accessibilityLabel="O'chirish" onPress={remove} hitSlop={10} style={s.headBtn}><Ionicons name="trash-outline" size={20} color="#fff" /></Pressable>}
+              <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={onClose} hitSlop={10} style={s.headBtn}><Ionicons name="close" size={26} color="#fff" /></Pressable>
             </View>
             <Animated.View pointerEvents="none" style={[s.bigHeart, { opacity: heart, transform: [{ scale: heart.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.15] }) }] }]}>
               <Ionicons name="heart" size={110} color="#FF3B5C" />
@@ -292,7 +292,7 @@ function StoryComposer({ visible, onClose, onDone }: { visible: boolean; onClose
                 style={[image ? s.captionText : s.bigText, image && s.caption, { minHeight: 50 }, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]} />
             </View>
             <View style={s.composeHead}>
-              <Pressable onPress={() => { reset(); onClose(); }} hitSlop={10} style={s.headBtn}><Ionicons name="close" size={28} color="#fff" /></Pressable>
+              <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={() => { reset(); onClose(); }} hitSlop={10} style={s.headBtn}><Ionicons name="close" size={28} color="#fff" /></Pressable>
               <Text style={[s.headName, { flex: 1, textAlign: 'center' }]}>Yangi storis</Text>
               <View style={{ width: 36 }} />
             </View>

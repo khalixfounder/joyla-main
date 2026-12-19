@@ -108,7 +108,7 @@ export function Venues({ isOwner = false }: { isOwner?: boolean }) {
                 const min = rooms.length ? Math.min(...rooms.map((r) => r.price)) : 0;
                 return (
                   <tr key={v.id} className="clickable" onClick={() => setEditId(v.id)}>
-                    <td>
+                    <td style={{ minWidth: 240 }}>
                       <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                         <span style={{ width: 44, height: 32, borderRadius: 5, flexShrink: 0, background: cover ? `#ecebef url("${photoUrl(cover)}") center/cover` : '#efedf2', display: 'grid', placeItems: 'center' }} title={cover ? `${v.photos?.length} ta rasm` : 'Rasm qo\'shilmagan'}>
                           {!cover && <ImagePlus size={14} color="var(--dim)" />}

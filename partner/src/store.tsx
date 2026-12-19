@@ -33,6 +33,15 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
+        // Mijoz ilovasidan hamkor raqami va paroli bilan kirilganda token #t= orqali keladi
+        if (typeof window !== 'undefined' && window.location?.hash?.startsWith('#t=')) {
+          const t = decodeURIComponent(window.location.hash.slice(3));
+          window.history?.replaceState?.(null, '', window.location.pathname + window.location.search);
+          setToken(t);
+          const r = await api<{ token: string; user: User }>('/auth/refresh', { method: 'POST' }).catch(() => null);
+          if (r?.user.role === 'partner') await AsyncStorage.setItem(KEY, JSON.stringify({ token: r.token, user: r.user }));
+          setToken(null);
+        }
         const raw = await AsyncStorage.getItem(KEY);
         if (raw) {
           const s = JSON.parse(raw);

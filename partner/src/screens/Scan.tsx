@@ -154,7 +154,7 @@ export function ScanScreen() {
             <View style={s.manualCard}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <T v="strong">Bron raqami</T>
-                <Pressable onPress={() => setManualOpen(false)} hitSlop={10}><Ionicons name="close" size={22} color={c.muted} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={() => setManualOpen(false)} hitSlop={10}><Ionicons name="close" size={22} color={c.muted} /></Pressable>
               </Row>
               <Row style={{ marginTop: 12 }}>
                 <TextInput autoFocus value={manual} onChangeText={setManual} placeholder="#1004" placeholderTextColor={c.dim} keyboardType="number-pad" style={s.manual} onSubmitEditing={() => manual.replace('#', '').length >= 3 && check(manual)} />
@@ -185,7 +185,7 @@ export function ScanScreen() {
                   <T v="h2" numberOfLines={1}>{result.booking.clientName}</T>
                   <T v="caption">#{result.booking.number} · {result.booking.roomName} · {hhmm(result.booking.start)}–{hhmm(result.booking.end)} · {payLabel(result.booking)}</T>
                 </View>
-                <Pressable onPress={next} hitSlop={10}><Ionicons name="close" size={24} color={c.muted} /></Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={next} hitSlop={10}><Ionicons name="close" size={24} color={c.muted} /></Pressable>
               </Row>
               <Row style={{ marginTop: 12, alignItems: 'flex-start' }} gap={10}>
                 <FaceBox uri={result.faces?.reference ?? null} label="Profil namunasi" />

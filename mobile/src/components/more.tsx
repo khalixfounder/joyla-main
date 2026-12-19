@@ -145,7 +145,7 @@ export function Sheet({ visible, onClose, title, children }: { visible: boolean;
           {title && (
             <Row style={{ justifyContent: 'space-between', marginBottom: space(2) }}>
               <T v="h2">{title}</T>
-              <Pressable onPress={onClose} hitSlop={10}>
+              <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={onClose} hitSlop={10}>
                 <Ionicons name="close" size={22} color={colors.textMuted} />
               </Pressable>
             </Row>

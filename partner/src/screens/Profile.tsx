@@ -98,7 +98,7 @@ export function ProfileScreen() {
               <View style={s.storyFoot}>
                 <Row gap={4}><Ionicons name="eye" size={13} color={c.white} /><T style={s.storyMeta}>{x.views ?? 0}</T></Row>
                 <Row gap={4}><Ionicons name="heart" size={13} color="#FF6B81" /><T style={s.storyMeta}>{x.likes}</T></Row>
-                <Pressable onPress={() => remove(x.id)} hitSlop={8} accessibilityLabel="O'chirish"><Ionicons name="trash" size={15} color={c.white} /></Pressable>
+                <Pressable accessibilityRole="button" onPress={() => remove(x.id)} hitSlop={8} accessibilityLabel="O'chirish"><Ionicons name="trash" size={15} color={c.white} /></Pressable>
               </View>
               <T style={s.storyLeft}>{left(x.expiresAt)}</T>
             </View>
@@ -164,7 +164,7 @@ function StoryComposer({ visible, onClose, onDone }: { visible: boolean; onClose
       <TextInput value={text} onChangeText={setText} maxLength={300} placeholder="Matn (ixtiyoriy): aksiya, tadbir, yangilik…" placeholderTextColor={c.dim} style={s.textIn} multiline />
       {!image && (
         <Row gap={8} style={{ marginBottom: 14 }}>
-          {BGS.map((x) => <Pressable key={x} onPress={() => setBg(x)} style={[s.dot, { backgroundColor: x }, bg === x && { borderColor: c.text }]} accessibilityLabel="Fon rangi" />)}
+          {BGS.map((x) => <Pressable accessibilityRole="button" key={x} onPress={() => setBg(x)} style={[s.dot, { backgroundColor: x }, bg === x && { borderColor: c.text }]} accessibilityLabel="Fon rangi" />)}
         </Row>
       )}
       <Row gap={10}>

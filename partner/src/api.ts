@@ -62,7 +62,7 @@ export interface Booking {
 export const payLabel = (b: Booking) => (b.payment === 'credit' ? `${b.credits} kirish` : b.payment === 'coins' ? `${b.coins} coin` : som(b.amount));
 export interface Block { id: string; roomId: string; start: string; end: string; reason: string; late?: boolean }
 export interface Application { company: string; venueName: string; kind: string; district: string; address: string; hours?: string; seats?: number; submittedAt: string }
-export interface User { id: string; name: string; phone: string; venueIds: string[]; status?: 'active' | 'draft' | 'pending' | 'rejected' | 'blocked'; application?: Application; reviewNote?: string; hasPassword?: boolean; mustChangePassword?: boolean }
+export interface User { id: string; name: string; phone: string; role?: string; venueIds: string[]; status?: 'active' | 'draft' | 'pending' | 'rejected' | 'blocked'; application?: Application; reviewNote?: string; hasPassword?: boolean; mustChangePassword?: boolean }
 
 export const statusInfo: Record<Booking['status'], { label: string; color: string }> = {
   hold: { label: "To'lov kutilmoqda", color: '#A15C00' },

@@ -247,7 +247,7 @@ function MapCard({ item, onClose, onOpen }: { item: MapItem; onClose: () => void
             </Row>
             {item.note && <T v="caption" style={{ color: colors.free, marginTop: 2 }}>{item.note}</T>}
           </View>
-          <Pressable onPress={onClose} hitSlop={10}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Yopish" onPress={onClose} hitSlop={10}>
             <Ionicons name="close" size={20} color={colors.textMuted} />
           </Pressable>
         </Row>

@@ -202,7 +202,7 @@ export function Header({ title, right }: { title?: string; right?: React.ReactNo
   return (
     <View style={styles.header}>
       <Animated.View style={{ transform: [{ scale: press.scale }] }}>
-        <Pressable onPress={nav.pop} onPressIn={press.onPressIn} onPressOut={press.onPressOut} hitSlop={12} style={styles.iconBtn}>
+        <Pressable onPress={nav.pop} onPressIn={press.onPressIn} onPressOut={press.onPressOut} hitSlop={12} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Orqaga">
           <Ionicons name="chevron-back" size={22} color={colors.text} />
         </Pressable>
       </Animated.View>

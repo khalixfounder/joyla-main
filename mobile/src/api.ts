@@ -48,3 +48,5 @@ export const providerId = (name: string) =>
 
 /** Boshqaruv paneli manzili (admin raqami bilan kirilganda shu yerga o'tiladi) */
 export const ADMIN_URL = process.env.EXPO_PUBLIC_ADMIN_URL || (API.includes(':8090') ? API.replace(/:8090\/api$/, ':5173/') : API.replace(/\/api$/, '/admin/'));
+/** Hamkor kabineti manzili (hamkor raqami bilan kirilganda shu yerga o'tiladi) */
+export const PARTNER_URL = process.env.EXPO_PUBLIC_PARTNER_URL || (API.includes(':8090') ? API.replace(/:8090\/api$/, ':8082/') : API.replace(/\/api$/, '/partner/'));

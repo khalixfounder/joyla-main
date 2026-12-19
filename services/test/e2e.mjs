@@ -285,11 +285,42 @@ const pt0 = pt;
   await req('POST', '/auth/otp/request', { phone: bp, app: 'client' });
   const v = await req('POST', '/auth/otp/verify', { phone: bp, app: 'client', code: '1234' });
   ok(v.isNew === true, 'yangi raqam: SMSdan keyin tanlov (mijoz/hamkor)');
-  const b = await req('POST', '/auth/become-partner', { name: 'Dilshod Rahimov', company: 'Study Room', venueName: 'Study Room Mirobod', kind: 'library', district: 'Mirobod', address: 'Mirobod ko\'chasi 5' }, v.token);
-  ok(b.user?.role === 'partner' && b.user?.status === 'pending', 'mijoz ilovasidan hamkorlik arizasi yuborildi');
+  const form = { name: 'Dilshod Rahimov', company: 'Study Room', venueName: 'Study Room Mirobod', kind: 'library', district: 'Mirobod', address: 'Mirobod ko\'chasi 5' };
+  ok((await req('POST', '/auth/become-partner', form, v.token)).status === 400, 'hamkorlik arizasi parolsiz qabul qilinmaydi');
+  const b = await req('POST', '/auth/become-partner', { ...form, password: 'Hamkor123' }, v.token);
+  ok(b.user?.role === 'partner' && b.user?.status === 'pending' && b.user?.hasPassword, 'mijoz ilovasidan hamkorlik arizasi parol bilan yuborildi');
+  const ck = await req('POST', '/auth/check', { phone: bp });
+  ok(ck.method === 'password' && ck.role === 'partner', 'mijoz ilovasida hamkor raqami → parol maydoni');
+  ok((await req('POST', '/auth/check', { phone: bp, app: 'partner' })).method === 'password', 'hamkor ilovasida ham → parol maydoni');
+  const pv = await req('POST', '/auth/login', { phone: bp, password: 'Hamkor123', app: 'partner' });
+  ok(pv.user?.status === 'pending', 'o\'sha raqam va parol bilan kirdi (ariza ko\'rib chiqilmoqda)');
+  // Super admin tasdiqlaydi → hamkor chiqib, qayta raqam + parol bilan kiradi (qayta ro'yxatdan o'tmaydi)
+  const own = (await req('POST', '/auth/login', { phone: '+998889304030', password: '123456' })).token;
+  const sv = await req('POST', '/venue/admin/venues', { name: 'Study Room Mirobod', address: 'Mirobod ko\'chasi 5', kind: 'library', partnerId: b.user.partnerId, phone: bp }, own);
+  await req('PATCH', `/venue/admin/venues/${sv.id}`, { status: 'active' }, own);
+  ok((await req('PATCH', `/auth/admin/users/${b.user.id}`, { status: 'active', venueIds: [sv.id] }, own)).status === 'active', 'super admin arizani tasdiqladi');
+  ok((await req('POST', '/auth/check', { phone: bp })).method === 'password', 'tasdiqdan keyin ham raqam → parol (SMS va ro\'yxat emas)');
+  const after = await req('POST', '/auth/login', { phone: bp, password: 'Hamkor123', app: 'partner' });
+  ok(after.token && after.user.status === 'active' && after.user.venueIds.includes(sv.id) && !after.user.mustChangePassword, 'tasdiqlangan hamkor o\'z paroli bilan kabinetga kirdi');
+  const tmp = await req('POST', `/auth/admin/users/${b.user.id}/password`, { password: 'Bir1martalik' }, own);
+  ok(tmp.mustChangePassword, 'parolni unutsa: super admin bir martalik parol berdi');
+  ok((await req('POST', '/auth/login', { phone: bp, password: 'Hamkor123', app: 'partner' })).status === 403, 'eski parol endi ishlamaydi');
+  const tl = await req('POST', '/auth/login', { phone: bp, password: 'Bir1martalik', app: 'partner' });
+  ok(tl.token && tl.user.mustChangePassword, 'bir martalik parol bilan kirdi → yangi parol so\'raladi');
+  ok((await req('POST', '/auth/password', { current: 'Bir1martalik', next: 'OzParolim9' }, tl.token)).ok, 'hamkor o\'z yangi parolini qo\'ydi');
+  ok((await req('POST', '/auth/login', { phone: bp, password: 'Bir1martalik', app: 'partner' })).status === 403, 'bir martalik parol qayta ishlamaydi');
+  ok((await req('POST', '/auth/login', { phone: bp, password: 'OzParolim9', app: 'partner' })).token, 'yangi parol bilan kirdi');
+  // Parolni unutdim (mijoz ilovasidan hamkor raqami): SMS kod + yangi parol, hamkor sifatida
+  await sleep(31000);
   await req('POST', '/auth/otp/request', { phone: bp, app: 'partner' });
-  const pv = await req('POST', '/auth/otp/verify', { phone: bp, app: 'partner', code: '1234' });
-  ok(pv.user?.status === 'pending', 'o\'sha raqam bilan hamkor ilovasiga kirdi (ariza ko\'rib chiqilmoqda)');
+  const fr = await req('POST', '/auth/password/reset', { phone: bp, code: '1234', next: 'Unutdim77', app: 'partner' });
+  ok(fr.token && fr.user.role === 'partner', 'hamkor "Parolni unutdim" orqali yangi parol qo\'ydi');
+  // Parol qo'yilmagan eski hamkor: SMS bilan kiradi, keyin parol qo'yishi shart
+  const old = await req('POST', '/auth/check', { phone: '+998901112244' });
+  ok(old.method === 'otp' && old.role === 'partner', 'parolsiz eski hamkor → SMS (hamkor sifatida)');
+  await req('POST', '/auth/otp/request', { phone: '+998901112244', app: 'partner' });
+  const ov = await req('POST', '/auth/otp/verify', { phone: '+998901112244', app: 'partner', code: '1234' });
+  ok(ov.token && ov.user.hasPassword === false, 'parolsiz hamkor kirdi va undan parol so\'raladi');
   ok((await req('POST', '/auth/become-partner', { name: 'X Y', company: 'AA', venueName: 'BB', kind: 'cafe', district: 'Chilonzor', address: 'manzil 12' }, ct)).status === 400, 'faol mijoz hisobini hamkorga aylantirib bo\'lmaydi');
 }
 
@@ -481,7 +512,7 @@ const pt0 = pt;
   const again = await req('POST', '/auth/admin/partners', { phone: pp, venueIds: [v2.id] }, at2);
   ok(again.existing === true && again.venueIds.length === 2 && again.partnerId === np.partnerId, 'shu raqamga ikkinchi joy — o\'sha hamkorga filial bo\'lib qo\'shildi');
   ok((await req('POST', '/auth/check', { phone: pp, app: 'partner' })).method === 'password', 'hamkor ilovasi parol so\'raydi');
-  ok((await req('POST', '/auth/check', { phone: pp })).method === 'otp', 'boshqa ilovalarda hamkor uchun parol so\'ralmaydi');
+  ok((await req('POST', '/auth/check', { phone: pp })).role === 'partner', 'mijoz ilovasida hamkor raqami taniladi (hamkor kabinetiga yo\'naltiriladi)');
   ok((await req('POST', '/auth/login', { phone: pp, password: 'Vaqt123' })).status === 403, 'hamkor paroli admin kirishida ishlamaydi');
   ok((await req('POST', '/auth/login', { phone: pp, password: 'xato12', app: 'partner' })).status === 403, 'noto\'g\'ri parol rad etildi');
   const pl = await req('POST', '/auth/login', { phone: pp, password: 'Vaqt123', app: 'partner' });

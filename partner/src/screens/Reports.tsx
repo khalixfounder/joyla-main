@@ -48,7 +48,8 @@ function Stats({ top }: { top: React.ReactNode }) {
   const r = useMemo(() => {
     if (!bq.data || !fq.data) return null;
     const cut = now - days * DAY;
-    const all = bq.data.filter((b) => +new Date(b.start) <= now);
+    // Boshlangan bronlar + vaqtidan oldin kelib qabul qilinganlar (aks holda erta kelgan mijoz hisobotga tushmaydi)
+    const all = bq.data.filter((b) => +new Date(b.start) <= now || CAME.includes(b.status));
     const cur = all.filter((b) => +new Date(b.start) >= cut);
     const prev = all.filter((b) => +new Date(b.start) < cut);
     const eCur = fq.data.earnings.filter((e) => +new Date(e.at) >= cut);
@@ -113,7 +114,7 @@ function Stats({ top }: { top: React.ReactNode }) {
             </Pressable>
           ))}
         </Row>
-        <Pressable onPress={share} accessibilityLabel="Hisobotni ulashish" style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.line }}>
+        <Pressable accessibilityRole="button" onPress={share} accessibilityLabel="Hisobotni ulashish" style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: c.line }}>
           <Ionicons name="share-outline" size={17} color={c.text} />
         </Pressable>
       </Row>

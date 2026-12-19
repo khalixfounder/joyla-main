@@ -3,7 +3,7 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { AppState } from 'react-native';
 import { api, getToken, providerId, setToken } from '../api';
 
-export interface PartnerApplication { name: string; company: string; venueName: string; kind: string; district: string; address: string; seats?: number }
+export interface PartnerApplication { name: string; company: string; venueName: string; kind: string; district: string; address: string; seats?: number; password: string }
 import {
   Abonement,
   Booking,
@@ -176,11 +176,13 @@ interface Store extends State {
   occ: Occupancy;
   sync: () => Promise<void>;
   // auth
-  requestOtp: (phone9: string) => Promise<Result>;
+  requestOtp: (phone9: string, app?: 'client' | 'partner') => Promise<Result>;
   verifyOtp: (phone9: string, code: string) => Promise<Result<{ isNew: boolean; hasPassword: boolean }>>;
   becomePartner: (p: PartnerApplication) => Promise<Result<true>>;
   completeProfile: (p: Registration) => Promise<Result>;
-  checkPhone: (phone9: string) => Promise<Result<'password' | 'otp' | 'admin'>>;
+  checkPhone: (phone9: string) => Promise<Result<'password' | 'otp' | 'admin' | 'partner' | 'partnerOtp'>>;
+  /** Hamkor kabineti uchun token: parol, SMS kod yoki SMS kod + yangi parol bilan */
+  partnerLogin: (phone9: string, p: { password?: string; code?: string; next?: string }) => Promise<Result<string>>;
   passwordLogin: (phone9: string, password: string) => Promise<Result<{ hasPassword: boolean; mustChangePassword: boolean }>>;
   resetPassword: (phone9: string, code: string, next: string) => Promise<Result<true>>;
   setPassword: (next: string, current?: string) => Promise<Result<true>>;
@@ -333,7 +335,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   };
 
   // ---------------- auth
-  const requestOtp = (phone9: string) => run(async () => (await api('/auth/otp/request', { method: 'POST', body: { phone: `+998${phone9}`, app: 'client' } }), true as const));
+  const requestOtp = (phone9: string, app: 'client' | 'partner' = 'client') => run(async () => (await api('/auth/otp/request', { method: 'POST', body: { phone: `+998${phone9}`, app } }), true as const));
   type AuthUser = { id: string; phone: string; name: string; city?: string; email?: string; avatar?: string; hasPassword?: boolean; mustChangePassword?: boolean };
   const startSession = (r: { token: string; user: AuthUser }) => {
     setToken(r.token);
@@ -374,7 +376,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const checkPhone = (phone9: string) =>
     run(async () => {
       const r = await api<{ method: 'password' | 'otp'; role?: string }>('/auth/check', { method: 'POST', body: { phone: `+998${phone9}` } });
+      if (r.role === 'partner') return r.method === 'password' ? 'partner' : 'partnerOtp';
       return r.method === 'password' ? (r.role === 'client' ? 'password' : 'admin') : 'otp';
+    });
+  const partnerLogin = (phone9: string, p: { password?: string; code?: string; next?: string }) =>
+    run(async () => {
+      const path = p.password ? '/auth/login' : p.next ? '/auth/password/reset' : '/auth/otp/verify';
+      return (await api<{ token: string }>(path, { method: 'POST', body: { phone: `+998${phone9}`, ...p, app: 'partner' } })).token;
     });
   const adminLogin = (phone9: string, password: string) => run(async () => (await api<{ token: string }>('/auth/login', { method: 'POST', body: { phone: `+998${phone9}`, password } })).token);
   /** Yangi hisob hamkor arizasiga aylanadi; mijoz ilovasidan chiqiladi (hamkor ilovasida davom etadi) */
@@ -511,6 +519,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     requestOtp,
     verifyOtp,
     checkPhone,
+    partnerLogin,
     passwordLogin,
     resetPassword,
     setPassword,
@@ -565,7 +574,9 @@ function reminders(s: State): State {
       add.push({ id: `l_${b.id}_30`, kind: 'booking', title: '⏰ 30 daqiqadan keyin bron', body: `#${b.number}: ${where}. Yetib kelgach "Keldim" ni bosing.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
     } else if (!reminded[b.id]?.match(/^(2|30)$/) && st - t <= 2 * HOUR && st - t > 30 * 60e3) {
       reminded[b.id] = '2';
-      add.push({ id: `l_${b.id}_2`, kind: 'booking', title: '2 soatdan keyin bron', body: `#${b.number}: ${where}. Kechiksangiz, 15 daqiqa kutamiz.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
+      const m = Math.round((st - t) / 60e3);
+      const left = m >= 60 ? `${Math.floor(m / 60)} soat${m % 60 ? ` ${m % 60} daqiqa` : ''}dan keyin` : `${m} daqiqadan keyin`;
+      add.push({ id: `l_${b.id}_2`, kind: 'booking', title: `${left} bron`, body: `#${b.number}: ${where}. Kechiksangiz, 15 daqiqa kutamiz.`, bookingId: b.id, at: new Date(t).toISOString(), read: false });
     }
   }
   let flags = { ...s.flags, reminded };

@@ -145,6 +145,8 @@ serve({
       if (u?.role === 'admin') return { method: 'password', role: 'admin' };
       const app = body.app === 'partner' ? 'partner' : 'client';
       if (u?.role === app && u.passwordHash) return { method: 'password', role: app };
+      // Mijoz ilovasiga hamkor raqami kiritilsa: hamkor sifatida tanib, hamkor kabinetiga yo'naltiriladi
+      if (app === 'client' && u?.role === 'partner') return { method: u.passwordHash ? 'password' : 'otp', role: 'partner' };
       return { method: 'otp' };
     }],
     // --- OTP ---
@@ -208,11 +210,16 @@ serve({
       const u = db.data.users.find((x) => x.id === t.sub);
       if (!u) throw notFound();
       if (Date.now() - +new Date(u.createdAt) > 24 * 3600e3 || u.becameClient || u.name !== 'Mijoz') throw bad('Bu raqam allaqachon mijoz sifatida ishlatilgan. Hamkor uchun boshqa raqam bilan kiring.', 'client_in_use');
+      // Hamkor keyin raqam + parol bilan kiradi: parol ariza bilan birga qo'yiladi
+      if (!u.passwordHash && String(ctx.body?.password || '').length < 6) throw bad('Parol kamida 6 belgi bo\'lsin', 'password_required');
+      // Avval ariza tekshiriladi (xato bo'lsa hisob o'zgarmaydi), keyin hisob hamkorga aylanadi
+      applyAsPartner(u, ctx.body || {});
+      if (ctx.body?.password) u.passwordHash = hashPassword(String(ctx.body.password));
       u.role = 'partner';
       u.partnerId = uid('p_');
       u.venueIds = [];
       delete u.city;
-      applyAsPartner(u, ctx.body || {});
+      db.save();
       return { token: tokenFor(u), user: publicUser(u) };
     }],
     // Joriy holat bilan yangi token (masalan, ariza tasdiqlangach filiallar qo'shiladi)

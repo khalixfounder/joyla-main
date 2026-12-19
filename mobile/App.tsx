@@ -112,6 +112,11 @@ function Router() {
   const social = useSocial();
   const nav = useNav();
   const pw = usePasswordCheck(user?.need ? user.phone : undefined);
+  // Chiqib qayta kirganda (yoki boshqa hisob bilan) ilova "Asosiy"dan boshlanadi
+  const who = user?.phone;
+  useEffect(() => {
+    if (!who) nav.goTab('home');
+  }, [who]);
 
   if (!ready) return <Splash />;
   // Onboarding tugamaguncha (ehtiyoj tanlanmagan) — kirish ekrani
@@ -197,7 +202,7 @@ function Splash() {
       <Animated.Text
         style={{ color: colors.white, fontFamily: font.bold, fontSize: 40, letterSpacing: 1, opacity: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.5, 1, 0.5] }), transform: [{ scale: p.interpolate({ inputRange: [0, 0.5, 1], outputRange: [0.96, 1.04, 0.96] }) }] }}
       >
-        joyla
+        JoySpace
       </Animated.Text>
       <ActivityIndicator color={colors.accent} style={{ marginTop: 18 }} />
     </View>

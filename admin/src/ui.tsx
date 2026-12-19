@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react';
 import type { LucideIcon } from 'lucide-react';
 import { Loader2, X } from 'lucide-react';
-import React, { createContext, useContext, useMemo, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 
 export const ease = [0.22, 1, 0.36, 1] as const;
 
@@ -261,7 +261,18 @@ export function Donut({ data, center }: { data: { label: string; value: number }
 }
 
 // ---------- Modal ----------
+/** Ochiq oyna/panel Esc tugmasi bilan yopiladi */
+function useEscape(open: boolean, onClose: () => void) {
+  useEffect(() => {
+    if (!open) return;
+    const h = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [open, onClose]);
+}
+
 export function Modal({ open, onClose, title, children, width = 520 }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; width?: number }) {
+  useEscape(open, onClose);
   return (
     <AnimatePresence>
       {open && (
@@ -283,6 +294,7 @@ export function Modal({ open, onClose, title, children, width = 520 }: { open: b
 
 // ---------- O'ng panel (yozuv tafsiloti) ----------
 export function Drawer({ open, onClose, title, sub, children, width = 560 }: { open: boolean; onClose: () => void; title: React.ReactNode; sub?: React.ReactNode; children: React.ReactNode; width?: number }) {
+  useEscape(open, onClose);
   return (
     <AnimatePresence>
       {open && (

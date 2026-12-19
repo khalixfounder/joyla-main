@@ -375,7 +375,7 @@ export function RouteScreen({ venueId }: { venueId: string }) {
         </SafeAreaView>
       ) : (
         <SafeAreaView edges={['top']} style={[s.topBar, wide && { right: undefined, width: PANEL }]} pointerEvents="box-none">
-          <Pressable onPress={nav.pop} style={s.roundBtn}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="Orqaga" onPress={nav.pop} style={s.roundBtn}><Ionicons name="chevron-back" size={22} color={colors.text} /></Pressable>
           <View style={s.titlePill}>
             <Text style={{ fontFamily: font.semibold, fontSize: 14, color: colors.text }} numberOfLines={1}>{v.name}</Text>
             <Text style={{ fontFamily: font.regular, fontSize: 11.5, color: colors.textMuted }} numberOfLines={1}>
@@ -391,7 +391,7 @@ export function RouteScreen({ venueId }: { venueId: string }) {
         <Pressable onPress={() => zoom(-1)} style={s.roundBtn}><Ionicons name="remove" size={20} color={colors.text} /></Pressable>
         {going ? (
           <>
-            <Pressable accessibilityLabel="Ovoz" onPress={() => { const m = !muted; setMuted(m); if (m) hush(); }} style={s.roundBtn}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ovoz" onPress={() => { const m = !muted; setMuted(m); if (m) hush(); }} style={s.roundBtn}>
               <Ionicons name={muted ? 'volume-mute' : 'volume-high'} size={19} color={muted ? colors.textMuted : colors.text} />
             </Pressable>
             {!follow && <Pressable onPress={() => setFollow(true)} style={[s.roundBtn, { backgroundColor: accent }]}><Ionicons name="locate" size={20} color="#fff" /></Pressable>}
@@ -504,7 +504,7 @@ export function RouteScreen({ venueId }: { venueId: string }) {
           )}
 
           <View style={{ flexDirection: 'row', gap: 10, marginTop: 12 }}>
-            <Pressable accessibilityLabel="Ketdik" disabled={!cur} onPress={() => go(false)} style={[s.cta, { backgroundColor: accent, flex: 1.4, opacity: cur ? 1 : 0.5 }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Ketdik" disabled={!cur} onPress={() => go(false)} style={[s.cta, { backgroundColor: accent, flex: 1.4, opacity: cur ? 1 : 0.5 }]}>
               <Ionicons name="navigate" size={18} color="#fff" />
               <Text style={s.ctaText}>Ketdik</Text>
             </Pressable>

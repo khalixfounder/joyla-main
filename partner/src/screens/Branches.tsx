@@ -219,7 +219,7 @@ function BranchEditor({ v, onBack }: { v: Venue; onBack: () => void }) {
   return (
     <Screen>
       <Row style={{ marginBottom: sp(2) }}>
-        <Pressable onPress={onBack} style={s.back}><Ionicons name="chevron-back" size={20} color={c.text} /></Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Orqaga" onPress={onBack} style={s.back}><Ionicons name="chevron-back" size={20} color={c.text} /></Pressable>
         <View style={{ flex: 1 }}>
           <T v="h1" numberOfLines={1}>{v.name}</T>
           <T v="caption" numberOfLines={1}>{v.address}</T>

@@ -184,7 +184,10 @@ function WeekPulse() {
   const [now] = useState(() => Date.now());
   const from = new Date(now - 7 * 864e5);
   from.setHours(0, 0, 0, 0);
-  const bq = useLoad<Booking[]>(venue ? `/booking/partner/bookings?venueId=${venue.id}&from=${from.toISOString()}&to=${new Date(now).toISOString()}` : null, 60000);
+  // Bugungi bronlar to'liq kiradi (yuqoridagi "Jami bron" bilan bir xil son)
+  const dayEnd = new Date(now);
+  dayEnd.setHours(23, 59, 59, 999);
+  const bq = useLoad<Booking[]>(venue ? `/booking/partner/bookings?venueId=${venue.id}&from=${from.toISOString()}&to=${dayEnd.toISOString()}` : null, 60000);
   const fq = useLoad<{ earnings: { net: number; at: string }[] }>(venue ? `/payment/partner/finance?venueId=${venue.id}&from=${from.toISOString()}` : null, 60000);
   const r = useMemo(() => {
     if (!bq.data || !fq.data) return null;

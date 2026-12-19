@@ -3,7 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Image, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, IconName, Row, T } from '../components/ui';
-import { ADMIN_URL, api } from '../api';
+import { ADMIN_URL, PARTNER_URL, api } from '../api';
 import { useApp } from '../store/AppStore';
 import { colors, font, radius, size, space } from '../theme';
 
@@ -11,8 +11,9 @@ const fmtBirth = (d: string) => [d.slice(0, 2), d.slice(2, 4), d.slice(4, 8)].fi
 const DISTRICTS = ['Chilonzor', 'Yunusobod', "Mirzo-Ulug'bek", 'Mirobod', 'Shayxontohur', 'Yakkasaroy', 'Olmazor', 'Sergeli', 'Uchtepa', 'Yashnobod'];
 
 export function AuthScreen() {
-  const { requestOtp, verifyOtp, completeProfile, setNeed, becomePartner, logout, checkPhone, adminLogin, passwordLogin, resetPassword, setPassword: savePassword } = useApp();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const { requestOtp, verifyOtp, completeProfile, setNeed, becomePartner, logout, checkPhone, adminLogin, passwordLogin, partnerLogin, resetPassword, setPassword: savePassword } = useApp();
+  // Raqam kimga tegishli: mijoz shu ilovada qoladi, admin va hamkor o'z kabinetiga o'tadi
+  const [who, setWho] = useState<'client' | 'admin' | 'partner'>('client');
   const [next, setNext] = useState('');
   const [again, setAgain] = useState('');
   const [tempPw, setTempPw] = useState<string | undefined>(undefined);
@@ -43,7 +44,13 @@ export function AuthScreen() {
     return p.join(' ');
   };
 
-  // Avval raqam tekshiriladi: administrator bo'lsa parol, aks holda SMS kod
+  /** Token bilan boshqa kabinetga o'tish (admin paneli yoki hamkor kabineti) */
+  const openCabinet = (base: string, token: string) => {
+    const url = `${base}#t=${encodeURIComponent(token)}`;
+    if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.href = url;
+    else Linking.openURL(url);
+  };
+  // Avval raqam tekshiriladi: parolli raqamga parol maydoni, aks holda SMS kod
   const onPhone = async () => {
     setLoading(true);
     setErr(null);
@@ -51,13 +58,21 @@ export function AuthScreen() {
     setLoading(false);
     if (!r.ok) return setErr(r.error);
     setResetting(false);
-    if (r.value !== 'otp') { setIsAdmin(r.value === 'admin'); setPassword(''); setStep('password'); }
-    else sendCode();
+    const w = r.value === 'admin' ? 'admin' : r.value === 'partner' || r.value === 'partnerOtp' ? 'partner' : 'client';
+    setWho(w);
+    if (r.value === 'otp' || r.value === 'partnerOtp') sendCode(w === 'partner' ? 'partner' : 'client');
+    else { setPassword(''); setStep('password'); }
   };
   const loginAdmin = async () => {
     setLoading(true);
     setErr(null);
-    if (!isAdmin) {
+    if (who === 'partner') {
+      const p = await partnerLogin(digits, { password });
+      setLoading(false);
+      if (!p.ok) { setPassword(''); return setErr(p.error); }
+      return openCabinet(PARTNER_URL, p.value);
+    }
+    if (who === 'client') {
       const p = await passwordLogin(digits, password);
       setLoading(false);
       if (!p.ok) { setPassword(''); return setErr(p.error); }
@@ -67,14 +82,12 @@ export function AuthScreen() {
     const r = await adminLogin(digits, password);
     setLoading(false);
     if (!r.ok) { setPassword(''); return setErr(r.error); }
-    const url = `${ADMIN_URL}#t=${encodeURIComponent(r.value)}`;
-    if (Platform.OS === 'web' && typeof window !== 'undefined') window.location.href = url;
-    else Linking.openURL(url);
+    openCabinet(ADMIN_URL, r.value);
   };
-  const sendCode = async () => {
+  const sendCode = async (app: 'client' | 'partner' = who === 'partner' ? 'partner' : 'client') => {
     setLoading(true);
     setErr(null);
-    const r = await requestOtp(digits);
+    const r = await requestOtp(digits, app);
     setLoading(false);
     if (!r.ok) return setErr(r.error);
     setStep('code');
@@ -88,6 +101,12 @@ export function AuthScreen() {
   const finishPassword = async () => {
     setLoading(true);
     setErr(null);
+    if (resetting && who === 'partner') {
+      const p = await partnerLogin(digits, { code, next });
+      setLoading(false);
+      if (!p.ok) return setErr(p.error);
+      return openCabinet(PARTNER_URL, p.value);
+    }
     const r = resetting ? await resetPassword(digits, code, next) : await savePassword(next, tempPw);
     setLoading(false);
     if (!r.ok) return setErr(r.error);
@@ -98,6 +117,13 @@ export function AuthScreen() {
     if (resetting) { setNext(''); setAgain(''); setTempPw(undefined); return setStep('newpass'); }
     setLoading(true);
     setErr(null);
+    if (who === 'partner') {
+      // Parol qo'yilmagan eski hamkor: SMS bilan kiradi, hamkor kabinetida darhol parol qo'yadi
+      const p = await partnerLogin(digits, { code });
+      setLoading(false);
+      if (!p.ok) { setCode(''); return setErr(p.error); }
+      return openCabinet(PARTNER_URL, p.value);
+    }
     const r = await verifyOtp(digits, code);
     setLoading(false);
     if (!r.ok) {
@@ -105,6 +131,8 @@ export function AuthScreen() {
       return setErr(r.error);
     }
     setVerified(true);
+    setNext('');
+    setAgain('');
     if (r.value.isNew) setStep(chosen ? (chosen === 'client' ? 'profile' : 'partner') : 'role');
     else if (!r.value.hasPassword) { setTempPw(undefined); setNext(''); setAgain(''); setStep('newpass'); }
     else setNeed('solo');
@@ -123,7 +151,7 @@ export function AuthScreen() {
   const sendApplication = async () => {
     setLoading(true);
     setErr(null);
-    const r = await becomePartner({ name: `${first.trim()} ${last.trim()}`, company: company.trim(), venueName: venueName.trim(), kind, district, address: address.trim() });
+    const r = await becomePartner({ name: `${first.trim()} ${last.trim()}`, company: company.trim(), venueName: venueName.trim(), kind, district, address: address.trim(), password: next });
     setLoading(false);
     if (!r.ok) return setErr(r.error);
     setStep('partnerDone');
@@ -152,7 +180,16 @@ export function AuthScreen() {
     return !isNaN(+d) && d.toISOString().slice(0, 10) === iso && age >= 10 && age <= 100 ? iso : null;
   })();
   const profileOk = nameOk && !!birthIso && !!gender;
-  const partnerOk = nameOk && company.trim().length >= 2 && venueName.trim().length >= 2 && !!district && address.trim().length >= 5;
+  // Ariza yuborilmasa nima yetishmayotgani ko'rsatiladi (tugma sababsiz o'chiq turmasin)
+  const partnerMissing = [
+    !nameOk && 'ism va familiya',
+    company.trim().length < 2 && 'kompaniya nomi',
+    venueName.trim().length < 2 && 'joy nomi',
+    !district && 'tuman',
+    address.trim().length < 5 && 'manzil (kamida 5 belgi)',
+    next.length < 6 ? 'parol (kamida 6 belgi)' : next !== again && 'parolni bir xil takrorlang',
+  ].filter(Boolean) as string[];
+  const partnerOk = partnerMissing.length === 0;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.white }}>
@@ -230,7 +267,7 @@ export function AuthScreen() {
           {step === 'password' && (
             <>
               <T v="h1">Parol</T>
-              <T v="small" style={{ marginTop: 4 }}>+998 {fmtPhone(digits)}{isAdmin ? ' · administrator' : ''}</T>
+              <T v="small" style={{ marginTop: 4 }}>+998 {fmtPhone(digits)}{who === 'admin' ? ' · administrator' : who === 'partner' ? ' · hamkor' : ''}</T>
               <View style={s.inputRow}>
                 <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} style={{ marginRight: 8 }} />
                 <TextInput
@@ -244,7 +281,7 @@ export function AuthScreen() {
                 />
               </View>
               <Button title="Kirish" onPress={loginAdmin} disabled={!password} loading={loading} style={{ marginTop: space(2) }} />
-              {!isAdmin && <Button title="Parolni unutdim" kind="ghost" onPress={forgot} disabled={loading} />}
+              {who !== 'admin' && <Button title="Parolni unutdim" kind="ghost" onPress={forgot} disabled={loading} />}
             </>
           )}
 
@@ -362,8 +399,25 @@ export function AuthScreen() {
                   </Pressable>
                 ))}
               </Row>
-              <NameField label="Manzil" value={address} onChange={setAddress} icon="location-outline" />
+              <NameField label="Manzil" value={address} onChange={setAddress} icon="location-outline" valid={address.trim().length >= 5} />
+              <T v="caption" style={{ marginTop: space(2) }}>Kabinetga kirish uchun parol</T>
+              {[[next, setNext, 'Parol (kamida 6 belgi)'], [again, setAgain, 'Parolni takrorlang']].map(([v, set, ph], i) => (
+                <View key={i} style={s.inputRow}>
+                  <Ionicons name="lock-closed-outline" size={20} color={colors.textMuted} style={{ marginRight: 8 }} />
+                  <TextInput
+                    value={v as string}
+                    onChangeText={set as (t: string) => void}
+                    placeholder={ph as string}
+                    placeholderTextColor={colors.textMuted}
+                    secureTextEntry
+                    autoComplete="new-password"
+                    style={[s.input, Platform.OS === 'web' && ({ outlineStyle: 'none' } as object)]}
+                  />
+                </View>
+              ))}
+              {!!again && next !== again && <T v="small" style={{ color: colors.danger, marginTop: 8 }}>Parollar mos emas</T>}
               <Button title="Arizani yuborish" onPress={sendApplication} loading={loading} disabled={!partnerOk} style={{ marginTop: space(2.5) }} />
+              {!partnerOk && <T v="small" style={{ marginTop: space(1), textAlign: 'center' }}>To'ldiring: {partnerMissing.join(', ')}</T>}
               <Button title="Orqaga" kind="ghost" onPress={() => setStep('role')} />
             </>
           )}
@@ -373,7 +427,7 @@ export function AuthScreen() {
               <View style={[s.stepIcon, { width: 56, height: 56, borderRadius: 16 }]}><Ionicons name="checkmark-done" size={28} color={colors.primary} /></View>
               <T v="h1" style={{ marginTop: space(2) }}>Ariza yuborildi</T>
               <T v="small" style={{ marginTop: 6 }}>
-                JoySpace jamoasi arizani ko'rib chiqadi. Tasdiqlangach, "JoySpace Hamkor" ilovasiga shu raqam bilan kirib, joyingizni boshqarasiz.
+                JoySpace jamoasi arizani ko'rib chiqadi. Tasdiqlangach, shu raqam va parolingiz bilan kirib, joyingizni boshqarasiz.
               </T>
               <Button title="Tushunarli" onPress={() => { logout(); setStep('intro'); }} style={{ marginTop: space(3) }} />
             </>
